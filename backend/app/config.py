@@ -1,0 +1,45 @@
+from pydantic_settings import BaseSettings
+from functools import lru_cache
+
+
+class Settings(BaseSettings):
+    # App
+    APP_NAME: str = "AuroraVision"
+    SECRET_KEY: str = "auroravision-secret-key-change-in-production"
+    SITE_URL: str = "http://localhost"
+    DEBUG: bool = True
+
+    # Database
+    DATABASE_URL: str = "sqlite+aiosqlite:///./auroravision.db"
+
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # JWT
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+
+    # AI - Qwen / DashScope
+    QWEN_API_KEY: str = ""
+    QWEN_VL_MODEL: str = "qwen-vl-max"
+    QWEN_TEXT_MODEL: str = "qwen-max"
+    WANX_MODEL: str = "wanx-v1"
+
+    # Upload
+    UPLOAD_DIR: str = "./uploads"
+    MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10MB
+
+    # Credits
+    ADMIN_PHONE: str = "13800138000"
+    ADMIN_CREDITS: int = 9999
+    DEFAULT_CREDITS: int = 50
+    GENERATE_COST: int = 5
+
+    class Config:
+        env_file = ".env"
+        extra = "allow"
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    return Settings()

@@ -1,0 +1,90 @@
+import os
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from app.config import get_settings
+from app.database import init_db
+from app.api import auth, upload, generate, tasks, history, editor
+
+settings = get_settings()
+
+# Ensure directories exist before mounting
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+os.makedirs("./generated", exist_ok=True)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    await init_db()
+    yield
+    # Shutdown
+
+
+app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
+
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Static files for uploads and generated images
+app.mount("/api/files", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+app.mount("/api/generated", StaticFiles(directory="./generated"), name="generated")
+
+# Routers
+app.include_router(auth.router)
+app.include_router(upload.router)
+app.include_router(generate.router)
+app.include_router(tasks.router)
+app.include_router(history.router)
+app.include_router(editor.router)
+
+
+# WebSocket connections manager
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: dict[str, list[WebSocket]] = {}
+
+    async def connect(self, task_id: str, websocket: WebSocket):
+        await websocket.accept()
+        if task_id not in self.active_connections:
+            self.active_connections[task_id] = []
+        self.active_connections[task_id].append(websocket)
+
+    def disconnect(self, task_id: str, websocket: WebSocket):
+        if task_id in self.active_connections:
+            self.active_connections[task_id].remove(websocket)
+            if not self.active_connections[task_id]:
+                del self.active_connections[task_id]
+
+    async def send_progress(self, task_id: str, data: dict):
+        if task_id in self.active_connections:
+            for ws in self.active_connections[task_id]:
+                try:
+                    await ws.send_json(data)
+                except Exception:
+                    pass
+
+
+manager = ConnectionManager()
+
+
+@app.websocket("/ws/tasks/{task_id}")
+async def websocket_endpoint(websocket: WebSocket, task_id: str):
+    await manager.connect(task_id, websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(task_id, websocket)
+
+
+@app.get("/api/health")
+async def health():
+    return {"status": "ok", "app": settings.APP_NAME}

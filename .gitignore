@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# Build
+.next/
+dist/
+.turbo/
+
+# Database
+*.db
+*.sqlite3
+
+# Uploads & Generated
+backend/uploads/
+backend/generated/
+
+# Environment
+.env
+backend/.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Lockfiles (keep pnpm-lock)
+package-lock.json

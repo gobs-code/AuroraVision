@@ -1,0 +1,20 @@
+{
+  "name": "@auroravision/shared",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    "./types": "./types/index.ts",
+    "./api": "./api/index.ts",
+    "./hooks": "./hooks/index.ts",
+    "./utils": "./utils/index.ts"
+  },
+  "dependencies": {
+    "axios": "^1.6.5",
+    "zustand": "^4.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

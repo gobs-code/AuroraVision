@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { useAuthStore } from "@/lib/store";
+import { useRouter } from "next/navigation";
+import { Sparkles, User, LogOut, History, Coins, Wand2 } from "lucide-react";
+
+export function Header() {
+  const { user, logout } = useAuthStore();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    logout();
+    router.push("/");
+  };
+
+  return (
+    <header className="h-16 border-b border-gray-100/50 bg-white/80 backdrop-blur-xl sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="w-9 h-9 rounded-xl bg-aurora-gradient flex items-center justify-center shadow-lg shadow-purple-500/20 group-hover:shadow-purple-500/30 transition-shadow">
+            <Sparkles className="w-5 h-5 text-white" />
+          </div>
+          <span className="text-xl font-bold bg-clip-text text-transparent bg-aurora-gradient">
+            AuroraVision
+          </span>
+        </Link>
+
+        <nav className="flex items-center gap-2 sm:gap-4">
+          {user ? (
+            <>
+              <Link href="/generate" className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors px-3 py-2 rounded-lg hover:bg-gray-50">
+                <Wand2 className="w-4 h-4" />
+                生成
+              </Link>
+              <Link href="/templates" className="hidden sm:flex text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors px-3 py-2 rounded-lg hover:bg-gray-50">
+                模板
+              </Link>
+              <Link href="/dashboard/history" className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors px-3 py-2 rounded-lg hover:bg-gray-50">
+                <History className="w-4 h-4" />
+                历史
+              </Link>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 text-sm font-semibold border border-amber-100">
+                <Coins className="w-4 h-4" />
+                <span>{user.credits}</span>
+              </div>
+              <div className="relative group">
+                <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 p-1.5">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center ring-2 ring-white">
+                    <User className="w-4 h-4 text-purple-600" />
+                  </div>
+                </button>
+                <div className="absolute right-0 top-full mt-2 w-52 py-2 bg-white rounded-2xl border border-gray-100 shadow-xl shadow-gray-200/50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 translate-y-1 group-hover:translate-y-0">
+                  <div className="px-4 py-3 border-b border-gray-50">
+                    <p className="font-medium text-sm">{user.nickname}</p>
+                    <p className="text-xs text-gray-400">{user.phone}</p>
+                  </div>
+                  <Link href="/dashboard" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <User className="w-4 h-4" />个人中心
+                  </Link>
+                  <Link href="/dashboard/billing" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <Coins className="w-4 h-4" />积分账单
+                  </Link>
+                  <div className="border-t border-gray-50 mt-1 pt-1">
+                    <button onClick={handleLogout} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 w-full transition-colors">
+                      <LogOut className="w-4 h-4" />退出登录
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="btn-secondary text-sm py-2 px-5">登录</Link>
+              <Link href="/register" className="btn-primary text-sm py-2 px-5">免费注册</Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
