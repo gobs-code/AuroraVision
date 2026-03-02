@@ -14,7 +14,12 @@
 set -euo pipefail
 
 # =================== 配置 ===================
-REPO_URL="https://github.com/gobs-code/AuroraVision.git"
+# GitHub Token（用于免密拉取代码）
+# 修改方式: 替换下面的 GITHUB_TOKEN 值，或设置环境变量 GITHUB_TOKEN
+GITHUB_TOKEN="${GITHUB_TOKEN:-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}"
+GITHUB_USER="gobs-code"
+GITHUB_REPO="AuroraVision"
+REPO_URL="https://${GITHUB_USER}:${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${GITHUB_REPO}.git"
 INSTALL_DIR="/opt/auroravision"
 SKIP_PULL=false
 
