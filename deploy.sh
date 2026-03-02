@@ -49,18 +49,67 @@ echo -e "${BOLD}    ✦ AuroraVision 一键部署${NC}"
 echo -e "    电商视觉内容 AI 生成平台"
 echo ""
 
-# =================== 1. 前置检查 ===================
+# =================== 1. 前置检查 & 自动安装 ===================
 step "① 环境检查"
 
-command -v git >/dev/null 2>&1    || fail "未安装 Git"
-command -v docker >/dev/null 2>&1 || fail "未安装 Docker，请先安装: https://docs.docker.com/get-docker/"
+# ---------- Git ----------
+if ! command -v git >/dev/null 2>&1; then
+  info "未检测到 Git，正在自动安装..."
+  if command -v apt-get >/dev/null 2>&1; then
+    sudo apt-get update -qq && sudo apt-get install -y -qq git
+  elif command -v yum >/dev/null 2>&1; then
+    sudo yum install -y -q git
+  elif command -v dnf >/dev/null 2>&1; then
+    sudo dnf install -y -q git
+  elif command -v pacman >/dev/null 2>&1; then
+    sudo pacman -Sy --noconfirm git
+  else
+    fail "无法自动安装 Git，请手动安装后重试"
+  fi
+  ok "Git 安装完成"
+fi
 
+# ---------- Docker ----------
+if ! command -v docker >/dev/null 2>&1; then
+  info "未检测到 Docker，正在自动安装..."
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL https://get.docker.com | sudo sh
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO- https://get.docker.com | sudo sh
+  else
+    fail "需要 curl 或 wget 来安装 Docker，请先安装其中之一"
+  fi
+
+  # 启动 Docker 服务
+  sudo systemctl enable docker 2>/dev/null || true
+  sudo systemctl start docker 2>/dev/null || true
+
+  # 将当前用户加入 docker 组（避免需要 sudo）
+  sudo usermod -aG docker "$USER" 2>/dev/null || true
+
+  ok "Docker 安装完成"
+fi
+
+# ---------- Docker Compose ----------
 COMPOSE_CMD="docker compose"
 if ! docker compose version >/dev/null 2>&1; then
   if command -v docker-compose >/dev/null 2>&1; then
     COMPOSE_CMD="docker-compose"
   else
-    fail "未安装 Docker Compose"
+    info "未检测到 Docker Compose，正在自动安装..."
+    COMPOSE_VERSION="v2.24.5"
+    ARCH=$(uname -m)
+    case "$ARCH" in
+      x86_64)  ARCH="x86_64" ;;
+      aarch64) ARCH="aarch64" ;;
+      armv7l)  ARCH="armv7" ;;
+      *) fail "不支持的架构: $ARCH" ;;
+    esac
+    sudo mkdir -p /usr/local/lib/docker/cli-plugins
+    sudo curl -fsSL "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-${ARCH}" \
+      -o /usr/local/lib/docker/cli-plugins/docker-compose
+    sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+    ok "Docker Compose 安装完成"
   fi
 fi
 
