@@ -56,6 +56,7 @@ async def register(req: RegisterRequest, db: AsyncSession = Depends(get_db)):
         credits=initial_credits,
     )
     db.add(user)
+    await db.flush()  # 生成 user.id
 
     # Add credit log for initial credits
     credit_log = CreditLog(
