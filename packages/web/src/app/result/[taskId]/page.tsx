@@ -3,13 +3,23 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Download, RefreshCw, Image, FileText, Video, Loader2, CheckCircle, XCircle, Edit3 } from "lucide-react";
+import {
+  ArrowLeft, Download, RefreshCw, Image, FileText, Video,
+  Loader2, CheckCircle, XCircle, Edit3, Sparkles,
+  ChevronLeft, ChevronRight, ZoomIn
+} from "lucide-react";
 import { api } from "@/lib/client";
 import { cn, getStatusText } from "@auroravision/shared/utils";
 import type { Task, MainImageResult, DetailPageModule, VideoResult } from "@auroravision/shared/types";
 import toast from "react-hot-toast";
 
 type Tab = "main_image" | "detail_page" | "video";
+
+const TAB_COLORS: Record<Tab, { gradient: string; shadow: string }> = {
+  main_image: { gradient: "from-blue-500 to-cyan-500", shadow: "shadow-blue-500/20" },
+  detail_page: { gradient: "from-violet-500 to-purple-500", shadow: "shadow-violet-500/20" },
+  video: { gradient: "from-orange-500 to-red-500", shadow: "shadow-orange-500/20" },
+};
 
 export default function ResultPage() {
   const { taskId } = useParams<{ taskId: string }>();
@@ -18,6 +28,7 @@ export default function ResultPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("main_image");
   const [selectedImage, setSelectedImage] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -45,117 +56,390 @@ export default function ResultPage() {
     }, 3000);
   };
 
-  if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>;
-  if (!task) return <div className="max-w-4xl mx-auto px-4 py-16 text-center text-gray-500">任务不存在</div>;
+  if (loading) return (
+    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+      <div className="relative">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 animate-pulse" />
+        <Loader2 className="w-8 h-8 animate-spin text-white absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+      </div>
+      <p className="text-sm text-gray-400 animate-pulse">加载中...</p>
+    </div>
+  );
+
+  if (!task) return (
+    <div className="max-w-4xl mx-auto px-4 py-16 text-center">
+      <div className="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
+        <XCircle className="w-10 h-10 text-gray-300" />
+      </div>
+      <p className="text-gray-500 mb-4">任务不存在</p>
+      <Link href="/generate" className="btn-primary text-sm">返回生成页</Link>
+    </div>
+  );
 
   const mainImages = task.results?.main_images || [];
   const detailPages = task.results?.detail_pages || [];
   const videoResult = task.results?.video;
 
   const TABS = [
-    { key: "main_image" as Tab, label: "主图", icon: Image, count: mainImages.length },
+    { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length },
     { key: "detail_page" as Tab, label: "详情页", icon: FileText, count: detailPages.length },
-    { key: "video" as Tab, label: "视频", icon: Video, count: videoResult ? 1 : 0 },
+    { key: "video" as Tab, label: "短视频", icon: Video, count: videoResult ? 1 : 0 },
   ];
 
+  const navigateImage = (dir: number) => {
+    setSelectedImage((prev) => {
+      const next = prev + dir;
+      if (next < 0) return mainImages.length - 1;
+      if (next >= mainImages.length) return 0;
+      return next;
+    });
+  };
+
   return (
-    <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6 sm:py-8">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 sm:mb-8 gap-3">
-        <div className="flex items-center gap-2 sm:gap-4">
-          <button onClick={() => router.back()} className="p-2 hover:bg-gray-100 rounded-xl transition-colors"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="text-lg sm:text-xl font-bold">生成结果</h1>
-          {task.status === "processing" && <div className="flex items-center gap-2 text-blue-600 text-xs sm:text-sm bg-blue-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full"><Loader2 className="w-4 h-4 animate-spin" />{task.progress}%</div>}
-          {task.status === "success" && <div className="flex items-center gap-1.5 text-green-600 text-xs sm:text-sm bg-green-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full"><CheckCircle className="w-4 h-4" />完成</div>}
-          {task.status === "failed" && <div className="flex items-center gap-1.5 text-red-600 text-xs sm:text-sm bg-red-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full"><XCircle className="w-4 h-4" />失败</div>}
+        <div className="flex items-center gap-3 sm:gap-4">
+          <button onClick={() => router.back()} className="p-2.5 hover:bg-gray-100 rounded-xl transition-colors">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-purple-500" />
+              生成结果
+            </h1>
+            <p className="text-xs text-gray-400 mt-0.5">任务 ID: {taskId.slice(0, 8)}...</p>
+          </div>
+          {task.status === "processing" && (
+            <div className="flex items-center gap-2 text-blue-600 text-xs sm:text-sm bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-full animate-pulse">
+              <Loader2 className="w-4 h-4 animate-spin" />{task.progress}%
+            </div>
+          )}
+          {task.status === "success" && (
+            <div className="flex items-center gap-1.5 text-emerald-600 text-xs sm:text-sm bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-full">
+              <CheckCircle className="w-4 h-4" />完成
+            </div>
+          )}
+          {task.status === "failed" && (
+            <div className="flex items-center gap-1.5 text-red-600 text-xs sm:text-sm bg-red-50 border border-red-100 px-3 py-1.5 rounded-full">
+              <XCircle className="w-4 h-4" />失败
+            </div>
+          )}
         </div>
-        <button onClick={fetchTask} className="btn-secondary text-xs sm:text-sm py-1.5 sm:py-2 px-3 sm:px-4"><RefreshCw className="w-3.5 sm:w-4 h-3.5 sm:h-4 mr-1" />刷新</button>
+        <button onClick={fetchTask} className="btn-secondary text-xs sm:text-sm py-2 px-4">
+          <RefreshCw className="w-4 h-4 mr-1.5" />刷新
+        </button>
       </div>
 
+      {/* Progress bar */}
       {task.status === "processing" && (
-        <div className="mb-6 sm:mb-8"><div className="h-2 bg-gray-100 rounded-full overflow-hidden"><div className="h-full bg-aurora-gradient rounded-full transition-all duration-700 ease-out" style={{ width: `${task.progress}%` }} /></div></div>
+        <div className="mb-6 sm:mb-8 bg-white rounded-2xl p-4 border border-gray-100">
+          <div className="flex items-center justify-between text-sm mb-2">
+            <span className="text-gray-500">生成进度</span>
+            <span className="font-semibold text-blue-600">{task.progress}%</span>
+          </div>
+          <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-500 rounded-full transition-all duration-700 ease-out relative"
+              style={{ width: `${task.progress}%` }}>
+              <div className="absolute inset-0 animate-shimmer" />
+            </div>
+          </div>
+        </div>
       )}
 
-      <div className="flex flex-wrap gap-2 mb-4 sm:mb-6">
-        {TABS.map(({ key, label, icon: Icon, count }) => (
-          <button key={key} onClick={() => setActiveTab(key)}
-            className={cn("flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 rounded-xl text-xs sm:text-sm font-medium transition-all",
-              activeTab === key ? "bg-aurora-gradient text-white shadow-lg shadow-purple-500/20" : "bg-white text-gray-500 border border-gray-200 hover:bg-gray-50")}>
-            <Icon className="w-4 h-4" /><span className="hidden sm:inline">{label}</span><span className="sm:hidden">{label.charAt(0)}</span>
-            {count > 0 && <span className={cn("px-1.5 sm:px-2 py-0.5 rounded-full text-xs", activeTab === key ? "bg-white/20" : "bg-gray-100")}>{count}</span>}
-          </button>
-        ))}
+      {/* Tab Navigation - pill style */}
+      <div className="flex gap-2 mb-6 p-1.5 bg-gray-100 rounded-2xl w-fit">
+        {TABS.map(({ key, label, icon: Icon, count }) => {
+          const tabColors = TAB_COLORS[key];
+          const isActive = activeTab === key;
+          return (
+            <button key={key} onClick={() => setActiveTab(key)}
+              className={cn(
+                "flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300",
+                isActive
+                  ? `bg-gradient-to-r ${tabColors.gradient} text-white shadow-lg ${tabColors.shadow}`
+                  : "text-gray-500 hover:text-gray-700 hover:bg-white/60"
+              )}>
+              <Icon className="w-4 h-4" />
+              <span className="hidden sm:inline">{label}</span>
+              {count > 0 && (
+                <span className={cn(
+                  "px-2 py-0.5 rounded-full text-xs font-semibold",
+                  isActive ? "bg-white/20" : "bg-gray-200/80 text-gray-500"
+                )}>{count}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="card-static p-4 sm:p-6 md:p-8">
+      {/* Content */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        {/* Main Image Tab */}
         {activeTab === "main_image" && (
           mainImages.length === 0 ? (
-            <div className="text-center py-12 sm:py-20 text-gray-400">{task.status === "processing" ? <><Loader2 className="w-10 sm:w-12 h-10 sm:h-12 animate-spin mx-auto mb-3 sm:mb-4" /><p className="text-sm sm:text-base">正在生成主图...</p></> : "暂无主图结果"}</div>
-          ) : (
-            <>
-              <div className="mb-6 sm:mb-8"><div className="relative aspect-square max-w-xs sm:max-w-md mx-auto rounded-2xl overflow-hidden bg-gray-50 ring-1 ring-gray-100">
-                <img src={mainImages[selectedImage]?.url || mainImages[selectedImage]?.original_url} alt={mainImages[selectedImage]?.scheme_name} className="w-full h-full object-contain" />
-              </div>
-              <div className="text-center mt-3 sm:mt-4"><h3 className="font-bold text-base sm:text-lg">{mainImages[selectedImage]?.scheme_name}</h3><p className="text-xs sm:text-sm text-gray-400 mt-1">{mainImages[selectedImage]?.description}</p></div></div>
-              <div className="flex justify-center gap-2 sm:gap-3 mb-6 sm:mb-8 flex-wrap">
-                {mainImages.map((img: MainImageResult, i: number) => (
-                  <button key={i} onClick={() => setSelectedImage(i)}
-                    className={cn("w-16 sm:w-20 h-16 sm:h-20 rounded-xl overflow-hidden transition-all flex-shrink-0", selectedImage === i ? "ring-2 ring-purple-500 ring-offset-2 scale-105" : "ring-1 ring-gray-200 hover:ring-gray-300")}>
-                    <img src={img.url || img.original_url} alt={img.scheme_name} className="w-full h-full object-cover" />
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
-                <a href={mainImages[selectedImage]?.url || mainImages[selectedImage]?.original_url} download className="btn-secondary text-xs sm:text-sm px-3 sm:px-4 py-2 sm:py-2.5"><Download className="w-3.5 sm:w-4 h-3.5 sm:h-4 mr-1 sm:mr-1.5" />下载</a>
-                <Link href={`/editor/${taskId}?image=${selectedImage}`} className="btn-primary text-xs sm:text-sm px-3 sm:px-4 py-2 sm:py-2.5"><Edit3 className="w-3.5 sm:w-4 h-3.5 sm:h-4 mr-1 sm:mr-1.5" />编辑</Link>
-              </div>
-            </>
-          )
-        )}
-
-        {activeTab === "detail_page" && (
-          detailPages.length === 0 ? (
-            <div className="text-center py-12 sm:py-20 text-gray-400 text-sm sm:text-base">{task.status === "processing" ? "正在生成详情页..." : "暂无详情页"}</div>
-          ) : (
-            <div className="space-y-4 sm:space-y-6 max-w-2xl mx-auto">
-              {detailPages.map((mod: DetailPageModule, i: number) => (
-                <div key={i} className="border border-gray-100 rounded-2xl overflow-hidden">
-                  {mod.image_url && <img src={mod.image_url} alt={mod.title} className="w-full" />}
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs font-semibold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-lg">
-                      {mod.type === "hero" ? "首屏" : mod.type === "selling_point" ? "卖点" : mod.type === "params" ? "参数" : "场景"}
-                    </span>
-                    <h3 className="font-bold mt-2 sm:mt-2.5 text-sm sm:text-base">{mod.title}</h3>
-                    {mod.text_content && <p className="text-xs sm:text-sm text-gray-500 mt-1.5 leading-relaxed">{mod.text_content}</p>}
-                    {mod.params && (
-                      <table className="w-full mt-2 sm:mt-3 text-xs sm:text-sm"><tbody>
-                        {mod.params.map((p, j) => <tr key={j} className="border-t border-gray-50"><td className="py-2 text-gray-400 w-1/3">{p.name}</td><td className="py-2 font-medium">{p.value}</td></tr>)}
-                      </tbody></table>
-                    )}
+            <div className="text-center py-16 sm:py-24">
+              {task.status === "processing" ? (
+                <div className="flex flex-col items-center gap-4">
+                  <div className="w-20 h-20 rounded-2xl bg-blue-50 flex items-center justify-center">
+                    <Loader2 className="w-10 h-10 animate-spin text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-700">正在生成主图...</p>
+                    <p className="text-xs text-gray-400 mt-1">AI 正在为您创作 5 套方案</p>
                   </div>
                 </div>
-              ))}
+              ) : (
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center">
+                    <Image className="w-10 h-10 text-gray-300" />
+                  </div>
+                  <p className="text-gray-400">暂无主图结果</p>
+                  <p className="text-xs text-gray-300">请检查后端日志确认生成是否成功</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="p-4 sm:p-6 md:p-8">
+              <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+                {/* Large preview */}
+                <div className="flex-1">
+                  <div className="relative group">
+                    <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 ring-1 ring-gray-100 relative">
+                      <img
+                        src={mainImages[selectedImage]?.url || mainImages[selectedImage]?.original_url}
+                        alt={mainImages[selectedImage]?.scheme_name}
+                        className="w-full h-full object-contain transition-transform duration-500"
+                      />
+                      {mainImages.length > 1 && (
+                        <>
+                          <button onClick={() => navigateImage(-1)}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white">
+                            <ChevronLeft className="w-5 h-5" />
+                          </button>
+                          <button onClick={() => navigateImage(1)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white">
+                            <ChevronRight className="w-5 h-5" />
+                          </button>
+                        </>
+                      )}
+                      <button onClick={() => setLightboxOpen(true)}
+                        className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-white/80 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white">
+                        <ZoomIn className="w-5 h-5" />
+                      </button>
+                    </div>
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-sm text-white text-xs px-3 py-1 rounded-full">
+                      {selectedImage + 1} / {mainImages.length}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right panel */}
+                <div className="lg:w-72 xl:w-80 flex flex-col">
+                  <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl p-5 mb-4 border border-blue-100/50">
+                    <span className="text-xs font-semibold text-blue-600 bg-blue-100 px-2.5 py-0.5 rounded-lg">方案 {selectedImage + 1}</span>
+                    <h3 className="font-bold text-lg mt-2">{mainImages[selectedImage]?.scheme_name}</h3>
+                    <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{mainImages[selectedImage]?.description}</p>
+                    {mainImages[selectedImage]?.text_overlay && (
+                      <div className="mt-3 p-2.5 bg-white/60 rounded-xl">
+                        <span className="text-xs text-gray-400">文案叠加</span>
+                        <p className="font-medium text-sm mt-0.5">{mainImages[selectedImage]?.text_overlay}</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-5 lg:grid-cols-3 gap-2 mb-5">
+                    {mainImages.map((img: MainImageResult, i: number) => (
+                      <button key={i} onClick={() => setSelectedImage(i)}
+                        className={cn(
+                          "aspect-square rounded-xl overflow-hidden transition-all duration-200",
+                          selectedImage === i
+                            ? "ring-2 ring-blue-500 ring-offset-2 scale-105 shadow-lg"
+                            : "ring-1 ring-gray-200 hover:ring-blue-300 hover:shadow-md"
+                        )}>
+                        <img src={img.url || img.original_url} alt={img.scheme_name} className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="space-y-2 mt-auto">
+                    <a href={mainImages[selectedImage]?.url || mainImages[selectedImage]?.original_url}
+                      download className="btn-secondary w-full text-sm py-2.5">
+                      <Download className="w-4 h-4 mr-2" />下载当前主图
+                    </a>
+                    <Link href={`/editor/${taskId}?image=${selectedImage}`}
+                      className="btn-primary w-full text-sm py-2.5">
+                      <Edit3 className="w-4 h-4 mr-2" />在线编辑
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
           )
         )}
 
-        {activeTab === "video" && (
-          <div className="text-center py-10 sm:py-16">
-            {videoResult?.video_url ? (
-              <video controls className="max-w-xs sm:max-w-md mx-auto rounded-2xl shadow-lg"><source src={videoResult.video_url} /></video>
-            ) : videoResult?.script ? (
-              <div className="max-w-lg mx-auto text-left px-2 sm:px-0">
-                <div className="flex items-center gap-2 text-blue-600 mb-4 sm:mb-6"><Video className="w-4 sm:w-5 h-4 sm:h-5" /><span className="font-semibold text-sm sm:text-base">视频脚本已生成</span></div>
-                <p className="text-xs sm:text-sm text-gray-400 mb-4 sm:mb-6">{videoResult.message}</p>
-                <div className="space-y-2 sm:space-y-3">
-                  {videoResult.script.scenes?.map((scene, i) => (
-                    <div key={i} className="p-3 sm:p-4 bg-gray-50 rounded-xl text-xs sm:text-sm"><div className="font-semibold">场景 {scene.scene_id || i + 1}</div><div className="text-gray-400 mt-1">动效: {scene.effect} · {scene.duration}s</div><div className="text-gray-600 mt-1.5">{scene.voiceover}</div></div>
-                  ))}
+        {/* Detail Page Tab */}
+        {activeTab === "detail_page" && (
+          detailPages.length === 0 ? (
+            <div className="text-center py-16 sm:py-24">
+              {task.status === "processing" ? (
+                <div className="flex flex-col items-center gap-4">
+                  <div className="w-20 h-20 rounded-2xl bg-violet-50 flex items-center justify-center">
+                    <Loader2 className="w-10 h-10 animate-spin text-violet-400" />
+                  </div>
+                  <p className="font-medium text-gray-700">正在生成详情页...</p>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center">
+                    <FileText className="w-10 h-10 text-gray-300" />
+                  </div>
+                  <p className="text-gray-400">暂无详情页</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="p-4 sm:p-6 md:p-8">
+              <div className="max-w-sm mx-auto">
+                <div className="bg-gray-900 rounded-[2.5rem] p-3 shadow-2xl">
+                  <div className="bg-white rounded-[2rem] overflow-hidden">
+                    <div className="h-8 bg-gray-900 flex items-center justify-center">
+                      <div className="w-20 h-4 bg-black rounded-full" />
+                    </div>
+                    <div className="max-h-[600px] overflow-y-auto">
+                      {detailPages.map((mod: DetailPageModule, i: number) => (
+                        <div key={i} className="border-b border-gray-50 last:border-b-0">
+                          {mod.image_url && <img src={mod.image_url} alt={mod.title} className="w-full" />}
+                          <div className="p-4">
+                            <span className={cn(
+                              "text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider",
+                              mod.type === "hero" ? "bg-violet-100 text-violet-700" :
+                              mod.type === "selling_point" ? "bg-blue-100 text-blue-700" :
+                              mod.type === "params" ? "bg-gray-100 text-gray-700" :
+                              "bg-amber-100 text-amber-700"
+                            )}>
+                              {mod.type === "hero" ? "首屏" : mod.type === "selling_point" ? "卖点" : mod.type === "params" ? "参数" : "场景"}
+                            </span>
+                            <h3 className="font-bold text-sm mt-2">{mod.title}</h3>
+                            {mod.text_content && <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">{mod.text_content}</p>}
+                            {mod.params && (
+                              <div className="mt-2 bg-gray-50 rounded-xl p-3">
+                                {mod.params.map((p, j) => (
+                                  <div key={j} className="flex justify-between py-1.5 border-b border-gray-100 last:border-0 text-xs">
+                                    <span className="text-gray-400">{p.name}</span>
+                                    <span className="font-medium">{p.value}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="h-6 flex items-center justify-center">
+                      <div className="w-32 h-1 bg-gray-200 rounded-full" />
+                    </div>
+                  </div>
                 </div>
               </div>
-            ) : <div className="text-gray-400 text-sm sm:text-base">{task.status === "processing" ? "正在生成..." : "暂无视频"}</div>}
+              <div className="text-center mt-6">
+                <p className="text-xs text-gray-400 mb-3">共 {detailPages.length} 个模块</p>
+                <button className="btn-secondary text-sm"><Download className="w-4 h-4 mr-2" />下载详情页素材</button>
+              </div>
+            </div>
+          )
+        )}
+
+        {/* Video Tab */}
+        {activeTab === "video" && (
+          <div className="p-4 sm:p-6 md:p-8">
+            {videoResult?.video_url ? (
+              <div className="max-w-lg mx-auto">
+                <video controls className="w-full rounded-2xl shadow-lg"><source src={videoResult.video_url} /></video>
+              </div>
+            ) : videoResult?.script ? (
+              <div className="max-w-2xl mx-auto">
+                <div className="flex items-center gap-3 mb-6 p-4 bg-gradient-to-r from-orange-50 to-amber-50 rounded-2xl border border-orange-100/50">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center flex-shrink-0">
+                    <Video className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <span className="font-semibold text-gray-800">视频脚本已生成</span>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      总时长 {videoResult.script.total_duration || 20}s · {videoResult.script.scenes?.length || 0} 个分镜
+                    </p>
+                  </div>
+                </div>
+                <div className="relative pl-8">
+                  <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-gradient-to-b from-orange-300 via-orange-200 to-transparent" />
+                  <div className="space-y-4">
+                    {videoResult.script.scenes?.map((scene, i) => (
+                      <div key={i} className="relative">
+                        <div className="absolute -left-8 top-3 w-6 h-6 rounded-full bg-white border-2 border-orange-400 flex items-center justify-center">
+                          <span className="text-[10px] font-bold text-orange-600">{i + 1}</span>
+                        </div>
+                        <div className="bg-white border border-gray-100 rounded-xl p-4 hover:shadow-md transition-shadow">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="font-semibold text-sm">场景 {scene.scene_id || i + 1}</span>
+                            <div className="flex items-center gap-2 text-xs text-gray-400">
+                              <span className="px-2 py-0.5 bg-orange-50 text-orange-600 rounded-md font-medium">{scene.effect}</span>
+                              <span>{scene.duration}s</span>
+                            </div>
+                          </div>
+                          {scene.text && <p className="text-sm font-medium text-gray-700 mb-1.5">&ldquo;{scene.text}&rdquo;</p>}
+                          {scene.voiceover && <p className="text-xs text-gray-500 leading-relaxed"><span className="text-gray-400">配音: </span>{scene.voiceover}</p>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="text-center mt-8">
+                  <p className="text-xs text-gray-400">{videoResult.message}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-16 sm:py-24">
+                {task.status === "processing" ? (
+                  <div className="flex flex-col items-center gap-4">
+                    <div className="w-20 h-20 rounded-2xl bg-orange-50 flex items-center justify-center">
+                      <Loader2 className="w-10 h-10 animate-spin text-orange-400" />
+                    </div>
+                    <p className="font-medium text-gray-700">正在生成视频脚本...</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center">
+                      <Video className="w-10 h-10 text-gray-300" />
+                    </div>
+                    <p className="text-gray-400">暂无视频</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {/* Lightbox */}
+      {lightboxOpen && mainImages[selectedImage] && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setLightboxOpen(false)}>
+          <button className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition">
+            <XCircle className="w-6 h-6" />
+          </button>
+          <img src={mainImages[selectedImage]?.url || mainImages[selectedImage]?.original_url} alt={mainImages[selectedImage]?.scheme_name}
+            className="max-w-full max-h-[90vh] object-contain rounded-lg" onClick={(e) => e.stopPropagation()} />
+          {mainImages.length > 1 && (
+            <>
+              <button onClick={(e) => { e.stopPropagation(); navigateImage(-1); }}
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition">
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button onClick={(e) => { e.stopPropagation(); navigateImage(1); }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition">
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
