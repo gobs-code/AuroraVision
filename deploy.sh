@@ -11,6 +11,9 @@
 # 跳过拉取，直接构建部署:
 #   bash deploy.sh --skip-pull
 #
+# 重置数据库（清除所有用户数据重新开始）:
+#   bash deploy.sh --reset-db
+#
 set -euo pipefail
 
 # =================== 配置 ===================
@@ -20,6 +23,7 @@ GITHUB_REPO="AuroraVision"
 REPO_URL="https://${GITHUB_USER}:${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${GITHUB_REPO}.git"
 INSTALL_DIR="/AuroraVision"
 SKIP_PULL=false
+RESET_DB=false
 # 内部标记：代码已更新后重新执行自身时带上此参数，避免无限循环
 _ALREADY_UPDATED=false
 
@@ -27,6 +31,7 @@ _ALREADY_UPDATED=false
 for arg in "$@"; do
   case $arg in
     --skip-pull) SKIP_PULL=true ;;
+    --reset-db) RESET_DB=true ;;
     --_already-updated) _ALREADY_UPDATED=true ;;
   esac
 done
@@ -274,7 +279,7 @@ ok "环境变量已加载"
 step "④ 构建 Docker 镜像"
 
 BUILD_START=$(date +%s)
-$COMPOSE_CMD build --parallel 2>&1 | while IFS= read -r line; do
+$COMPOSE_CMD build --no-cache --parallel 2>&1 | while IFS= read -r line; do
   echo "  $line"
 done
 BUILD_END=$(date +%s)
@@ -286,6 +291,13 @@ step "⑤ 启动服务"
 
 info "停止旧容器..."
 $COMPOSE_CMD down --remove-orphans 2>/dev/null || true
+
+# 重置数据库（如果指定了 --reset-db）
+if [ "$RESET_DB" = true ]; then
+  warn "正在重置数据库..."
+  docker volume rm auroravision_backend_uploads auroravision_backend_generated 2>/dev/null || true
+  ok "数据库已重置，所有用户数据已清除"
+fi
 
 info "启动所有服务..."
 $COMPOSE_CMD up -d
