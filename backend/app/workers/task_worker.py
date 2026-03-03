@@ -16,16 +16,35 @@ from app.config import get_settings
 logger = logging.getLogger("task_worker")
 
 
-def _ensure_absolute_urls(image_urls: list[str]) -> list[str]:
-    """将相对路径的图片URL转为完整的公网URL，以便AI API能访问。"""
+def _to_local_file_paths(image_urls: list[str]) -> list[str]:
+    """将相对路径的图片URL转为本地 file:// 路径。
+    DashScope SDK 会自动将 file:// 路径上传到阿里云 OSS，
+    确保 Qwen-VL 100% 能读取到图片，无需依赖公网URL可达性。
+
+    /api/files/{user_id}/xxx.jpg → file:///app/uploads/{user_id}/xxx.jpg
+    """
+    import os
     settings = get_settings()
-    site_url = settings.SITE_URL.rstrip("/")
+    upload_dir = os.path.abspath(settings.UPLOAD_DIR)  # ./uploads → /app/uploads
     result = []
     for url in image_urls:
-        if url.startswith("/"):
+        if url.startswith("/api/files/"):
+            # /api/files/{user_id}/xxx.jpg → {upload_dir}/{user_id}/xxx.jpg
+            relative = url[len("/api/files/"):]
+            local_path = os.path.join(upload_dir, relative)
+            if os.path.exists(local_path):
+                result.append(f"file://{local_path}")
+                logger.info(f"[WORKER] Image resolved to local: {local_path}")
+            else:
+                # Fallback to HTTP URL if file not found locally
+                site_url = settings.SITE_URL.rstrip("/")
+                result.append(f"{site_url}{url}")
+                logger.warning(f"[WORKER] Image NOT found locally: {local_path}, falling back to HTTP: {site_url}{url}")
+        elif url.startswith("http"):
+            result.append(url)
+        elif url.startswith("/"):
+            site_url = settings.SITE_URL.rstrip("/")
             result.append(f"{site_url}{url}")
-        elif not url.startswith("http"):
-            result.append(f"{site_url}/{url}")
         else:
             result.append(url)
     return result
@@ -43,8 +62,8 @@ async def run_generation(
     """Background task to run the full generation pipeline."""
     provider = QwenProvider()
 
-    # 将相对URL转为绝对URL
-    image_urls = _ensure_absolute_urls(image_urls)
+    # 将相对URL转为本地文件路径（SDK自动上传到OSS）
+    image_urls = _to_local_file_paths(image_urls)
     logger.warning(f"[WORKER] task={task_id}, image_urls={image_urls}, output_types={output_types}")
 
     async def progress_callback(progress: int, message: str):
