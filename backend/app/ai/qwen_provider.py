@@ -17,24 +17,34 @@ class QwenProvider(AIProvider):
     """Implementation using Alibaba Cloud DashScope (Qwen + Wanx)."""
 
     async def understand_product(self, image_urls: list[str], selling_points: str) -> dict:
-        """Use Qwen-VL to analyze product and generate 5 scheme descriptions."""
+        """Use Qwen-VL to analyze product and generate scheme descriptions."""
+        logger.warning(f"[QWEN-VL] understand_product called with {len(image_urls)} images: {image_urls}")
+
         messages = [
             {
                 "role": "system",
-                "content": [{"text": "你是一个电商视觉设计专家。分析商品图片和卖点，输出JSON格式的分析结果。"}],
+                "content": [{"text": "你是一个电商视觉设计专家。仔细观察商品图片的每一个细节（形状、颜色、材质、纹理、品牌标志等），分析商品并输出JSON格式的分析结果。你的prompt必须精确描述商品的外观特征。"}],
             },
             {
                 "role": "user",
                 "content": [
                     *[{"image": url} for url in image_urls[:3]],
                     {
-                        "text": f"""请分析这个商品，并生成5套不同风格的电商主图方案。
+                        "text": f"""请仔细观察图片中的商品，分析它的外观细节（形状、颜色、材质、尺寸、品牌等），然后生成3套不同风格的电商主图方案。
 
 商品卖点：{selling_points}
 
+⚠️ 重要：每个scheme的prompt必须精确描述图中商品的真实外观！包括：
+- 商品的具体类型和名称（如"白色运动鞋"而非"商品"）
+- 商品的颜色、材质、形状
+- 品牌标志或文字（如果可见）
+- 商品的独特设计特征
+
 请输出JSON格式（不要输出其他内容）：
 {{
-  "category": "商品品类",
+  "category": "商品具体品类（如：男士白色网面跑鞋）",
+  "product_name": "商品名称或品牌（如果可见）",
+  "appearance": "商品外观的详细描述，包括颜色、材质、形状、大小等",
   "style_analysis": "整体风格分析",
   "colors": ["主色调1", "主色调2"],
   "features": ["核心特征1", "核心特征2", "核心特征3"],
@@ -43,13 +53,13 @@ class QwenProvider(AIProvider):
       "name": "方案名称（如：简约白底）",
       "style": "风格描述",
       "description": "方案详细描述",
-      "prompt": "用于AI生图的英文prompt，描述画面构图、风格、光影、背景等，200字以内",
+      "prompt": "英文prompt，必须以商品的精确外观描述开头（如 'A pair of white mesh running shoes with blue accents and ASICS logo'），然后描述构图、背景、光影。300字以内。",
       "text_overlay": "图片上要显示的中文促销文案，10字以内"
     }}
   ]
 }}
 
-5套方案风格分别为：简约白底、场景化、促销风、轻奢感、情感化"""
+3套方案风格分别为：简约白底、场景化、轻奢感"""
                     },
                 ],
             },
@@ -66,6 +76,7 @@ class QwenProvider(AIProvider):
             # Check if response is valid
             if response is None:
                 logger.error("[QWEN-VL] API returned None response")
+                logger.warning("[QWEN-VL] ⚠️ USING FALLBACK - images won't match product")
                 return self._fallback_analysis(selling_points)
 
             # Check response status
@@ -73,15 +84,18 @@ class QwenProvider(AIProvider):
                 logger.error(f"[QWEN-VL] API error: code={getattr(response, 'code', '?')}, "
                              f"message={getattr(response, 'message', '?')}, "
                              f"status_code={response.status_code}")
+                logger.warning("[QWEN-VL] ⚠️ USING FALLBACK - images won't match product")
                 return self._fallback_analysis(selling_points)
 
             # Check output structure
             if not hasattr(response, 'output') or response.output is None:
                 logger.error(f"[QWEN-VL] No output in response: {response}")
+                logger.warning("[QWEN-VL] ⚠️ USING FALLBACK - images won't match product")
                 return self._fallback_analysis(selling_points)
 
             if not hasattr(response.output, 'choices') or not response.output.choices:
                 logger.error(f"[QWEN-VL] No choices in output: {response.output}")
+                logger.warning("[QWEN-VL] ⚠️ USING FALLBACK - images won't match product")
                 return self._fallback_analysis(selling_points)
 
             content = response.output.choices[0].message.content[0]["text"]
@@ -95,12 +109,21 @@ class QwenProvider(AIProvider):
                 content = content[3:]
             if content.endswith("```"):
                 content = content[:-3]
-            return json.loads(content.strip())
+            result = json.loads(content.strip())
+            logger.warning(f"[QWEN-VL] ✅ Product analysis SUCCESS: category={result.get('category')}, "
+                          f"product_name={result.get('product_name', 'N/A')}, "
+                          f"schemes={len(result.get('schemes', []))}")
+            # Log first scheme prompt for debugging
+            if result.get("schemes"):
+                logger.info(f"[QWEN-VL] First scheme prompt: {result['schemes'][0].get('prompt', '')[:200]}")
+            return result
         except json.JSONDecodeError as e:
-            logger.error(f"[QWEN-VL] JSON parse error: {e}, content={content[:200] if 'content' in dir() else '?'}")
+            logger.error(f"[QWEN-VL] JSON parse error: {e}, content={content[:500] if 'content' in dir() else '?'}")
+            logger.warning("[QWEN-VL] ⚠️ USING FALLBACK - VL model failed, generated images will be GENERIC")
             return self._fallback_analysis(selling_points)
         except Exception as e:
             logger.error(f"[QWEN-VL] understand error: {e}")
+            logger.warning("[QWEN-VL] ⚠️ USING FALLBACK - VL model failed, generated images will be GENERIC")
             return self._fallback_analysis(selling_points)
 
     async def generate_image(self, prompt: str, ref_image_url: Optional[str] = None, size: str = "1024*1024") -> str:
@@ -299,9 +322,12 @@ class QwenProvider(AIProvider):
             return {"total_duration": 15, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
-        """Fallback when VL model fails."""
+        """Fallback when VL model fails. Results will be generic."""
+        logger.warning("[QWEN-VL] ⚠️ _fallback_analysis called - generated images will NOT match uploaded product!")
         return {
             "category": "通用商品",
+            "product_name": "",
+            "appearance": selling_points or "商品",
             "style_analysis": "现代简约风格",
             "colors": ["白色", "灰色"],
             "features": selling_points.split("，")[:3] if selling_points else ["品质优良"],
@@ -310,36 +336,22 @@ class QwenProvider(AIProvider):
                     "name": "简约白底",
                     "style": "简约",
                     "description": "白色背景，突出商品本身",
-                    "prompt": f"Product photography on white background, clean minimal style, professional lighting, {selling_points}",
+                    "prompt": f"Product photography on pure white background, clean minimal style, professional studio lighting, high resolution, e-commerce product photo, {selling_points}",
                     "text_overlay": "品质之选",
                 },
                 {
                     "name": "场景化",
                     "style": "场景",
                     "description": "生活场景中的商品展示",
-                    "prompt": f"Product in lifestyle setting, warm ambient lighting, cozy environment, {selling_points}",
+                    "prompt": f"Product in lifestyle setting, warm ambient lighting, cozy home environment, natural daylight, product placement photography, {selling_points}",
                     "text_overlay": "生活好物",
-                },
-                {
-                    "name": "促销风",
-                    "style": "促销",
-                    "description": "鲜明的促销设计风格",
-                    "prompt": f"E-commerce promotional style, bold colors red and yellow, eye-catching design, {selling_points}",
-                    "text_overlay": "限时特惠",
                 },
                 {
                     "name": "轻奢感",
                     "style": "轻奢",
                     "description": "高端大气的轻奢风格",
-                    "prompt": f"Luxury product photography, dark elegant background, golden accents, premium feel, {selling_points}",
+                    "prompt": f"Luxury product photography, dark elegant marble background, golden accents, premium feel, high-end commercial photography, {selling_points}",
                     "text_overlay": "匠心品质",
-                },
-                {
-                    "name": "情感化",
-                    "style": "情感",
-                    "description": "温馨走心的情感风格",
-                    "prompt": f"Emotional storytelling product photo, soft warm tones, heartfelt atmosphere, gift giving scene, {selling_points}",
-                    "text_overlay": "用心之选",
                 },
             ],
         }

@@ -25,7 +25,7 @@ interface UploadedImage {
 
 /* ─── Tab Config ─── */
 const TOOL_TABS: { key: OutputType; label: string; icon: any; gradient: string; desc: string }[] = [
-  { key: "main_image", label: "商品主图", icon: Image, gradient: "from-blue-500 to-cyan-500", desc: "AI 一键生成 5 套电商主图方案" },
+  { key: "main_image", label: "商品主图", icon: Image, gradient: "from-blue-500 to-cyan-500", desc: "AI 一键生成 3 套电商主图方案" },
   { key: "detail_page", label: "商品详情页", icon: FileText, gradient: "from-violet-500 to-purple-500", desc: "AI 智能生成详情页模块" },
   { key: "video", label: "短视频脚本", icon: Film, gradient: "from-orange-500 to-rose-500", desc: "AI 生成分镜脚本 + 配音文案" },
 ];
@@ -338,7 +338,7 @@ export default function GeneratePage() {
       <div className="bg-blue-50/60 rounded-xl p-4 ring-1 ring-blue-100/50">
         <p className="text-[11px] font-semibold text-blue-700 mb-2">将为你生成</p>
         <div className="space-y-1.5 text-[11px] text-blue-600/80">
-          <p>• 5 套不同风格的电商主图方案</p>
+          <p>• 3 套不同风格的电商主图方案</p>
           <p>• 每套含促销文案 + 构图建议</p>
           <p>• 可在编辑器中二次调整文案</p>
         </div>

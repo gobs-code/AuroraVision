@@ -27,6 +27,7 @@ export default function ResultPage() {
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("main_image");
+  const [tabInitialized, setTabInitialized] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
@@ -35,6 +36,21 @@ export default function ResultPage() {
     fetchTask();
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, [taskId]);
+
+  // Auto-select the first relevant tab based on output_types
+  useEffect(() => {
+    if (task && !tabInitialized) {
+      const types = task.output_types || [];
+      if (types.includes("video") && !types.includes("main_image") && !types.includes("detail_page")) {
+        setActiveTab("video");
+      } else if (types.includes("detail_page") && !types.includes("main_image")) {
+        setActiveTab("detail_page");
+      } else {
+        setActiveTab("main_image");
+      }
+      setTabInitialized(true);
+    }
+  }, [task, tabInitialized]);
 
   const fetchTask = async () => {
     try {
@@ -80,11 +96,18 @@ export default function ResultPage() {
   const detailPages = task.results?.detail_pages || [];
   const videoResult = task.results?.video;
 
-  const TABS = [
-    { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length },
-    { key: "detail_page" as Tab, label: "详情页", icon: FileText, count: detailPages.length },
-    { key: "video" as Tab, label: "短视频", icon: Video, count: videoResult ? 1 : 0 },
+  const outputTypes = task.output_types || [];
+
+  const ALL_TABS = [
+    { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length, type: "main_image" },
+    { key: "detail_page" as Tab, label: "详情页", icon: FileText, count: detailPages.length, type: "detail_page" },
+    { key: "video" as Tab, label: "短视频", icon: Video, count: videoResult ? 1 : 0, type: "video" },
   ];
+
+  // Only show tabs for output types the user selected
+  const TABS = outputTypes.length > 0
+    ? ALL_TABS.filter(t => outputTypes.includes(t.type))
+    : ALL_TABS;
 
   const navigateImage = (dir: number) => {
     setSelectedImage((prev) => {
@@ -186,7 +209,7 @@ export default function ResultPage() {
                   </div>
                   <div>
                     <p className="font-medium text-gray-700">正在生成主图...</p>
-                    <p className="text-xs text-gray-400 mt-1">AI 正在为您创作 5 套方案</p>
+                    <p className="text-xs text-gray-400 mt-1">AI 正在为您创作 3 套方案</p>
                   </div>
                 </div>
               ) : (

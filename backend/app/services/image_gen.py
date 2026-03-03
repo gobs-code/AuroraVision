@@ -71,10 +71,20 @@ async def generate_main_images(
     num_schemes = len(schemes)
     logger.info(f"[IMAGE_GEN] Generating {num_schemes} main images in parallel")
 
+    # Build product description prefix for more relevant images
+    product_desc = product_info.get("appearance", "") or product_info.get("category", "product")
+    product_name = product_info.get("product_name", "")
+
     async def gen_one(idx: int, scheme: dict):
         prompt = scheme.get("prompt", "")
+        # Ensure prompt starts with product description for relevance
+        if product_name and product_name.lower() not in prompt.lower():
+            prompt = f"{product_name} {product_desc}: {prompt}"
+        elif product_desc and product_desc.lower() not in prompt.lower():
+            prompt = f"{product_desc}: {prompt}"
         if style:
             prompt += f", {style} style"
+        logger.info(f"[IMAGE_GEN] Scheme {idx+1} final prompt: {prompt[:200]}...")
         url = await provider.generate_image(prompt, size=size)
         if url:
             local_file = await download_image(url, save_dir)

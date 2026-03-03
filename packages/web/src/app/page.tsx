@@ -22,7 +22,7 @@ export default function HomePage() {
             <span className="text-gray-900">电商主图、详情页、短视频</span>
           </h1>
           <p className="text-base sm:text-lg md:text-xl text-gray-500 mb-8 sm:mb-12 max-w-2xl mx-auto leading-relaxed">
-            上传商品图片，输入卖点描述，AI 自动生成 5 套不同风格的电商素材。支持在线编辑和一键下载。
+            上传商品图片，输入卖点描述，AI 自动生成 3 套不同风格的电商素材。支持在线编辑和一键下载。
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
             <Link href="/generate" className="btn-primary text-base sm:text-lg px-6 sm:px-10 py-3 sm:py-4 group w-full sm:w-auto">
@@ -54,7 +54,7 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
             {[
-              { icon: Image, title: "电商主图生成", desc: "5 套不同风格方案 — 简约白底、场景化、促销风、轻奢感、情感化。支持淘宝、拼多多等平台尺寸。", color: "purple", gradient: "from-purple-500 to-violet-600" },
+              { icon: Image, title: "电商主图生成", desc: "3 套不同风格方案 — 简约白底、场景化、促销风、轻奢感、情感化。支持淘宝、拼多多等平台尺寸。", color: "purple", gradient: "from-purple-500 to-violet-600" },
               { icon: FileText, title: "详情页智能编排", desc: "AI 自动规划结构 — 首屏大图 + 卖点模块 + 参数规格 + 使用场景，一键生成完整详情页。", color: "blue", gradient: "from-blue-500 to-cyan-600" },
               { icon: Video, title: "商品短视频", desc: "基于已生成素材自动合成 15-30 秒商品展示短视频，包含动效、AI 配音和字幕。", color: "cyan", gradient: "from-cyan-500 to-teal-600" },
             ].map((f, i) => (
@@ -82,7 +82,7 @@ export default function HomePage() {
             {[
               { step: 1, title: "上传商品图片", desc: "支持 1-5 张图片：实拍图、白底图、竞品参考图均可" },
               { step: 2, title: "描述卖点", desc: "简单输入商品核心卖点，如材质、功能、使用场景" },
-              { step: 3, title: "AI 一键生成", desc: "自动生成 5 套主图 + 详情页 + 短视频，实时预览进度" },
+              { step: 3, title: "AI 一键生成", desc: "自动生成 3 套主图 + 详情页 + 短视频，实时预览进度" },
             ].map((s) => (
               <div key={s.step} className="text-center group">
                 <div className="w-16 sm:w-20 h-16 sm:h-20 rounded-3xl bg-aurora-gradient text-white text-2xl sm:text-3xl font-bold flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-xl shadow-purple-500/20 group-hover:scale-110 transition-transform duration-300">
