@@ -75,27 +75,27 @@ export default function EditorPage() {
   return (
     <>
       <Script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js" onLoad={() => setFabricLoaded(true)} />
-      <div className="min-h-[calc(100vh-64px)] bg-gray-950 text-white">
-        <div className="h-14 bg-gray-900/95 backdrop-blur-xl border-b border-gray-800/50 flex items-center justify-between px-4">
-          <div className="flex items-center gap-4">
-            <button onClick={() => router.back()} className="p-2 hover:bg-gray-800 rounded-xl transition-colors"><ArrowLeft className="w-5 h-5" /></button>
-            <span className="text-sm font-medium text-gray-400">图片编辑器</span>
+      <div className="min-h-[calc(100vh-64px)] bg-gray-950 text-white flex flex-col">
+        <div className="h-12 sm:h-14 bg-gray-900/95 backdrop-blur-xl border-b border-gray-800/50 flex items-center justify-between px-2 sm:px-4 gap-2 flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-4">
+            <button onClick={() => router.back()} className="p-1.5 sm:p-2 hover:bg-gray-800 rounded-xl transition-colors"><ArrowLeft className="w-4 sm:w-5 h-4 sm:h-5" /></button>
+            <span className="text-xs sm:text-sm font-medium text-gray-400 hidden sm:inline">图片编辑器</span>
           </div>
-          <div className="flex items-center gap-1 bg-gray-800/60 rounded-xl p-1">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-gray-800/60 rounded-xl p-0.5 sm:p-1 overflow-x-auto flex-shrink-0">
             {tools.map(({ key, icon: Icon, label, action }) => (
               <button key={key} onClick={() => { if (action) action(); else setTool(key); }} title={label}
-                className={cn("flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm transition-all", tool === key ? "bg-blue-600 text-white shadow-md" : "text-gray-400 hover:text-white hover:bg-gray-700")}>
-                <Icon className="w-4 h-4" /><span className="hidden md:inline">{label}</span>
+                className={cn("flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm transition-all flex-shrink-0", tool === key ? "bg-blue-600 text-white shadow-md" : "text-gray-400 hover:text-white hover:bg-gray-700")}>
+                <Icon className="w-3.5 sm:w-4 h-3.5 sm:h-4" /><span className="hidden lg:inline">{label}</span>
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={handleDownload} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-sm transition-colors"><Download className="w-4 h-4" />下载</button>
-            <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm disabled:opacity-50 transition-colors"><Save className="w-4 h-4" />{saving ? "保存中..." : "保存"}</button>
+          <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+            <button onClick={handleDownload} className="flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs sm:text-sm transition-colors"><Download className="w-3.5 sm:w-4 h-3.5 sm:h-4" /><span className="hidden sm:inline">下载</span></button>
+            <button onClick={handleSave} disabled={saving} className="flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs sm:text-sm disabled:opacity-50 transition-colors"><Save className="w-3.5 sm:w-4 h-3.5 sm:h-4" /><span className="hidden sm:inline">{saving ? "保存中..." : "保存"}</span><span className="sm:hidden">{saving ? "中" : "保"}</span></button>
           </div>
         </div>
-        <div className="flex items-center justify-center relative" style={{ height: "calc(100vh - 64px - 56px)" }}>
-          {!canvasReady && <div className="absolute flex flex-col items-center gap-3 text-gray-500 z-10"><Loader2 className="w-8 h-8 animate-spin" /><span className="text-sm">加载中...</span></div>}
+        <div className="flex-1 flex items-center justify-center relative overflow-auto p-2 sm:p-4">
+          {!canvasReady && <div className="absolute flex flex-col items-center gap-2 sm:gap-3 text-gray-500 z-10"><Loader2 className="w-6 sm:w-8 h-6 sm:h-8 animate-spin" /><span className="text-xs sm:text-sm">加载中...</span></div>}
           <div className="rounded-2xl overflow-hidden shadow-2xl shadow-black/50 ring-1 ring-white/5"><canvas ref={canvasRef} /></div>
         </div>
       </div>

@@ -14,25 +14,25 @@ const TEMPLATES = [
 
 export default function TemplatesPage() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-      <div className="text-center mb-16">
-        <span className="text-sm font-semibold text-purple-600 tracking-wider uppercase">风格模板</span>
-        <h1 className="text-3xl sm:text-4xl font-bold mt-3 mb-3">模板市场</h1>
-        <p className="text-gray-500">选择一个风格，快速开始 AI 生成</p>
+    <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8 sm:py-12 md:py-16">
+      <div className="text-center mb-10 sm:mb-12 md:mb-16">
+        <span className="text-xs sm:text-sm font-semibold text-purple-600 tracking-wider uppercase">风格模板</span>
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mt-2 sm:mt-3 mb-2 sm:mb-3">模板市场</h1>
+        <p className="text-sm sm:text-base text-gray-500">选择一个风格，快速开始 AI 生成</p>
       </div>
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {TEMPLATES.map((tpl) => (
           <Link key={tpl.id} href={`/generate?style=${encodeURIComponent(tpl.style)}`}
             className="group card-static overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-            <div className={`h-48 bg-gradient-to-br ${tpl.gradient} flex items-center justify-center relative`}>
-              <Sparkles className={`w-16 h-16 ${tpl.textColor} opacity-15 group-hover:opacity-30 group-hover:scale-110 transition-all duration-300`} />
+            <div className={`h-40 sm:h-48 bg-gradient-to-br ${tpl.gradient} flex items-center justify-center relative`}>
+              <Sparkles className={`w-14 sm:w-16 h-14 sm:h-16 ${tpl.textColor} opacity-15 group-hover:opacity-30 group-hover:scale-110 transition-all duration-300`} />
             </div>
-            <div className="p-6">
-              <h3 className="text-lg font-bold mb-1.5">{tpl.name}</h3>
-              <p className="text-sm text-gray-500 mb-4">{tpl.description}</p>
-              <div className="flex items-center justify-between">
-                <div className="flex gap-2">{tpl.tags.map((t) => <span key={t} className="text-xs px-2.5 py-1 bg-gray-50 text-gray-400 rounded-lg">{t}</span>)}</div>
-                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-purple-500 group-hover:translate-x-1 transition-all" />
+            <div className="p-4 sm:p-6">
+              <h3 className="text-base sm:text-lg font-bold mb-1 sm:mb-1.5">{tpl.name}</h3>
+              <p className="text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">{tpl.description}</p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex gap-1 sm:gap-2 flex-wrap">{tpl.tags.map((t) => <span key={t} className="text-xs px-2 sm:px-2.5 py-0.5 sm:py-1 bg-gray-50 text-gray-400 rounded-lg">{t}</span>)}</div>
+                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-purple-500 group-hover:translate-x-1 transition-all flex-shrink-0" />
               </div>
             </div>
           </Link>
