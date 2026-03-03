@@ -23,43 +23,45 @@ class QwenProvider(AIProvider):
         messages = [
             {
                 "role": "system",
-                "content": [{"text": "你是一个电商视觉设计专家。仔细观察商品图片的每一个细节（形状、颜色、材质、纹理、品牌标志等），分析商品并输出JSON格式的分析结果。你的prompt必须精确描述商品的外观特征。"}],
+                "content": [{"text": "你是一个电商视觉设计专家。分析商品图片，为商品主图设计不同风格的背景方案。注意：商品会单独抠图合成到背景上，所以你只需要设计背景即可。"}],
             },
             {
                 "role": "user",
                 "content": [
                     *[{"image": url} for url in image_urls[:3]],
                     {
-                        "text": f"""请仔细观察图片中的商品，分析它的外观细节（形状、颜色、材质、尺寸、品牌等），然后生成3套不同风格的电商主图方案。
+                        "text": f"""分析图中商品，然后为它设计3套不同风格的电商主图背景方案。
 
 商品卖点：{selling_points}
 
-⚠️ 重要：每个scheme的prompt必须精确描述图中商品的真实外观！包括：
-- 商品的具体类型和名称（如"白色运动鞋"而非"商品"）
-- 商品的颜色、材质、形状
-- 品牌标志或文字（如果可见）
-- 商品的独特设计特征
+⚠️ 重要说明：
+- 商品图片会自动抠图（去除背景），然后合成到AI生成的背景上
+- 所以每个scheme的 bg_prompt 只需要描述【背景场景】，不要描述商品本身！
+- 背景要和商品品类搭配（如运动鞋配运动场景、化妆品配优雅背景）
 
 请输出JSON格式（不要输出其他内容）：
 {{
-  "category": "商品具体品类（如：男士白色网面跑鞋）",
+  "category": "商品具体品类",
   "product_name": "商品名称或品牌（如果可见）",
-  "appearance": "商品外观的详细描述，包括颜色、材质、形状、大小等",
+  "appearance": "商品外观描述",
   "style_analysis": "整体风格分析",
   "colors": ["主色调1", "主色调2"],
   "features": ["核心特征1", "核心特征2", "核心特征3"],
   "schemes": [
     {{
-      "name": "方案名称（如：简约白底）",
+      "name": "方案名称",
       "style": "风格描述",
       "description": "方案详细描述",
-      "prompt": "英文prompt，必须以商品的精确外观描述开头（如 'A pair of white mesh running shoes with blue accents and ASICS logo'），然后描述构图、背景、光影。300字以内。",
-      "text_overlay": "图片上要显示的中文促销文案，10字以内"
+      "bg_prompt": "英文prompt，只描述背景场景，不要包含商品！例如 'Clean pure white studio background with soft gradient shadow, professional product photography lighting, minimalist'",
+      "text_overlay": "图片上的中文促销文案，10字以内"
     }}
   ]
 }}
 
-3套方案风格分别为：简约白底、场景化、轻奢感"""
+3套方案的背景风格：
+1. 简约白底：纯白/浅灰渐变背景，柔和阴影，专业产品摄影灯光
+2. 场景化：与商品品类相关的生活场景背景（如运动鞋→跑道/健身房，食品→厨房/餐桌）
+3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围"""
                     },
                 ],
             },
@@ -322,8 +324,8 @@ class QwenProvider(AIProvider):
             return {"total_duration": 15, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
-        """Fallback when VL model fails. Results will be generic."""
-        logger.warning("[QWEN-VL] ⚠️ _fallback_analysis called - generated images will NOT match uploaded product!")
+        """Fallback when VL model fails. Uses background-only prompts for compositing."""
+        logger.warning("[QWEN-VL] ⚠️ _fallback_analysis called - using generic backgrounds")
         return {
             "category": "通用商品",
             "product_name": "",
@@ -335,22 +337,22 @@ class QwenProvider(AIProvider):
                 {
                     "name": "简约白底",
                     "style": "简约",
-                    "description": "白色背景，突出商品本身",
-                    "prompt": f"Product photography on pure white background, clean minimal style, professional studio lighting, high resolution, e-commerce product photo, {selling_points}",
+                    "description": "纯白背景，突出商品",
+                    "bg_prompt": "Clean pure white studio background with very soft gradient shadow at bottom, professional product photography lighting, minimalist, high resolution",
                     "text_overlay": "品质之选",
                 },
                 {
                     "name": "场景化",
                     "style": "场景",
-                    "description": "生活场景中的商品展示",
-                    "prompt": f"Product in lifestyle setting, warm ambient lighting, cozy home environment, natural daylight, product placement photography, {selling_points}",
+                    "description": "温馨生活场景背景",
+                    "bg_prompt": "Warm cozy lifestyle background, soft bokeh, natural warm daylight, blurred living room interior, pastel tones, product photography backdrop",
                     "text_overlay": "生活好物",
                 },
                 {
                     "name": "轻奢感",
                     "style": "轻奢",
-                    "description": "高端大气的轻奢风格",
-                    "prompt": f"Luxury product photography, dark elegant marble background, golden accents, premium feel, high-end commercial photography, {selling_points}",
+                    "description": "高端深色质感背景",
+                    "bg_prompt": "Dark elegant marble surface background, golden rim light accents, luxury premium atmosphere, moody dramatic lighting, high-end product photography backdrop",
                     "text_overlay": "匠心品质",
                 },
             ],
