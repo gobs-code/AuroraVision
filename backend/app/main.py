@@ -144,4 +144,4 @@ async def websocket_endpoint(websocket: WebSocket, task_id: str):
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "app": settings.APP_NAME}
+    return {"status": "ok", "app": settings.APP_NAME, "v": "20260303b"}

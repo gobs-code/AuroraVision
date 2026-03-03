@@ -1,7 +1,7 @@
 import os
 import uuid
 import aiofiles
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from app.auth import get_current_user
 from app.models import User
@@ -21,10 +21,40 @@ class UploadResponse(BaseModel):
 
 @router.post("/upload", response_model=UploadResponse)
 async def upload_file(
-    file: UploadFile = File(...),
+    request: Request,
     user: User = Depends(get_current_user),
 ):
-    if file.content_type not in ALLOWED_TYPES:
+    """
+    处理文件上传。
+    兼容前端 axios 错误设置 Content-Type: multipart/form-data（缺少 boundary）的情况。
+    """
+    content_type = request.headers.get("content-type", "")
+
+    # ── 修复缺少 boundary 的 Content-Type ──
+    if "multipart/form-data" in content_type and "boundary" not in content_type:
+        body = await request.body()  # 读取并缓存 body
+        if body.startswith(b"--"):
+            end = body.find(b"\r\n")
+            if end > 2:
+                boundary = body[2:end].decode()
+                fixed_ct = f"multipart/form-data; boundary={boundary}"
+                # 修改 ASGI scope 中的 headers，让 Starlette form 解析器能正常工作
+                new_headers = []
+                for k, v in request.scope["headers"]:
+                    if k == b"content-type":
+                        new_headers.append((k, fixed_ct.encode()))
+                    else:
+                        new_headers.append((k, v))
+                request.scope["headers"] = new_headers
+
+    # ── 解析 form 数据 ──
+    form = await request.form()
+    file = form.get("file")
+
+    if not file:
+        raise HTTPException(status_code=400, detail="未找到上传文件")
+
+    if hasattr(file, "content_type") and file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="仅支持 JPG/PNG/WebP 格式")
 
     content = await file.read()
@@ -32,7 +62,8 @@ async def upload_file(
         raise HTTPException(status_code=400, detail="文件大小不能超过 10MB")
 
     # Generate unique filename
-    ext = file.filename.split(".")[-1] if file.filename else "jpg"
+    original_name = getattr(file, "filename", "") or "upload.jpg"
+    ext = original_name.split(".")[-1] if "." in original_name else "jpg"
     file_id = str(uuid.uuid4())
     filename = f"{file_id}.{ext}"
 
