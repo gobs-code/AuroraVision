@@ -3,6 +3,7 @@ Async task worker for background generation jobs.
 Currently runs as background tasks in FastAPI.
 Can be extracted to a separate worker process (Celery, etc.) for scaling.
 """
+import logging
 from datetime import datetime
 from sqlalchemy import update
 from app.database import async_session
@@ -10,6 +11,24 @@ from app.models import Task
 from app.ai.qwen_provider import QwenProvider
 from app.services.image_gen import generate_main_images, generate_detail_pages
 from app.services.video_gen import generate_video
+from app.config import get_settings
+
+logger = logging.getLogger("task_worker")
+
+
+def _ensure_absolute_urls(image_urls: list[str]) -> list[str]:
+    """将相对路径的图片URL转为完整的公网URL，以便AI API能访问。"""
+    settings = get_settings()
+    site_url = settings.SITE_URL.rstrip("/")
+    result = []
+    for url in image_urls:
+        if url.startswith("/"):
+            result.append(f"{site_url}{url}")
+        elif not url.startswith("http"):
+            result.append(f"{site_url}/{url}")
+        else:
+            result.append(url)
+    return result
 
 
 async def run_generation(
@@ -23,6 +42,10 @@ async def run_generation(
 ):
     """Background task to run the full generation pipeline."""
     provider = QwenProvider()
+
+    # 将相对URL转为绝对URL
+    image_urls = _ensure_absolute_urls(image_urls)
+    logger.warning(f"[WORKER] task={task_id}, image_urls={image_urls}, output_types={output_types}")
 
     async def progress_callback(progress: int, message: str):
         async with async_session() as db:
@@ -62,6 +85,7 @@ async def run_generation(
             results["video"] = video_result
 
         # Mark task as completed
+        logger.warning(f"[WORKER] task={task_id} done. main_images={len(results.get('main_images', []))}, detail_pages={len(results.get('detail_pages', []))}")
         async with async_session() as db:
             await db.execute(
                 update(Task).where(Task.id == task_id).values(
@@ -77,7 +101,8 @@ async def run_generation(
             })
 
     except Exception as e:
-        print(f"Generation error for task {task_id}: {e}")
+        import traceback
+        logger.error(f"[WORKER] task={task_id} FAILED: {e}\n{traceback.format_exc()}")
         async with async_session() as db:
             await db.execute(
                 update(Task).where(Task.id == task_id).values(
