@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles, Phone, Lock, ArrowRight } from "lucide-react";
@@ -8,12 +8,28 @@ import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
 import toast from "react-hot-toast";
 
+const REMEMBER_KEY = "av_remember";
+
 export default function LoginPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
   const setAuth = useAuthStore((s) => s.setAuth);
   const router = useRouter();
+
+  /* 页面加载时读取记住的凭据 */
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(REMEMBER_KEY);
+      if (saved) {
+        const { phone: p, password: pw } = JSON.parse(saved);
+        if (p) setPhone(p);
+        if (pw) setPassword(pw);
+        setRemember(true);
+      }
+    } catch {}
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,6 +37,14 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await api.login({ phone, password });
+
+      /* 记住密码 */
+      if (remember) {
+        localStorage.setItem(REMEMBER_KEY, JSON.stringify({ phone, password }));
+      } else {
+        localStorage.removeItem(REMEMBER_KEY);
+      }
+
       setAuth(data.user, data.access_token);
       toast.success("登录成功");
       router.push("/generate");
@@ -56,6 +80,16 @@ export default function LoginPage() {
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="请输入密码" className="input-field pl-11" />
             </div>
           </div>
+          {/* 记住密码 */}
+          <label className="flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            />
+            <span className="text-xs sm:text-sm text-gray-500">记住密码</span>
+          </label>
           <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50 group">
             {loading ? "登录中..." : <><span>登录</span><ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" /></>}
           </button>
