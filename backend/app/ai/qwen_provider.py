@@ -1,10 +1,13 @@
 import json
-import httpx
+import logging
+import asyncio
 import dashscope
 from dashscope import ImageSynthesis, Generation, MultiModalConversation
 from typing import Optional
 from app.services.ai_provider import AIProvider
 from app.config import get_settings
+
+logger = logging.getLogger("qwen_provider")
 
 settings = get_settings()
 dashscope.api_key = settings.QWEN_API_KEY
@@ -53,11 +56,37 @@ class QwenProvider(AIProvider):
         ]
 
         try:
-            response = MultiModalConversation.call(
+            # MultiModalConversation.call() is synchronous, run in thread
+            response = await asyncio.to_thread(
+                MultiModalConversation.call,
                 model=settings.QWEN_VL_MODEL,
                 messages=messages,
             )
+
+            # Check if response is valid
+            if response is None:
+                logger.error("[QWEN-VL] API returned None response")
+                return self._fallback_analysis(selling_points)
+
+            # Check response status
+            if hasattr(response, 'status_code') and response.status_code != 200:
+                logger.error(f"[QWEN-VL] API error: code={getattr(response, 'code', '?')}, "
+                             f"message={getattr(response, 'message', '?')}, "
+                             f"status_code={response.status_code}")
+                return self._fallback_analysis(selling_points)
+
+            # Check output structure
+            if not hasattr(response, 'output') or response.output is None:
+                logger.error(f"[QWEN-VL] No output in response: {response}")
+                return self._fallback_analysis(selling_points)
+
+            if not hasattr(response.output, 'choices') or not response.output.choices:
+                logger.error(f"[QWEN-VL] No choices in output: {response.output}")
+                return self._fallback_analysis(selling_points)
+
             content = response.output.choices[0].message.content[0]["text"]
+            logger.info(f"[QWEN-VL] Got response, length={len(content)}")
+
             # Extract JSON from response
             content = content.strip()
             if content.startswith("```json"):
@@ -67,46 +96,76 @@ class QwenProvider(AIProvider):
             if content.endswith("```"):
                 content = content[:-3]
             return json.loads(content.strip())
+        except json.JSONDecodeError as e:
+            logger.error(f"[QWEN-VL] JSON parse error: {e}, content={content[:200] if 'content' in dir() else '?'}")
+            return self._fallback_analysis(selling_points)
         except Exception as e:
-            print(f"Qwen-VL understand error: {e}")
-            # Return a fallback analysis
+            logger.error(f"[QWEN-VL] understand error: {e}")
             return self._fallback_analysis(selling_points)
 
     async def generate_image(self, prompt: str, ref_image_url: Optional[str] = None, size: str = "1024*1024") -> str:
         """Use Wanx to generate an image."""
         try:
-            params = {
-                "model": settings.WANX_MODEL,
-                "input": {"prompt": prompt},
-                "parameters": {"size": size, "n": 1},
+            logger.info(f"[WANX] Generating image: prompt={prompt[:80]}..., size={size}, ref={ref_image_url is not None}")
+
+            # ImageSynthesis.call(model, prompt, ...) - prompt is a positional/keyword arg
+            # NOT nested inside an 'input' dict
+            kwargs = {
+                "n": 1,
+                "size": size,
             }
-            if ref_image_url:
-                params["input"]["ref_img"] = ref_image_url
 
-            response = ImageSynthesis.call(**params)
+            # ImageSynthesis.call() is synchronous, run in thread
+            response = await asyncio.to_thread(
+                ImageSynthesis.call,
+                model=settings.WANX_MODEL,
+                prompt=prompt,
+                **kwargs,
+            )
 
-            if response.status_code == 200 and response.output:
-                return response.output.results[0].url
+            if response is None:
+                logger.error("[WANX] API returned None response")
+                return ""
+
+            if hasattr(response, 'status_code') and response.status_code == 200 and response.output:
+                url = response.output.results[0].url
+                logger.info(f"[WANX] Generated image: {url[:80]}...")
+                return url
             else:
-                print(f"Wanx generation failed: {response.code} - {response.message}")
+                code = getattr(response, 'code', '?')
+                msg = getattr(response, 'message', '?')
+                status = getattr(response, 'status_code', '?')
+                logger.error(f"[WANX] Generation failed: status={status}, code={code}, message={msg}")
                 return ""
         except Exception as e:
-            print(f"Wanx generation error: {e}")
+            logger.error(f"[WANX] Generation error: {e}")
             return ""
 
     async def generate_text(self, prompt: str) -> str:
         """Use Qwen-max to generate text content."""
         try:
-            response = Generation.call(
+            response = await asyncio.to_thread(
+                Generation.call,
                 model=settings.QWEN_TEXT_MODEL,
                 messages=[
                     {"role": "system", "content": "你是一个资深电商文案专家，擅长写吸引人的商品文案。"},
                     {"role": "user", "content": prompt},
                 ],
+                result_format="message",
             )
+
+            if response is None:
+                logger.error("[QWEN-TEXT] API returned None response")
+                return ""
+
+            if hasattr(response, 'status_code') and response.status_code != 200:
+                logger.error(f"[QWEN-TEXT] API error: code={getattr(response, 'code', '?')}, "
+                             f"message={getattr(response, 'message', '?')}")
+                return ""
+
             return response.output.choices[0].message.content
         except Exception as e:
-            print(f"Qwen text generation error: {e}")
+            logger.error(f"[QWEN-TEXT] Generation error: {e}")
             return ""
 
     async def plan_detail_page(self, product_info: dict, selling_points: str) -> dict:
@@ -153,13 +212,24 @@ class QwenProvider(AIProvider):
 请生成5-8个模块，包含1个首屏、2-3个卖点、1个参数、1-2个场景模块。"""
 
         try:
-            response = Generation.call(
+            response = await asyncio.to_thread(
+                Generation.call,
                 model=settings.QWEN_TEXT_MODEL,
                 messages=[
                     {"role": "system", "content": "你是一个电商详情页设计专家。请严格输出JSON格式。"},
                     {"role": "user", "content": prompt},
                 ],
+                result_format="message",
             )
+
+            if response is None:
+                logger.error("[QWEN-TEXT] Detail page planning returned None")
+                return {"modules": []}
+
+            if hasattr(response, 'status_code') and response.status_code != 200:
+                logger.error(f"[QWEN-TEXT] Detail page planning error: {getattr(response, 'code', '?')}")
+                return {"modules": []}
+
             content = response.output.choices[0].message.content.strip()
             if content.startswith("```json"):
                 content = content[7:]
@@ -169,7 +239,7 @@ class QwenProvider(AIProvider):
                 content = content[:-3]
             return json.loads(content.strip())
         except Exception as e:
-            print(f"Detail page planning error: {e}")
+            logger.error(f"[QWEN-TEXT] Detail page planning error: {e}")
             return {"modules": []}
 
     async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
@@ -198,13 +268,24 @@ class QwenProvider(AIProvider):
 请生成5-8个分镜，动效可选：zoom_in, zoom_out, pan_left, pan_right, fade_in, fade_out"""
 
         try:
-            response = Generation.call(
+            response = await asyncio.to_thread(
+                Generation.call,
                 model=settings.QWEN_TEXT_MODEL,
                 messages=[
                     {"role": "system", "content": "你是一个短视频创意专家。请严格输出JSON格式。"},
                     {"role": "user", "content": prompt},
                 ],
+                result_format="message",
             )
+
+            if response is None:
+                logger.error("[QWEN-TEXT] Video script generation returned None")
+                return {"total_duration": 15, "scenes": []}
+
+            if hasattr(response, 'status_code') and response.status_code != 200:
+                logger.error(f"[QWEN-TEXT] Video script error: {getattr(response, 'code', '?')}")
+                return {"total_duration": 15, "scenes": []}
+
             content = response.output.choices[0].message.content.strip()
             if content.startswith("```json"):
                 content = content[7:]
@@ -214,7 +295,7 @@ class QwenProvider(AIProvider):
                 content = content[:-3]
             return json.loads(content.strip())
         except Exception as e:
-            print(f"Video script generation error: {e}")
+            logger.error(f"[QWEN-TEXT] Video script generation error: {e}")
             return {"total_duration": 15, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
