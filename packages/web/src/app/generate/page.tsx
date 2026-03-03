@@ -175,9 +175,11 @@ export default function GeneratePage() {
               const Icon = ICONS[key];
               return (
                 <button key={key} onClick={() => toggleOutput(key as OutputType)}
-                  className={cn("flex items-center gap-2.5 px-5 py-3.5 rounded-xl text-sm font-medium transition-all border",
-                    outputTypes.includes(key as OutputType) ? "bg-blue-50 text-blue-700 border-blue-200 shadow-sm" : "bg-white text-gray-500 border-gray-200 hover:border-gray-300")}>
-                  <Icon className="w-5 h-5" />{label}
+                  className={cn("flex items-center gap-2.5 px-5 py-3.5 rounded-xl text-sm font-medium border transition-all duration-200 transform active:scale-95",
+                    outputTypes.includes(key as OutputType)
+                      ? "bg-blue-50 text-blue-700 border-blue-300 shadow-md shadow-blue-500/10 ring-1 ring-blue-200"
+                      : "bg-gray-50 text-gray-400 border-gray-200 hover:bg-gray-100 hover:text-gray-600 hover:border-gray-300")}>
+                  <Icon className={cn("w-5 h-5 transition-transform duration-200", outputTypes.includes(key as OutputType) && "scale-110")} />{label}
                 </button>
               );
             })}

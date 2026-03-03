@@ -38,7 +38,18 @@ export function getStatusColor(status: TaskStatus): string {
 
 export const STYLES = ["简约白底", "场景化", "促销风", "轻奢感"] as const;
 
-export const PLATFORMS = ["淘宝800×800", "拼多多750×1000", "自定义"] as const;
+export const PLATFORMS = [
+  "淘宝800×800",
+  "天猫800×800",
+  "京东800×800",
+  "拼多多750×1000",
+  "抖音800×800",
+  "小红书1242×1660",
+  "快手800×800",
+  "1688 750×1000",
+  "亚马逊1600×1600",
+  "自定义",
+] as const;
 
 export const OUTPUT_TYPES = [
   { key: "main_image" as const, label: "电商主图(5张)" },
