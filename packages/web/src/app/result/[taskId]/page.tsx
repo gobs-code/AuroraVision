@@ -96,12 +96,12 @@ export default function ResultPage() {
   const detailPages = task.results?.detail_pages || [];
   const videoResult = task.results?.video;
 
-  const outputTypes = task.output_types || [];
+  const outputTypes: string[] = task.output_types || [];
 
   const ALL_TABS = [
-    { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length, type: "main_image" },
-    { key: "detail_page" as Tab, label: "详情页", icon: FileText, count: detailPages.length, type: "detail_page" },
-    { key: "video" as Tab, label: "短视频", icon: Video, count: videoResult ? 1 : 0, type: "video" },
+    { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length, type: "main_image" as string },
+    { key: "detail_page" as Tab, label: "详情页", icon: FileText, count: detailPages.length, type: "detail_page" as string },
+    { key: "video" as Tab, label: "短视频", icon: Video, count: videoResult ? 1 : 0, type: "video" as string },
   ];
 
   // Only show tabs for output types the user selected
