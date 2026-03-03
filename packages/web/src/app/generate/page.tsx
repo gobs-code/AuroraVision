@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import {
   Upload, X, Sparkles, Image, FileText, Loader2,
-  CheckCircle2, Zap, Monitor, ChevronRight, Camera,
-  LayoutGrid, Type, Film, Plus
+  CheckCircle2, Zap, Monitor, Camera,
+  LayoutGrid, Type, Film, Plus, Info, ArrowRight
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
@@ -23,17 +23,26 @@ interface UploadedImage {
 
 /* ─── Tool Tabs ─── */
 const TOOL_TABS = [
-  { key: "main_image" as const, label: "商品主图", icon: Image, desc: "AI 生成电商主图" },
-  { key: "detail_page" as const, label: "商品详情页", icon: FileText, desc: "AI 生成详情长图" },
-  { key: "video" as const, label: "短视频脚本", icon: Film, desc: "AI 生成视频分镜" },
+  { key: "main_image" as const, label: "商品主图", icon: Image, color: "from-blue-500 to-cyan-500" },
+  { key: "detail_page" as const, label: "详情页", icon: FileText, color: "from-violet-500 to-purple-500" },
+  { key: "video" as const, label: "视频", icon: Film, color: "from-orange-500 to-red-500" },
 ] as const;
 
 /* ─── Style Presets ─── */
 const STYLE_PRESETS = [
-  { name: "简约白底", preview: "bg-gradient-to-br from-gray-50 to-white", tag: "热门" },
-  { name: "场景化", preview: "bg-gradient-to-br from-amber-50 to-orange-50", tag: "" },
-  { name: "促销风", preview: "bg-gradient-to-br from-red-50 to-pink-50", tag: "" },
-  { name: "轻奢感", preview: "bg-gradient-to-br from-slate-100 to-gray-50", tag: "推荐" },
+  { name: "简约白底", icon: "🤍", desc: "干净专业，突出商品" },
+  { name: "场景化", icon: "🌿", desc: "生活场景，增强代入感" },
+  { name: "促销风", icon: "🔥", desc: "醒目促销，提升点击率" },
+  { name: "轻奢感", icon: "✨", desc: "高级质感，凸显品质" },
+];
+
+/* ─── Quick Tags ─── */
+const QUICK_TAGS = [
+  { label: "材质工艺", emoji: "🔧" },
+  { label: "核心功能", emoji: "⚡" },
+  { label: "使用场景", emoji: "🏠" },
+  { label: "目标人群", emoji: "👥" },
+  { label: "规格参数", emoji: "📐" },
 ];
 
 export default function GeneratePage() {
@@ -101,41 +110,42 @@ export default function GeneratePage() {
   };
 
   const canGenerate = images.length > 0 && sellingPoints.trim().length > 0 && !images.some(i => i.uploading);
+  const uploadedCount = images.filter(i => !i.uploading).length;
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[#f7f8fa]">
-      {/* ═══ Tool Tabs ═══ */}
-      <div className="bg-white border-b border-gray-200/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center gap-0 overflow-x-auto scrollbar-hide">
-            {TOOL_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={cn(
-                    "relative flex items-center gap-2 px-5 py-4 text-sm font-medium whitespace-nowrap transition-colors",
-                    active
-                      ? "text-blue-600"
-                      : "text-gray-500 hover:text-gray-700"
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  {tab.label}
-                  {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-blue-600 rounded-t-full" />
-                  )}
-                </button>
-              );
-            })}
-            <div className="ml-auto flex items-center gap-2 py-3">
+    <div className="min-h-[calc(100vh-64px)] bg-gradient-to-b from-slate-50 via-white to-slate-50">
+      {/* ═══ Top Bar ═══ */}
+      <div className="border-b border-slate-200/70 bg-white/80 backdrop-blur-sm sticky top-[64px] z-30">
+        <div className="max-w-[1200px] mx-auto px-6">
+          <div className="flex items-center h-14">
+            {/* Tab Pills */}
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
+              {TOOL_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={cn(
+                      "flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-medium transition-all duration-200",
+                      active
+                        ? "bg-white text-slate-900 shadow-sm"
+                        : "text-slate-500 hover:text-slate-700"
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            {/* Credits */}
+            <div className="ml-auto">
               {user && (
-                <div className="flex items-center gap-1.5 text-sm text-gray-500">
-                  <Zap className="w-4 h-4 text-amber-500" />
-                  <span className="font-semibold text-amber-600">{user.credits}</span>
-                  <span className="text-gray-400">积分</span>
+                <div className="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-full text-xs font-medium">
+                  <Zap className="w-3.5 h-3.5" />
+                  {user.credits} 积分
                 </div>
               )}
             </div>
@@ -143,66 +153,82 @@ export default function GeneratePage() {
         </div>
       </div>
 
-      {/* ═══ Workspace ═══ */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-        <div className="flex flex-col lg:flex-row gap-6">
+      {/* ═══ Main Content ═══ */}
+      <div className="max-w-[1200px] mx-auto px-6 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
-          {/* ─── Left: Upload + Selling Points (Main Area) ─── */}
-          <div className="flex-1 min-w-0 space-y-5">
-            {/* Upload Zone */}
-            <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Camera className="w-4 h-4 text-gray-400" />
-                  <span className="text-sm font-medium text-gray-700">商品图片</span>
-                  <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">{images.length}/5</span>
+          {/* ─── Left Column: Upload + Selling Points ─── */}
+          <div className="lg:col-span-7 space-y-6">
+
+            {/* Upload Card */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+              <div className="px-6 py-4 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+                    <Camera className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-800">商品图片</h3>
+                    <p className="text-[11px] text-slate-400">上传商品图片，支持所有主流格式</p>
+                  </div>
                 </div>
-                <span className="text-xs text-gray-400">支持常见图片格式（JPG / PNG / WebP / GIF / HEIC 等）</span>
+                <span className="text-xs font-medium text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full">
+                  {images.length} / 5
+                </span>
               </div>
 
-              <div className="p-5">
+              <div className="px-6 pb-6">
                 {images.length === 0 ? (
-                  /* Empty state - large drop zone */
                   <div
                     {...getRootProps()}
                     className={cn(
-                      "border-2 border-dashed rounded-xl p-10 sm:p-16 flex flex-col items-center justify-center cursor-pointer transition-all",
+                      "relative border-2 border-dashed rounded-xl transition-all duration-300 cursor-pointer group",
+                      "h-[220px] flex flex-col items-center justify-center",
                       isDragActive
-                        ? "border-blue-400 bg-blue-50/50"
-                        : "border-gray-200 hover:border-blue-300 hover:bg-gray-50/50"
+                        ? "border-blue-400 bg-blue-50/60 scale-[1.01]"
+                        : "border-slate-200 hover:border-blue-300 hover:bg-slate-50/50"
                     )}
                   >
                     <input {...getInputProps()} />
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center mb-4">
-                      <Upload className="w-7 h-7 text-blue-500" />
+                    <div className={cn(
+                      "w-14 h-14 rounded-2xl flex items-center justify-center mb-4 transition-all duration-300",
+                      isDragActive
+                        ? "bg-blue-100 scale-110"
+                        : "bg-slate-100 group-hover:bg-blue-50 group-hover:scale-105"
+                    )}>
+                      <Upload className={cn(
+                        "w-6 h-6 transition-colors",
+                        isDragActive ? "text-blue-500" : "text-slate-400 group-hover:text-blue-500"
+                      )} />
                     </div>
-                    <p className="text-sm font-medium text-gray-700 mb-1">
-                      点击上传或拖拽图片到此处
+                    <p className="text-sm font-medium text-slate-600 mb-1">
+                      {isDragActive ? "松开鼠标上传" : "点击上传或拖拽图片到此处"}
                     </p>
-                    <p className="text-xs text-gray-400">
-                      建议上传白底或场景商品图，效果更佳
+                    <p className="text-xs text-slate-400">
+                      JPG / PNG / WebP / HEIC / GIF 等，最多 5 张
                     </p>
                   </div>
                 ) : (
-                  /* Image grid with add button */
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                  <div className="grid grid-cols-5 gap-3">
                     {images.map((img, i) => (
-                      <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 group bg-gray-50">
+                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group border border-slate-200/80 bg-slate-50 shadow-sm">
                         <img src={img.preview} alt="" className="w-full h-full object-cover" />
                         {img.uploading ? (
-                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center">
                             <Loader2 className="w-5 h-5 text-white animate-spin" />
                           </div>
                         ) : (
-                          <div className="absolute top-1.5 right-1.5">
-                            <CheckCircle2 className="w-4 h-4 text-green-500 drop-shadow" />
+                          <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-green-500 flex items-center justify-center shadow-sm">
+                            <CheckCircle2 className="w-3 h-3 text-white" />
                           </div>
                         )}
                         <button
                           onClick={() => removeImage(i)}
-                          className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200"
                         >
-                          <X className="w-5 h-5 text-white" />
+                          <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+                            <X className="w-4 h-4 text-white" />
+                          </div>
                         </button>
                       </div>
                     ))}
@@ -210,15 +236,15 @@ export default function GeneratePage() {
                       <div
                         {...getRootProps()}
                         className={cn(
-                          "aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all",
+                          "aspect-square rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all duration-200",
                           isDragActive
                             ? "border-blue-400 bg-blue-50"
-                            : "border-gray-200 hover:border-blue-300 hover:bg-blue-50/30"
+                            : "border-slate-200 hover:border-blue-300 hover:bg-blue-50/40"
                         )}
                       >
                         <input {...getInputProps()} />
-                        <Plus className="w-5 h-5 text-gray-400 mb-1" />
-                        <span className="text-[10px] text-gray-400">添加</span>
+                        <Plus className="w-5 h-5 text-slate-400 mb-0.5" />
+                        <span className="text-[10px] text-slate-400">添加</span>
                       </div>
                     )}
                   </div>
@@ -226,27 +252,33 @@ export default function GeneratePage() {
               </div>
             </div>
 
-            {/* Selling Points */}
-            <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center gap-2">
-                <Type className="w-4 h-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-700">商品卖点</span>
+            {/* Selling Points Card */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+              <div className="px-6 py-4 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center">
+                  <Type className="w-4 h-4 text-violet-600" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800">商品卖点</h3>
+                  <p className="text-[11px] text-slate-400">描述越详细，AI 生成效果越好</p>
+                </div>
               </div>
-              <div className="p-5">
+              <div className="px-6 pb-6 space-y-3">
                 <textarea
                   value={sellingPoints}
                   onChange={(e) => setSellingPoints(e.target.value)}
                   placeholder="请输入商品核心卖点，如：304不锈钢材质，大容量1.5L，12小时长效保温，一键弹盖设计，食品级内胆..."
-                  className="w-full h-28 sm:h-32 rounded-lg border border-gray-200 px-4 py-3 text-sm placeholder:text-gray-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-50 outline-none resize-none transition-all bg-gray-50/50 focus:bg-white"
+                  className="w-full h-32 rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none resize-none transition-all bg-slate-50/60 focus:bg-white leading-relaxed"
                 />
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {["材质工艺", "核心功能", "使用场景", "目标人群", "规格参数"].map((tag) => (
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_TAGS.map(({ label, emoji }) => (
                     <button
-                      key={tag}
-                      onClick={() => setSellingPoints((s) => s + (s ? "，" : "") + tag + "：")}
-                      className="text-xs text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+                      key={label}
+                      onClick={() => setSellingPoints((s) => s + (s ? "，" : "") + label + "：")}
+                      className="flex items-center gap-1 text-xs text-slate-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors border border-slate-200/60 hover:border-slate-300"
                     >
-                      + {tag}
+                      <span>{emoji}</span>
+                      {label}
                     </button>
                   ))}
                 </div>
@@ -254,40 +286,40 @@ export default function GeneratePage() {
             </div>
           </div>
 
-          {/* ─── Right: Settings Panel ─── */}
-          <div className="w-full lg:w-80 xl:w-96 space-y-5 flex-shrink-0">
-            {/* Style Selection */}
-            <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center gap-2">
-                <LayoutGrid className="w-4 h-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-700">风格选择</span>
+          {/* ─── Right Column: Settings + Action ─── */}
+          <div className="lg:col-span-5 space-y-6">
+
+            {/* Style Card */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+              <div className="px-6 py-4 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
+                  <LayoutGrid className="w-4 h-4 text-amber-600" />
+                </div>
+                <h3 className="text-sm font-semibold text-slate-800">风格选择</h3>
               </div>
-              <div className="p-4">
+              <div className="px-6 pb-5">
                 <div className="grid grid-cols-2 gap-2.5">
-                  {STYLE_PRESETS.map(({ name, preview, tag }) => (
+                  {STYLE_PRESETS.map(({ name, icon, desc }) => (
                     <button
                       key={name}
                       onClick={() => setStyle(name)}
                       className={cn(
-                        "relative rounded-lg p-3 text-left transition-all duration-200",
+                        "relative rounded-xl p-3.5 text-left transition-all duration-200",
                         style === name
-                          ? "ring-2 ring-blue-500 bg-blue-50/50"
-                          : "border border-gray-100 hover:border-gray-200 hover:shadow-sm"
+                          ? "bg-blue-50 ring-2 ring-blue-500/80"
+                          : "bg-slate-50 hover:bg-slate-100 border border-transparent hover:border-slate-200"
                       )}
                     >
-                      <div className={cn("w-full h-12 rounded-md mb-2", preview)} />
+                      <div className="text-xl mb-2">{icon}</div>
                       <p className={cn(
-                        "text-xs font-medium",
-                        style === name ? "text-blue-600" : "text-gray-700"
+                        "text-xs font-semibold mb-0.5",
+                        style === name ? "text-blue-700" : "text-slate-700"
                       )}>{name}</p>
-                      {tag && (
-                        <span className={cn(
-                          "absolute top-2 right-2 text-[10px] px-1.5 py-0.5 rounded-sm font-medium",
-                          tag === "热门" ? "bg-red-50 text-red-500" : "bg-blue-50 text-blue-500"
-                        )}>{tag}</span>
-                      )}
+                      <p className="text-[10px] text-slate-400 leading-tight">{desc}</p>
                       {style === name && (
-                        <CheckCircle2 className="absolute bottom-2.5 right-2.5 w-4 h-4 text-blue-500" />
+                        <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center">
+                          <CheckCircle2 className="w-3 h-3 text-white" />
+                        </div>
                       )}
                     </button>
                   ))}
@@ -295,23 +327,25 @@ export default function GeneratePage() {
               </div>
             </div>
 
-            {/* Platform */}
-            <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-100 flex items-center gap-2">
-                <Monitor className="w-4 h-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-700">投放平台</span>
+            {/* Platform Card */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+              <div className="px-6 py-4 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
+                  <Monitor className="w-4 h-4 text-green-600" />
+                </div>
+                <h3 className="text-sm font-semibold text-slate-800">投放平台</h3>
               </div>
-              <div className="p-4">
+              <div className="px-6 pb-5">
                 <div className="flex flex-wrap gap-2">
                   {PLATFORMS.map((p) => (
                     <button
                       key={p}
                       onClick={() => setPlatform(p)}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150",
+                        "px-3.5 py-2 rounded-lg text-xs font-medium transition-all duration-200",
                         platform === p
-                          ? "bg-blue-600 text-white shadow-sm"
-                          : "bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-100"
+                          ? "bg-slate-800 text-white shadow-sm"
+                          : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200/60"
                       )}
                     >
                       {p}
@@ -319,73 +353,88 @@ export default function GeneratePage() {
                   ))}
                 </div>
                 {platform === "自定义" && (
-                  <div className="mt-3 flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
+                  <div className="mt-3 flex items-center gap-2 p-3 bg-slate-50 rounded-lg">
                     <input
                       type="number" value={customWidth} onChange={(e) => setCustomWidth(e.target.value)}
-                      className="w-20 px-2.5 py-1.5 rounded-md border border-gray-200 text-sm text-center focus:border-blue-400 focus:ring-1 focus:ring-blue-100 outline-none bg-white"
+                      className="w-20 px-2.5 py-1.5 rounded-md border border-slate-200 text-sm text-center focus:border-blue-400 focus:ring-1 focus:ring-blue-100 outline-none bg-white"
                       placeholder="宽"
                     />
-                    <span className="text-gray-400 text-xs">×</span>
+                    <span className="text-slate-400 text-xs">×</span>
                     <input
                       type="number" value={customHeight} onChange={(e) => setCustomHeight(e.target.value)}
-                      className="w-20 px-2.5 py-1.5 rounded-md border border-gray-200 text-sm text-center focus:border-blue-400 focus:ring-1 focus:ring-blue-100 outline-none bg-white"
+                      className="w-20 px-2.5 py-1.5 rounded-md border border-slate-200 text-sm text-center focus:border-blue-400 focus:ring-1 focus:ring-blue-100 outline-none bg-white"
                       placeholder="高"
                     />
-                    <span className="text-xs text-gray-400">px</span>
+                    <span className="text-xs text-slate-400">px</span>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Generate Button */}
-            <button
-              onClick={handleGenerate}
-              disabled={generating || !canGenerate}
-              className={cn(
-                "w-full py-3.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2",
-                generating || !canGenerate
-                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 shadow-sm hover:shadow-md"
-              )}
-            >
-              {generating ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  AI 生成中...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  开始生成
-                  <span className="text-blue-200 text-xs ml-1">({GENERATE_COST} 积分)</span>
-                </>
-              )}
-            </button>
+            {/* ═══ Generate CTA ═══ */}
+            <div className="space-y-4">
+              <button
+                onClick={handleGenerate}
+                disabled={generating || !canGenerate}
+                className={cn(
+                  "w-full py-4 rounded-2xl text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2.5",
+                  generating || !canGenerate
+                    ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                    : "bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:shadow-lg hover:shadow-blue-500/25 hover:-translate-y-0.5 active:translate-y-0"
+                )}
+              >
+                {generating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    AI 正在生成中...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    开始智能生成
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
 
-            {!canGenerate && !generating && (
-              <div className="text-xs text-gray-400 text-center space-y-1">
-                {images.length === 0 && <p>· 请先上传商品图片</p>}
-                {!sellingPoints.trim() && <p>· 请输入商品卖点</p>}
+              {/* Cost + Status */}
+              <div className="flex items-center justify-center gap-3 text-xs text-slate-400">
+                <span className="flex items-center gap-1">
+                  <Zap className="w-3 h-3" />
+                  消耗 {GENERATE_COST} 积分
+                </span>
+                <span className="w-1 h-1 rounded-full bg-slate-300" />
+                <span>{uploadedCount} 张图片</span>
+                <span className="w-1 h-1 rounded-full bg-slate-300" />
+                <span>{sellingPoints.length} 字描述</span>
               </div>
-            )}
+
+              {!canGenerate && !generating && (
+                <div className="bg-amber-50/80 border border-amber-200/50 rounded-xl px-4 py-3 flex items-start gap-2">
+                  <Info className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" />
+                  <div className="text-xs text-amber-600 space-y-0.5">
+                    {images.length === 0 && <p>请先上传至少一张商品图片</p>}
+                    {!sellingPoints.trim() && <p>请输入商品卖点描述</p>}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Tips */}
-            <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/50 rounded-xl p-4 border border-blue-100/50">
-              <p className="text-xs font-medium text-blue-700 mb-2">使用技巧</p>
-              <ul className="space-y-1.5 text-xs text-blue-600/70">
-                <li className="flex items-start gap-1.5">
-                  <ChevronRight className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                  上传白底商品图效果最佳
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <ChevronRight className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                  卖点描述越详细，生成质量越高
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <ChevronRight className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                  可上传多角度图片提升效果
-                </li>
-              </ul>
+            <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/50 p-5 border border-slate-200/40">
+              <p className="text-xs font-semibold text-slate-600 mb-3">使用技巧</p>
+              <div className="space-y-2.5">
+                {[
+                  { text: "上传白底或场景商品图效果最佳", color: "bg-blue-500" },
+                  { text: "卖点描述越详细，AI 生成质量越高", color: "bg-violet-500" },
+                  { text: "多角度图片可提升画面丰富度", color: "bg-emerald-500" },
+                ].map(({ text, color }) => (
+                  <div key={text} className="flex items-center gap-2.5 text-xs text-slate-500">
+                    <span className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", color)} />
+                    {text}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
