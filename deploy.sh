@@ -211,21 +211,19 @@ ok "Docker Compose: $($COMPOSE_CMD version --short 2>/dev/null || echo '已就�
 step "③ 环境配置"
 
 if [ ! -f .env ]; then
+  # 首次部署，从 .env.example 复制
   if [ -f .env.example ]; then
     cp .env.example .env
-    warn ".env 文件不存在，已从 .env.example 创建"
-    echo ""
-    echo -e "  ${YELLOW}请编辑 .env 文件填入必要配置：${NC}"
-    echo ""
-    echo "    QWEN_API_KEY=sk-你的通义千问API密钥"
-    echo "    SECRET_KEY=一个随机字符串"
-    echo "    SITE_URL=http://你的服务器IP"
-    echo ""
-    echo "  编辑命令:  vi $PROJECT_DIR/.env"
-    echo ""
-    read -p "  编辑好后按回车继续，Ctrl+C 退出..." _
+    ok ".env 已从 .env.example 自动生成"
   else
     fail "找不到 .env 和 .env.example"
+  fi
+else
+  # .env 已存在，检查关键配置是否还是默认值，如果是则用 .env.example 覆盖
+  if grep -q "QWEN_API_KEY=sk-xxxxx" .env 2>/dev/null; then
+    info ".env 中 QWEN_API_KEY 为默认值，从 .env.example 更新..."
+    cp .env.example .env
+    ok ".env 已更新"
   fi
 fi
 
