@@ -94,12 +94,13 @@ async def run_generation(
             )
             results["detail_pages"] = detail_pages
 
-        # Generate video script
+        # Generate video (actual MP4)
         if "video" in output_types:
             video_result = await generate_video(
                 provider, task_id, product_info,
                 [img.get("url", "") for img in results.get("main_images", [])],
-                progress_callback
+                progress_callback,
+                uploaded_image_urls=image_urls,  # Pass original uploaded images for video
             )
             results["video"] = video_result
 

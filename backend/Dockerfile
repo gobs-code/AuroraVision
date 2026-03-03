@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1-mesa-glx \
     libglib2.0-0 \
     fonts-noto-cjk \
+    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 # 使用阿里云 pip 镜像加速
