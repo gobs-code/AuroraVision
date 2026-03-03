@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 import aiofiles
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -11,6 +12,7 @@ router = APIRouter(prefix="/api", tags=["upload"])
 settings = get_settings()
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_EXTS = {"jpg", "jpeg", "png", "webp"}
 
 
 class UploadResponse(BaseModel):
@@ -19,61 +21,95 @@ class UploadResponse(BaseModel):
     filename: str
 
 
+def _parse_multipart(body: bytes, boundary: str):
+    """手动解析 multipart body，完全不依赖 Starlette 的 form 解析。"""
+    sep = f"--{boundary}".encode()
+    parts = body.split(sep)
+
+    for part in parts:
+        part = part.strip(b"\r\n")
+        if not part or part == b"--":
+            continue
+
+        header_end = part.find(b"\r\n\r\n")
+        if header_end < 0:
+            continue
+
+        raw_headers = part[:header_end].decode("utf-8", errors="replace")
+        file_data = part[header_end + 4:]
+        if file_data.endswith(b"\r\n"):
+            file_data = file_data[:-2]
+
+        # 只处理 name="file" 的 part
+        if 'name="file"' not in raw_headers:
+            continue
+
+        # 提取 filename
+        m = re.search(r'filename="([^"]*)"', raw_headers)
+        filename = m.group(1) if m else "upload.jpg"
+
+        # 提取 Content-Type
+        ct_match = re.search(r"Content-Type:\s*(\S+)", raw_headers, re.IGNORECASE)
+        content_type = ct_match.group(1) if ct_match else "application/octet-stream"
+
+        return file_data, filename, content_type
+
+    return None, None, None
+
+
 @router.post("/upload", response_model=UploadResponse)
 async def upload_file(
     request: Request,
     user: User = Depends(get_current_user),
 ):
     """
-    处理文件上传。
-    兼容前端 axios 错误设置 Content-Type: multipart/form-data（缺少 boundary）的情况。
+    文件上传接口。
+    完全手动解析 multipart body，兼容 Content-Type 缺少 boundary 的情况。
     """
+    body = await request.body()
     content_type = request.headers.get("content-type", "")
 
-    # ── 修复缺少 boundary 的 Content-Type ──
-    if "multipart/form-data" in content_type and "boundary" not in content_type:
-        body = await request.body()  # 读取并缓存 body
-        if body.startswith(b"--"):
-            end = body.find(b"\r\n")
-            if end > 2:
-                boundary = body[2:end].decode()
-                fixed_ct = f"multipart/form-data; boundary={boundary}"
-                # 修改 ASGI scope 中的 headers，让 Starlette form 解析器能正常工作
-                new_headers = []
-                for k, v in request.scope["headers"]:
-                    if k == b"content-type":
-                        new_headers.append((k, fixed_ct.encode()))
-                    else:
-                        new_headers.append((k, v))
-                request.scope["headers"] = new_headers
+    # ── 提取 boundary ──
+    boundary = None
 
-    # ── 解析 form 数据 ──
-    form = await request.form()
-    file = form.get("file")
+    # 1) 先从 Content-Type header 提取
+    if "boundary=" in content_type:
+        boundary = content_type.split("boundary=")[-1].strip().strip('"')
 
-    if not file:
+    # 2) 如果 header 中没有，从 body 第一行提取
+    if not boundary and body.startswith(b"--"):
+        end = body.find(b"\r\n")
+        if end > 2:
+            boundary = body[2:end].decode("utf-8", errors="replace")
+
+    if not boundary:
+        raise HTTPException(status_code=400, detail="无法解析上传数据，缺少 boundary")
+
+    # ── 手动解析 multipart ──
+    file_data, filename, file_ct = _parse_multipart(body, boundary)
+
+    if file_data is None:
         raise HTTPException(status_code=400, detail="未找到上传文件")
 
-    if hasattr(file, "content_type") and file.content_type not in ALLOWED_TYPES:
+    if file_ct not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="仅支持 JPG/PNG/WebP 格式")
 
-    content = await file.read()
-    if len(content) > settings.MAX_UPLOAD_SIZE:
+    if len(file_data) > settings.MAX_UPLOAD_SIZE:
         raise HTTPException(status_code=400, detail="文件大小不能超过 10MB")
 
-    # Generate unique filename
-    original_name = getattr(file, "filename", "") or "upload.jpg"
-    ext = original_name.split(".")[-1] if "." in original_name else "jpg"
+    # ── 保存文件 ──
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "jpg"
+    if ext not in ALLOWED_EXTS:
+        ext = "jpg"
     file_id = str(uuid.uuid4())
-    filename = f"{file_id}.{ext}"
+    save_name = f"{file_id}.{ext}"
 
-    # Save to uploads directory
     user_dir = os.path.join(settings.UPLOAD_DIR, user.id)
     os.makedirs(user_dir, exist_ok=True)
-    filepath = os.path.join(user_dir, filename)
+    filepath = os.path.join(user_dir, save_name)
 
     async with aiofiles.open(filepath, "wb") as f:
-        await f.write(content)
+        await f.write(file_data)
 
-    url = f"/api/files/{user.id}/{filename}"
-    return UploadResponse(file_id=file_id, url=url, filename=filename)
+    url = f"/api/files/{user.id}/{save_name}"
+    return UploadResponse(file_id=file_id, url=url, filename=save_name)
