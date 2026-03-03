@@ -67,7 +67,7 @@ export default function GeneratePage() {
   }, [images.length]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop, accept: { "image/*": [".jpg", ".jpeg", ".png", ".webp"] }, maxFiles: 5, disabled: images.length >= 5,
+    onDrop, accept: { "image/*": [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff", ".heic", ".heif", ".avif"] }, maxFiles: 5, disabled: images.length >= 5,
   });
 
   const removeImage = (index: number) => {
@@ -157,7 +157,7 @@ export default function GeneratePage() {
                   <span className="text-sm font-medium text-gray-700">商品图片</span>
                   <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full">{images.length}/5</span>
                 </div>
-                <span className="text-xs text-gray-400">支持 JPG / PNG / WebP</span>
+                <span className="text-xs text-gray-400">支持常见图片格式（JPG / PNG / WebP / GIF / HEIC 等）</span>
               </div>
 
               <div className="p-5">

@@ -15,8 +15,12 @@ logger = logging.getLogger("upload")
 router = APIRouter(prefix="/api", tags=["upload"])
 settings = get_settings()
 
-ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
-ALLOWED_EXTS = {"jpg", "jpeg", "png", "webp"}
+ALLOWED_TYPES = {
+    "image/jpeg", "image/png", "image/webp", "image/gif",
+    "image/bmp", "image/tiff", "image/svg+xml", "image/heic",
+    "image/heif", "image/avif", "application/octet-stream",
+}
+ALLOWED_EXTS = {"jpg", "jpeg", "png", "webp", "gif", "bmp", "tiff", "tif", "svg", "heic", "heif", "avif"}
 
 
 class UploadResponse(BaseModel):
