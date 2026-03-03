@@ -37,9 +37,9 @@ export default function HomePage() {
           <div className="mt-12 flex items-center justify-center gap-6 text-sm text-gray-400">
             <span className="flex items-center gap-1"><Star className="w-4 h-4 text-amber-400 fill-amber-400" /> 注册送50积分</span>
             <span>|</span>
-            <span>无需GPU</span>
+            <span>秒级响应</span>
             <span>|</span>
-            <span>Docker一键部署</span>
+            <span>简单易用</span>
           </div>
         </div>
       </section>
@@ -122,7 +122,7 @@ export default function HomePage() {
             </div>
             <span className="font-bold bg-clip-text text-transparent bg-aurora-gradient">AuroraVision</span>
           </div>
-          <p className="text-sm text-gray-400">&copy; 2024 AuroraVision. AI 电商视觉内容生成平台</p>
+          <p className="text-sm text-gray-400">&copy; 2026 AuroraVision. AI 电商视觉内容生成平台</p>
         </div>
       </footer>
     </div>
