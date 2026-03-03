@@ -180,6 +180,25 @@ if ! command -v docker >/dev/null 2>&1; then
   ok "Docker 安装完成"
 fi
 
+# ---------- Docker 国内镜像加速 ----------
+DOCKER_DAEMON_JSON="/etc/docker/daemon.json"
+if [ ! -f "$DOCKER_DAEMON_JSON" ] || ! grep -q "registry-mirrors" "$DOCKER_DAEMON_JSON" 2>/dev/null; then
+  info "配置 Docker 国内镜像加速..."
+  sudo mkdir -p /etc/docker
+  sudo tee "$DOCKER_DAEMON_JSON" > /dev/null <<'DAEMON_EOF'
+{
+  "registry-mirrors": [
+    "https://mirror.ccs.tencentyun.com",
+    "https://docker.m.daocloud.io",
+    "https://docker.1ms.run"
+  ]
+}
+DAEMON_EOF
+  sudo systemctl daemon-reload 2>/dev/null || true
+  sudo systemctl restart docker 2>/dev/null || true
+  ok "Docker 镜像加速已配置"
+fi
+
 # ---------- Docker Compose ----------
 COMPOSE_CMD="docker compose"
 if ! docker compose version >/dev/null 2>&1; then

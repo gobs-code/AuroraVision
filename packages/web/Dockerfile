@@ -1,5 +1,8 @@
 FROM node:20-alpine AS base
-RUN npm install -g pnpm@8.15.0
+# 使用淘宝 npm 镜像加速
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm install -g pnpm@8.15.0 && \
+    pnpm config set registry https://registry.npmmirror.com
 
 FROM base AS builder
 WORKDIR /app
