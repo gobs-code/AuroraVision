@@ -22,8 +22,8 @@ export default function GeneratePage() {
   const { user, updateCredits } = useAuthStore();
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [sellingPoints, setSellingPoints] = useState("");
-  const [style, setStyle] = useState(STYLES[0]);
-  const [platform, setPlatform] = useState(PLATFORMS[0]);
+  const [style, setStyle] = useState<string>(STYLES[0]);
+  const [platform, setPlatform] = useState<string>(PLATFORMS[0]);
   const [outputTypes, setOutputTypes] = useState<OutputType[]>(["main_image", "detail_page", "video"]);
   const [generating, setGenerating] = useState(false);
 
