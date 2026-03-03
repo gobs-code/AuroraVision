@@ -27,7 +27,7 @@ services:
     environment:
       - QWEN_API_KEY=${QWEN_API_KEY}
       - SECRET_KEY=${SECRET_KEY}
-      - SITE_URL=${SITE_URL:-http://8.222.178.42}
+      - SITE_URL=${SITE_URL:-http://jlxy.info}
       - ADMIN_PHONE=${ADMIN_PHONE:-13800138000}
       - ADMIN_CREDITS=${ADMIN_CREDITS:-9999}
       - REDIS_URL=redis://redis:6379/0
