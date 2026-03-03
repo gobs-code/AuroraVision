@@ -4,13 +4,13 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import {
-  Upload, X, Sparkles, Image, FileText, Video, Loader2,
+  Upload, X, Sparkles, Image, FileText, Loader2,
   CheckCircle2, Zap, Monitor, ChevronRight, Camera,
-  LayoutGrid, Type, Film, Plus, ArrowRight
+  LayoutGrid, Type, Film, Plus
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
-import { cn, STYLES, PLATFORMS, OUTPUT_TYPES, GENERATE_COST } from "@auroravision/shared/utils";
+import { cn, STYLES, PLATFORMS, GENERATE_COST } from "@auroravision/shared/utils";
 import type { OutputType } from "@auroravision/shared/types";
 import toast from "react-hot-toast";
 

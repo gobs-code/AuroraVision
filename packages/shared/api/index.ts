@@ -71,9 +71,7 @@ export class APIClient {
   async upload(file: File | Blob, filename?: string): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append("file", file, filename);
-    const res = await this.http.post<UploadResponse>("/api/upload", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    const res = await this.http.post<UploadResponse>("/api/upload", formData);
     return res.data;
   }
 
