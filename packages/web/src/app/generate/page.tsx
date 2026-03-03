@@ -158,8 +158,8 @@ export default function GeneratePage() {
 
   const currentTab = TOOL_TABS.find(t => t.key === activeTab)!;
 
-  /* ═══════════════════ Shared Upload Component ═══════════════════ */
-  const UploadSection = () => (
+  /* ═══════════════════ Shared Upload — rendered inline ═══════════════════ */
+  const uploadSection = (
     <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
       <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -212,8 +212,8 @@ export default function GeneratePage() {
     </div>
   );
 
-  /* ═══════════════════ Shared Selling Points ═══════════════════ */
-  const SellingPointsSection = () => (
+  /* ═══════════════════ Shared Selling Points — rendered inline ═══════════════════ */
+  const sellingPointsSection = (
     <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
       <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
         <Type className="w-4 h-4 text-slate-500" />
@@ -247,8 +247,8 @@ export default function GeneratePage() {
     </div>
   );
 
-  /* ═══════════════════ Generate Button ═══════════════════ */
-  const GenerateButton = () => (
+  /* ═══════════════════ Generate Button — inline JSX ═══════════════════ */
+  const generateButton = (
     <div className="space-y-3">
       <button
         onClick={handleGenerate}
@@ -273,7 +273,7 @@ export default function GeneratePage() {
   );
 
   /* ═══════════════════ MAIN IMAGE Settings ═══════════════════ */
-  const MainImageSettings = () => (
+  const mainImageSettings = (
     <div className="space-y-4">
       {/* Style */}
       <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
@@ -332,7 +332,7 @@ export default function GeneratePage() {
         </div>
       </div>
 
-      <GenerateButton />
+      {generateButton}
 
       {/* Info */}
       <div className="bg-blue-50/60 rounded-xl p-4 ring-1 ring-blue-100/50">
@@ -347,7 +347,7 @@ export default function GeneratePage() {
   );
 
   /* ═══════════════════ DETAIL PAGE Settings ═══════════════════ */
-  const DetailPageSettings = () => (
+  const detailPageSettings = (
     <div className="space-y-4">
       {/* Module Selection */}
       <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
@@ -416,7 +416,7 @@ export default function GeneratePage() {
         </div>
       </div>
 
-      <GenerateButton />
+      {generateButton}
 
       <div className="bg-violet-50/60 rounded-xl p-4 ring-1 ring-violet-100/50">
         <p className="text-[11px] font-semibold text-violet-700 mb-2">将为你生成</p>
@@ -430,7 +430,7 @@ export default function GeneratePage() {
   );
 
   /* ═══════════════════ VIDEO Settings ═══════════════════ */
-  const VideoSettings = () => (
+  const videoSettings = (
     <div className="space-y-4">
       {/* Duration */}
       <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
@@ -526,7 +526,7 @@ export default function GeneratePage() {
         </div>
       </div>
 
-      <GenerateButton />
+      {generateButton}
 
       <div className="bg-orange-50/60 rounded-xl p-4 ring-1 ring-orange-100/50">
         <p className="text-[11px] font-semibold text-orange-700 mb-2">将为你生成</p>
@@ -581,15 +581,15 @@ export default function GeneratePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left - Upload + Selling Points (shared) */}
           <div className="lg:col-span-7 space-y-4">
-            <UploadSection />
-            <SellingPointsSection />
+            {uploadSection}
+            {sellingPointsSection}
           </div>
 
           {/* Right - Tab-specific settings */}
           <div className="lg:col-span-5">
-            {activeTab === "main_image" && <MainImageSettings />}
-            {activeTab === "detail_page" && <DetailPageSettings />}
-            {activeTab === "video" && <VideoSettings />}
+            {activeTab === "main_image" && mainImageSettings}
+            {activeTab === "detail_page" && detailPageSettings}
+            {activeTab === "video" && videoSettings}
           </div>
         </div>
       </div>
