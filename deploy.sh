@@ -14,19 +14,20 @@
 set -euo pipefail
 
 # =================== 配置 ===================
-# GitHub Token（用于免密拉取代码）
-# 修改方式: 替换下面的 GITHUB_TOKEN 值，或设置环境变量 GITHUB_TOKEN
 GITHUB_TOKEN="${GITHUB_TOKEN:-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}"
 GITHUB_USER="gobs-code"
 GITHUB_REPO="AuroraVision"
 REPO_URL="https://${GITHUB_USER}:${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${GITHUB_REPO}.git"
 INSTALL_DIR="/opt/auroravision"
 SKIP_PULL=false
+# 内部标记：代码已更新后重新执行自身时带上此参数，避免无限循环
+_ALREADY_UPDATED=false
 
 # 解析参数
 for arg in "$@"; do
   case $arg in
     --skip-pull) SKIP_PULL=true ;;
+    --_already-updated) _ALREADY_UPDATED=true ;;
   esac
 done
 
@@ -49,8 +50,97 @@ echo -e "${BOLD}    ✦ AuroraVision 一键部署${NC}"
 echo -e "    电商视觉内容 AI 生成平台"
 echo ""
 
-# =================== 1. 前置检查 & 自动安装 ===================
-step "① 环境检查"
+# =================== 1. 拉取最新代码（最先执行） ===================
+step "① 拉取代码"
+
+if [ "$SKIP_PULL" = true ]; then
+  info "跳过代码拉取（--skip-pull）"
+elif [ "$_ALREADY_UPDATED" = true ]; then
+  info "代码已是最新（自动重载）"
+else
+  # 判断当前是否在项目目录内
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+  if [ -f "$SCRIPT_DIR/docker-compose.yml" ] && [ -d "$SCRIPT_DIR/backend" ]; then
+    # 脚本在项目目录内运行
+    cd "$SCRIPT_DIR"
+    info "检测到项目目录，拉取最新代码..."
+    CURRENT_HASH=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
+
+    git pull origin main 2>&1 || {
+      warn "git pull 失败，尝试强制同步..."
+      git fetch origin main
+      git reset --hard origin/main
+    }
+
+    NEW_HASH=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
+    if [ "$CURRENT_HASH" != "$NEW_HASH" ]; then
+      ok "代码已更新: ${CURRENT_HASH:0:7} → ${NEW_HASH:0:7}"
+      info "重新加载最新部署脚本..."
+      exec bash "$SCRIPT_DIR/deploy.sh" --_already-updated "$@"
+    fi
+    ok "代码已是最新 (${CURRENT_HASH:0:7})"
+
+  elif [ -d "$INSTALL_DIR" ] && [ -f "$INSTALL_DIR/docker-compose.yml" ]; then
+    # 已有安装目录
+    cd "$INSTALL_DIR"
+    info "拉取最新代码到 $INSTALL_DIR ..."
+    CURRENT_HASH=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
+
+    git pull origin main 2>&1 || {
+      warn "git pull 失败，尝试强制同步..."
+      git fetch origin main
+      git reset --hard origin/main
+    }
+
+    NEW_HASH=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
+    if [ "$CURRENT_HASH" != "$NEW_HASH" ]; then
+      ok "代码已更新: ${CURRENT_HASH:0:7} → ${NEW_HASH:0:7}"
+      info "重新加载最新部署脚本..."
+      exec bash "$INSTALL_DIR/deploy.sh" --_already-updated
+    fi
+    ok "代码已是最新 (${CURRENT_HASH:0:7})"
+
+  else
+    # 首次部署，克隆项目（此时只需要 git）
+    if ! command -v git >/dev/null 2>&1; then
+      info "未检测到 Git，正在自动安装..."
+      if command -v apt-get >/dev/null 2>&1; then
+        sudo apt-get update -qq && sudo apt-get install -y -qq git
+      elif command -v yum >/dev/null 2>&1; then
+        sudo yum install -y -q git
+      elif command -v dnf >/dev/null 2>&1; then
+        sudo dnf install -y -q git
+      elif command -v pacman >/dev/null 2>&1; then
+        sudo pacman -Sy --noconfirm git
+      else
+        fail "无法自动安装 Git，请手动安装后重试"
+      fi
+      ok "Git 安装完成"
+    fi
+
+    info "首次部署，克隆项目到 $INSTALL_DIR ..."
+    git clone "$REPO_URL" "$INSTALL_DIR" 2>&1
+    ok "代码克隆完成"
+    info "使用最新部署脚本重新执行..."
+    exec bash "$INSTALL_DIR/deploy.sh" --_already-updated
+  fi
+fi
+
+# 确定项目目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SCRIPT_DIR/docker-compose.yml" ]; then
+  PROJECT_DIR="$SCRIPT_DIR"
+else
+  PROJECT_DIR="$INSTALL_DIR"
+fi
+cd "$PROJECT_DIR"
+
+info "项目目录: $PROJECT_DIR"
+info "当前版本: $(git log --oneline -1)"
+
+# =================== 2. 环境检查 & 自动安装 ===================
+step "② 环境检查"
 
 # ---------- Git ----------
 if ! command -v git >/dev/null 2>&1; then
@@ -117,60 +207,6 @@ ok "Git:            $(git --version | cut -d' ' -f3)"
 ok "Docker:         $(docker --version | cut -d' ' -f3 | tr -d ',')"
 ok "Docker Compose: $($COMPOSE_CMD version --short 2>/dev/null || echo '已就绪')"
 
-# =================== 2. 拉取代码 ===================
-step "② 拉取代码"
-
-# 判断当前是否在项目目录内
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-if [ -f "$SCRIPT_DIR/docker-compose.yml" ] && [ -d "$SCRIPT_DIR/backend" ]; then
-  # 脚本在项目内运行
-  PROJECT_DIR="$SCRIPT_DIR"
-  cd "$PROJECT_DIR"
-
-  if [ "$SKIP_PULL" = true ]; then
-    info "跳过代码拉取（--skip-pull）"
-  else
-    info "检测到已有项目，拉取最新代码..."
-    CURRENT_HASH=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
-
-    git pull origin main 2>&1 || {
-      warn "git pull 失败，尝试强制同步..."
-      git fetch origin main
-      git reset --hard origin/main
-    }
-
-    NEW_HASH=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
-    if [ "$CURRENT_HASH" = "$NEW_HASH" ]; then
-      ok "代码已是最新 ($NEW_HASH)"
-    else
-      ok "代码已更新: ${CURRENT_HASH:0:7} → ${NEW_HASH:0:7}"
-    fi
-  fi
-else
-  # 首次部署，克隆项目
-  if [ -d "$INSTALL_DIR" ] && [ -f "$INSTALL_DIR/docker-compose.yml" ]; then
-    info "检测到 $INSTALL_DIR 已存在，拉取最新代码..."
-    PROJECT_DIR="$INSTALL_DIR"
-    cd "$PROJECT_DIR"
-    git pull origin main 2>&1 || {
-      warn "git pull 失败，尝试强制同步..."
-      git fetch origin main
-      git reset --hard origin/main
-    }
-    ok "代码已更新"
-  else
-    info "首次部署，克隆项目到 $INSTALL_DIR ..."
-    git clone "$REPO_URL" "$INSTALL_DIR" 2>&1
-    PROJECT_DIR="$INSTALL_DIR"
-    cd "$PROJECT_DIR"
-    ok "代码克隆完成"
-  fi
-fi
-
-info "项目目录: $PROJECT_DIR"
-info "当前版本: $(git log --oneline -1)"
-
 # =================== 3. 环境配置 ===================
 step "③ 环境配置"
 
@@ -204,7 +240,6 @@ if [ -z "${QWEN_API_KEY:-}" ] || [ "${QWEN_API_KEY}" = "sk-xxxxx" ]; then
   ENV_OK=false
 fi
 if [ -z "${SECRET_KEY:-}" ] || [ "${SECRET_KEY}" = "your-random-secret-key-here" ]; then
-  # 自动生成一个随机密钥
   NEW_KEY=$(head -c 32 /dev/urandom | base64 | tr -d '/+=' | head -c 32)
   sed -i "s|SECRET_KEY=.*|SECRET_KEY=${NEW_KEY}|" .env
   info "已自动生成 SECRET_KEY"
