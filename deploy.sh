@@ -18,7 +18,7 @@ GITHUB_TOKEN="${GITHUB_TOKEN:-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}"
 GITHUB_USER="gobs-code"
 GITHUB_REPO="AuroraVision"
 REPO_URL="https://${GITHUB_USER}:${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${GITHUB_REPO}.git"
-INSTALL_DIR="/opt/auroravision"
+INSTALL_DIR="/AuroraVision"
 SKIP_PULL=false
 # 内部标记：代码已更新后重新执行自身时带上此参数，避免无限循环
 _ALREADY_UPDATED=false
