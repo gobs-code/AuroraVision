@@ -1,6 +1,7 @@
 import os
 import re
 import uuid
+import logging
 import aiofiles
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -8,6 +9,8 @@ from pydantic import BaseModel
 from app.auth import get_current_user
 from app.models import User
 from app.config import get_settings
+
+logger = logging.getLogger("upload")
 
 router = APIRouter(prefix="/api", tags=["upload"])
 settings = get_settings()
@@ -75,7 +78,10 @@ async def upload_file(
             raw_ct = val.decode("utf-8", errors="replace")
             break
 
+    logger.warning(f"[UPLOAD] Content-Type: {raw_ct[:200]}")
+
     body = await request.body()
+    logger.warning(f"[UPLOAD] Body length: {len(body)}, first 80 bytes: {body[:80]!r}")
 
     if not body:
         raise HTTPException(status_code=400, detail="请求体为空")
@@ -93,6 +99,8 @@ async def upload_file(
         if end > 2:
             boundary = body[2:end].decode("utf-8", errors="replace")
 
+    logger.warning(f"[UPLOAD] Extracted boundary: {boundary!r}")
+
     if not boundary:
         raise HTTPException(
             status_code=400,
@@ -101,6 +109,7 @@ async def upload_file(
 
     # ── 手动解析 multipart ──
     file_data, filename, file_ct = _parse_multipart(body, boundary)
+    logger.warning(f"[UPLOAD] Parse result: filename={filename}, content_type={file_ct}, data_len={len(file_data) if file_data else 0}")
 
     if file_data is None:
         raise HTTPException(status_code=400, detail="未找到上传文件 (name='file')")
