@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,6 +7,7 @@ from app.models import User, Task, CreditLog
 from app.auth import get_current_user
 from app.config import get_settings
 
+logger = logging.getLogger("generate")
 router = APIRouter(prefix="/api", tags=["generate"])
 settings = get_settings()
 
@@ -29,6 +31,8 @@ async def create_generate_task(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    logger.info(f"[GENERATE] user={user.id}, images={len(req.images)}, style={req.style}")
+
     cost = settings.GENERATE_COST
     if user.credits < cost:
         raise HTTPException(status_code=400, detail=f"积分不足，需要{cost}积分，当前{user.credits}积分")
@@ -51,6 +55,8 @@ async def create_generate_task(
     credit_log.task_id = task.id
     await db.commit()
     await db.refresh(task)
+
+    logger.info(f"[GENERATE] Task created: id={task.id}, user={user.id}, credits_left={user.credits}")
 
     # Dispatch to worker
     from app.workers.task_worker import run_generation

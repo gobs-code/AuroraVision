@@ -31,10 +31,11 @@ services:
       - ADMIN_PHONE=${ADMIN_PHONE:-13800138000}
       - ADMIN_CREDITS=${ADMIN_CREDITS:-9999}
       - REDIS_URL=redis://redis:6379/0
-      - DATABASE_URL=sqlite+aiosqlite:///./auroravision.db
+      - DATABASE_URL=sqlite+aiosqlite:///./data/auroravision.db
     volumes:
       - backend_uploads:/app/uploads
       - backend_generated:/app/generated
+      - backend_db:/app/data
     depends_on:
       - redis
     restart: unless-stopped
@@ -48,4 +49,5 @@ services:
 volumes:
   backend_uploads:
   backend_generated:
+  backend_db:
   redis_data:

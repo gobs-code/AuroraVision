@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import Optional
@@ -7,6 +8,7 @@ from app.database import get_db
 from app.models import User, Task
 from app.auth import get_current_user
 
+logger = logging.getLogger("tasks")
 router = APIRouter(prefix="/api", tags=["tasks"])
 
 
@@ -34,12 +36,23 @@ async def get_task(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    logger.info(f"[TASK] Fetching task={task_id}, user={user.id}")
+
     result = await db.execute(
         select(Task).where(Task.id == task_id, Task.user_id == user.id)
     )
     task = result.scalar_one_or_none()
     if not task:
+        # Debug: check if task exists at all (without user filter)
+        result2 = await db.execute(select(Task).where(Task.id == task_id))
+        task_any = result2.scalar_one_or_none()
+        if task_any:
+            logger.warning(f"[TASK] Task {task_id} exists but belongs to user={task_any.user_id}, requesting user={user.id}")
+        else:
+            logger.warning(f"[TASK] Task {task_id} does NOT exist in database at all")
         raise HTTPException(status_code=404, detail="任务不存在")
+
+    logger.info(f"[TASK] Found task={task_id}, status={task.status}, progress={task.progress}")
 
     return TaskResponse(
         id=task.id,

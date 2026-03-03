@@ -1,4 +1,5 @@
 import os
+import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,6 +7,10 @@ from fastapi.staticfiles import StaticFiles
 from app.config import get_settings
 from app.database import init_db
 from app.api import auth, upload, generate, tasks, history, editor
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
+logger = logging.getLogger("main")
 
 settings = get_settings()
 
@@ -17,7 +22,12 @@ os.makedirs("./generated", exist_ok=True)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
+    logger.info(f"=== AuroraVision Backend Starting ===")
+    logger.info(f"SITE_URL={settings.SITE_URL}")
+    logger.info(f"DATABASE_URL={settings.DATABASE_URL}")
+    logger.info(f"QWEN_API_KEY={'set' if settings.QWEN_API_KEY else 'NOT SET'}")
     await init_db()
+    logger.info(f"Database initialized successfully")
     yield
     # Shutdown
 
@@ -87,4 +97,4 @@ async def websocket_endpoint(websocket: WebSocket, task_id: str):
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "app": settings.APP_NAME, "v": "20260303c"}
+    return {"status": "ok", "app": settings.APP_NAME, "v": "20260303d"}
