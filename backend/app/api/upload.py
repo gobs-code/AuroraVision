@@ -3,6 +3,7 @@ import re
 import uuid
 import aiofiles
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from app.auth import get_current_user
 from app.models import User
@@ -57,7 +58,7 @@ def _parse_multipart(body: bytes, boundary: str):
     return None, None, None
 
 
-@router.post("/upload", response_model=UploadResponse)
+@router.post("/upload")
 async def upload_file(
     request: Request,
     user: User = Depends(get_current_user),
@@ -65,16 +66,26 @@ async def upload_file(
     """
     文件上传接口。
     完全手动解析 multipart body，兼容 Content-Type 缺少 boundary 的情况。
+    不使用 response_model 以避免 FastAPI 对请求做额外处理。
     """
+    # 直接从 ASGI scope 读取原始 content-type header，绕过 Starlette 的 Headers 缓存
+    raw_ct = ""
+    for key, val in request.scope.get("headers", []):
+        if key == b"content-type":
+            raw_ct = val.decode("utf-8", errors="replace")
+            break
+
     body = await request.body()
-    content_type = request.headers.get("content-type", "")
+
+    if not body:
+        raise HTTPException(status_code=400, detail="请求体为空")
 
     # ── 提取 boundary ──
     boundary = None
 
     # 1) 先从 Content-Type header 提取
-    if "boundary=" in content_type:
-        boundary = content_type.split("boundary=")[-1].strip().strip('"')
+    if "boundary=" in raw_ct:
+        boundary = raw_ct.split("boundary=")[-1].strip().strip('"')
 
     # 2) 如果 header 中没有，从 body 第一行提取
     if not boundary and body.startswith(b"--"):
@@ -83,16 +94,19 @@ async def upload_file(
             boundary = body[2:end].decode("utf-8", errors="replace")
 
     if not boundary:
-        raise HTTPException(status_code=400, detail="无法解析上传数据，缺少 boundary")
+        raise HTTPException(
+            status_code=400,
+            detail=f"无法解析上传数据，缺少 boundary。Content-Type: {raw_ct[:100]}, body前20字节: {body[:20]!r}"
+        )
 
     # ── 手动解析 multipart ──
     file_data, filename, file_ct = _parse_multipart(body, boundary)
 
     if file_data is None:
-        raise HTTPException(status_code=400, detail="未找到上传文件")
+        raise HTTPException(status_code=400, detail="未找到上传文件 (name='file')")
 
     if file_ct not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail="仅支持 JPG/PNG/WebP 格式")
+        raise HTTPException(status_code=400, detail=f"仅支持 JPG/PNG/WebP 格式，收到: {file_ct}")
 
     if len(file_data) > settings.MAX_UPLOAD_SIZE:
         raise HTTPException(status_code=400, detail="文件大小不能超过 10MB")
@@ -112,4 +126,4 @@ async def upload_file(
         await f.write(file_data)
 
     url = f"/api/files/{user.id}/{save_name}"
-    return UploadResponse(file_id=file_id, url=url, filename=save_name)
+    return JSONResponse(content={"file_id": file_id, "url": url, "filename": save_name})
