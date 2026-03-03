@@ -188,9 +188,9 @@ if [ ! -f "$DOCKER_DAEMON_JSON" ] || ! grep -q "registry-mirrors" "$DOCKER_DAEMO
   sudo tee "$DOCKER_DAEMON_JSON" > /dev/null <<'DAEMON_EOF'
 {
   "registry-mirrors": [
+    "https://registry.cn-hangzhou.aliyuncs.com",
     "https://mirror.ccs.tencentyun.com",
-    "https://docker.m.daocloud.io",
-    "https://docker.1ms.run"
+    "https://docker.m.daocloud.io"
   ]
 }
 DAEMON_EOF
