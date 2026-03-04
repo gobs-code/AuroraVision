@@ -119,7 +119,6 @@ export default function GeneratePage() {
   const handleGenerate = async () => {
     if (!user) { router.push("/login"); return; }
     if (images.length === 0) { toast.error("请先上传商品图片"); return; }
-    if (!sellingPoints.trim()) { toast.error("请输入商品卖点描述"); return; }
     if (images.some((img) => img.uploading)) { toast.error("请等待图片上传完成"); return; }
     setGenerating(true);
     try {
@@ -137,7 +136,7 @@ export default function GeneratePage() {
     } finally { setGenerating(false); }
   };
 
-  const canGenerate = images.length > 0 && sellingPoints.trim().length > 0 && !images.some(i => i.uploading);
+  const canGenerate = images.length > 0 && !images.some(i => i.uploading);
   const toggleModule = (id: string) => setDetailModules(prev => prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]);
 
   /* ═══════════════════ RENDER ═══════════════════ */
@@ -251,6 +250,7 @@ export default function GeneratePage() {
                 <span className="text-sm font-semibold text-gray-800">
                   {activeTab === "video" ? "视频文案要点" : "商品卖点"}
                 </span>
+                <span className="text-[11px] text-gray-400 font-normal">选填</span>
               </div>
               <div className="px-5 pb-5 space-y-3">
                 <textarea
