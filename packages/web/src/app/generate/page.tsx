@@ -151,7 +151,7 @@ export default function GeneratePage() {
 
       {/* ─── Tab Bar ─── */}
       <div className="bg-white/80 backdrop-blur-md border-b border-gray-200/60 sticky top-[64px] z-30">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center h-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center h-12">
           <div className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0">
             {TOOL_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -185,7 +185,7 @@ export default function GeneratePage() {
       </div>
 
       {/* ─── Main Content: Top-to-Bottom Layout ─── */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5">
 
         {/* ═══ Section 1: Upload ═══ */}
         <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
