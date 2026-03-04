@@ -209,7 +209,7 @@ export default function ResultPage() {
                   </div>
                   <div>
                     <p className="font-medium text-gray-700">正在生成主图...</p>
-                    <p className="text-xs text-gray-400 mt-1">AI 正在为您创作 3 套方案</p>
+                    <p className="text-xs text-gray-400 mt-1">AI 正在为您创作 5 套方案</p>
                   </div>
                 </div>
               ) : (

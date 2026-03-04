@@ -115,31 +115,36 @@ export default function GeneratePage() {
 
   const actualPlatform = platform === "自定义" ? `自定义${customWidth}×${customHeight}` : platform;
 
-  /* ─── IMMEDIATE REDIRECT: save params + jump instantly ─── */
-  const handleGenerate = () => {
+  /* ─── Call API then redirect directly to result page ─── */
+  const [generating, setGenerating] = useState(false);
+  const handleGenerate = async () => {
     if (!user) { router.push("/login"); return; }
     if (images.length === 0) { toast.error("请先上传商品图片"); return; }
     if (images.some((img) => img.uploading)) { toast.error("请等待图片上传完成"); return; }
-
-    // Save params to sessionStorage and redirect IMMEDIATELY
-    const params = {
-      images: images.map((i) => i.url),
-      selling_points: sellingPoints, style,
-      platform: actualPlatform,
-      output_types: [activeTab],
-      ...(activeTab === "detail_page" && {
-        detail_modules: detailModules,
-        detail_style: detailStyle,
-      }),
-      ...(activeTab === "video" && {
-        video_duration: videoDuration,
-        video_style: videoStyle,
-        voice_option: voiceOption,
-        scene_count: sceneCount,
-      }),
-    };
-    sessionStorage.setItem("generate_params", JSON.stringify(params));
-    router.push("/generate/pending");
+    setGenerating(true);
+    try {
+      const data = await api.createTask({
+        images: images.map((i) => i.url),
+        selling_points: sellingPoints, style,
+        platform: actualPlatform,
+        output_types: [activeTab],
+        ...(activeTab === "detail_page" && {
+          detail_modules: detailModules,
+          detail_style: detailStyle,
+        }),
+        ...(activeTab === "video" && {
+          video_duration: videoDuration,
+          video_style: videoStyle,
+          voice_option: voiceOption,
+          scene_count: sceneCount,
+        }),
+      });
+      updateCredits(user.credits - GENERATE_COST);
+      router.push(`/result/${data.task_id}`);
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || "创建失败");
+      setGenerating(false);
+    }
   };
 
   const canGenerate = images.length > 0 && !images.some(i => i.uploading);
@@ -535,18 +540,18 @@ export default function GeneratePage() {
         <div className="pt-2 pb-8">
           <button
             onClick={handleGenerate}
-            disabled={!canGenerate}
+            disabled={generating || !canGenerate}
             className={cn(
               "w-full py-4 rounded-2xl text-base font-bold transition-all flex items-center justify-center gap-2.5",
-              !canGenerate
+              generating || !canGenerate
                 ? "bg-gray-200 text-gray-400 cursor-not-allowed"
                 : "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-500/30 hover:shadow-indigo-500/40 hover:brightness-110 active:scale-[0.98]"
             )}
           >
-            <Sparkles className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" />
+            {generating ? <><Loader2 className="w-5 h-5 animate-spin" />正在创建任务...</> : <><Sparkles className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>}
           </button>
           <p className="text-center text-xs text-gray-400 mt-2 flex items-center justify-center gap-1">
-            <Zap className="w-3 h-3" />消耗 {GENERATE_COST} 积分 · 点击后立即跳转
+            <Zap className="w-3 h-3" />消耗 {GENERATE_COST} 积分
           </p>
         </div>
       </div>
