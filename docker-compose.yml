@@ -35,14 +35,12 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    env_file:
+      - .env
     environment:
-      - QWEN_API_KEY=${QWEN_API_KEY}
-      - SECRET_KEY=${SECRET_KEY}
-      - SITE_URL=${SITE_URL:-https://jlxy.info}
-      - ADMIN_PHONE=${ADMIN_PHONE:-13800138000}
-      - ADMIN_CREDITS=${ADMIN_CREDITS:-9999}
       - REDIS_URL=redis://redis:6379/0
       - DATABASE_URL=sqlite+aiosqlite:///./data/auroravision.db
+      - DEBUG=false
     volumes:
       - backend_uploads:/app/uploads
       - backend_generated:/app/generated
