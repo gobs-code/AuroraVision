@@ -3,11 +3,22 @@ services:
     image: nginx:alpine
     ports:
       - "80:80"
+      - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - certbot_www:/var/www/certbot:ro
+      - certbot_conf:/etc/letsencrypt:ro
     depends_on:
       - web
       - backend
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
     restart: unless-stopped
 
   web:
@@ -27,7 +38,7 @@ services:
     environment:
       - QWEN_API_KEY=${QWEN_API_KEY}
       - SECRET_KEY=${SECRET_KEY}
-      - SITE_URL=${SITE_URL:-http://jlxy.info}
+      - SITE_URL=${SITE_URL:-https://jlxy.info}
       - ADMIN_PHONE=${ADMIN_PHONE:-13800138000}
       - ADMIN_CREDITS=${ADMIN_CREDITS:-9999}
       - REDIS_URL=redis://redis:6379/0
@@ -51,3 +62,5 @@ volumes:
   backend_generated:
   backend_db:
   redis_data:
+  certbot_www:
+  certbot_conf:
