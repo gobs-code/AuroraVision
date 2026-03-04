@@ -405,6 +405,8 @@ export default function GeneratePage() {
                   { id: "creative", label: "创意排版", emoji: "🌈" },
                   { id: "premium", label: "高端大气", emoji: "💎" },
                   { id: "cute", label: "活泼可爱", emoji: "🌸" },
+                  { id: "tech", label: "科技感", emoji: "🔮" },
+                  { id: "natural", label: "自然清新", emoji: "🍃" },
                 ].map(({ id, label, emoji }) => (
                   <button
                     key={id}
