@@ -104,12 +104,24 @@ async def run_generation(
             )
             results["video"] = video_result
 
-        # Mark task as completed
-        logger.warning(f"[WORKER] task={task_id} done. main_images={len(results.get('main_images', []))}, detail_pages={len(results.get('detail_pages', []))}")
+        # Check if we actually got any results
+        has_results = (
+            len(results.get("main_images", [])) > 0 or
+            len(results.get("detail_pages", [])) > 0 or
+            results.get("video") is not None
+        )
+
+        if has_results:
+            status = "success"
+        else:
+            status = "failed"
+            results["error"] = "生成失败：未能生成任何结果，请重试"
+
+        logger.warning(f"[WORKER] task={task_id} done. status={status}, main_images={len(results.get('main_images', []))}, detail_pages={len(results.get('detail_pages', []))}")
         async with async_session() as db:
             await db.execute(
                 update(Task).where(Task.id == task_id).values(
-                    status="success", progress=100,
+                    status=status, progress=100,
                     results=results, completed_at=datetime.utcnow(),
                 )
             )

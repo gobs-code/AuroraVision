@@ -18,16 +18,23 @@ logger = logging.getLogger("compositor")
 async def remove_background(image_path: str) -> Image.Image:
     """Remove background from product image using rembg.
     Returns RGBA image with transparent background.
+    Falls back to original image if rembg fails.
     """
     logger.info(f"[COMPOSITOR] Removing background from: {image_path}")
-    with open(image_path, "rb") as f:
-        input_data = f.read()
+    try:
+        with open(image_path, "rb") as f:
+            input_data = f.read()
 
-    # rembg is CPU-bound, run in thread to not block event loop
-    output_data = await asyncio.to_thread(remove, input_data)
-    img = Image.open(io.BytesIO(output_data)).convert("RGBA")
-    logger.info(f"[COMPOSITOR] Background removed, size={img.size}")
-    return img
+        # rembg is CPU-bound, run in thread to not block event loop
+        output_data = await asyncio.to_thread(remove, input_data)
+        img = Image.open(io.BytesIO(output_data)).convert("RGBA")
+        logger.info(f"[COMPOSITOR] Background removed, size={img.size}")
+        return img
+    except Exception as e:
+        logger.error(f"[COMPOSITOR] rembg failed: {e}, using original image")
+        # Fallback: return original image as RGBA
+        img = Image.open(image_path).convert("RGBA")
+        return img
 
 
 def resize_product_to_fit(product: Image.Image, canvas_size: tuple[int, int],

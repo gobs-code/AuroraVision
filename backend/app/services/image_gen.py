@@ -182,14 +182,22 @@ async def generate_main_images(
             logger.error(traceback.format_exc())
             return None
 
-    tasks = [gen_one(i, s) for i, s in enumerate(schemes)]
-    gen_results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    for r in gen_results:
-        if r and not isinstance(r, Exception):
+    # Run composites sequentially to get better error messages
+    for i, s in enumerate(schemes):
+        r = await gen_one(i, s)
+        if r:
             results.append(r)
 
-    logger.info(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} composite main images")
+    logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} composite main images")
+
+    # If composite approach produced 0 results, fall back to text-to-image
+    if len(results) == 0:
+        logger.warning("[IMAGE_GEN] ⚠️ ALL composites failed! Falling back to text-to-image...")
+        return await _fallback_text_to_image(
+            provider, task_id, image_urls, product_info,
+            selling_points, style, platform, progress_callback, save_dir
+        )
+
     return results, product_info
 
 
