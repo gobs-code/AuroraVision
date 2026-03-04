@@ -7,7 +7,7 @@ from app.database import get_db
 from app.models import User, Task, CreditLog
 from app.auth import get_current_user
 from app.config import get_settings
-from app.services.qwen_provider import QwenProvider
+from app.ai import get_ai_provider
 from app.services.image_gen import generate_main_images, generate_detail_pages
 from app.services.video_gen import generate_video
 
@@ -95,7 +95,7 @@ async def run_generation(
     from app.database import async_session
     from app.main import manager
 
-    provider = QwenProvider()
+    provider = get_ai_provider()
 
     async def progress_callback(progress: int, message: str):
         # Update DB
