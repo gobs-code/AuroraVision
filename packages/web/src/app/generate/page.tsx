@@ -298,7 +298,7 @@ export default function GeneratePage() {
                     : "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-500/30 active:scale-[0.98]"
                 )}
               >
-                {generating ? <><Loader2 className="w-5 h-5 animate-spin" />生成中...</> : <><Sparkles className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>}
+                {generating ? <><Loader2 className="w-5 h-5 animate-spin" />正在跳转...</> : <><Sparkles className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>}
               </button>
               <p className="text-center text-xs text-gray-400 mt-2">消耗 {GENERATE_COST} 积分</p>
             </div>
@@ -561,7 +561,7 @@ export default function GeneratePage() {
                 )}
               >
                 {generating ? (
-                  <><Loader2 className="w-5 h-5 animate-spin" />AI 生成中...</>
+                  <><Loader2 className="w-5 h-5 animate-spin" />正在跳转...</>
                 ) : (
                   <><Sparkles className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>
                 )}
