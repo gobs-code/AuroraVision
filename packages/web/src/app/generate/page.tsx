@@ -140,27 +140,6 @@ export default function GeneratePage() {
   const toggleModule = (id: string) => setDetailModules(prev => prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]);
 
   /* ═══════════════════ RENDER ═══════════════════ */
-  if (generating) {
-    return (
-      <div className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center gap-6">
-        <div className="relative">
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-2xl shadow-indigo-500/30 animate-pulse">
-            <Sparkles className="w-9 h-9 text-white" />
-          </div>
-        </div>
-        <div className="text-center">
-          <h2 className="text-lg font-bold text-gray-800 mb-2">AI 正在创作中</h2>
-          <p className="text-sm text-gray-400">正在提交任务，马上跳转...</p>
-        </div>
-        <div className="flex gap-1.5">
-          <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: "0ms" }} />
-          <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: "150ms" }} />
-          <div className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: "300ms" }} />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-[calc(100vh-64px)] bg-[#f0f2f5]">
 
