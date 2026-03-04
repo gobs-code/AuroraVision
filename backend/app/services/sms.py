@@ -3,16 +3,13 @@ import json
 import logging
 import random
 import asyncio
-from alibabacloud_dysmsapi20170525.client import Client as DysmsapiClient
-from alibabacloud_dysmsapi20170525 import models as dysmsapi_models
-from alibabacloud_tea_openapi import models as open_api_models
+import time
 from app.config import get_settings
 
 logger = logging.getLogger("sms")
 settings = get_settings()
 
 # In-memory code store: {phone: {"code": "123456", "expires": timestamp}}
-import time
 _code_store: dict[str, dict] = {}
 
 CODE_EXPIRY = 300  # 5 minutes
@@ -20,13 +17,21 @@ CODE_LENGTH = 6
 SEND_INTERVAL = 60  # min seconds between sends to same phone
 
 
-def _create_client() -> DysmsapiClient:
-    config = open_api_models.Config(
-        access_key_id=settings.ALIYUN_ACCESS_KEY_ID,
-        access_key_secret=settings.ALIYUN_ACCESS_KEY_SECRET,
-    )
-    config.endpoint = "dysmsapi.aliyuncs.com"
-    return DysmsapiClient(config)
+def _create_client():
+    """Lazy import to avoid crash if SDK not installed."""
+    try:
+        from alibabacloud_dysmsapi20170525.client import Client as DysmsapiClient
+        from alibabacloud_tea_openapi import models as open_api_models
+
+        config = open_api_models.Config(
+            access_key_id=settings.ALIYUN_ACCESS_KEY_ID,
+            access_key_secret=settings.ALIYUN_ACCESS_KEY_SECRET,
+        )
+        config.endpoint = "dysmsapi.aliyuncs.com"
+        return DysmsapiClient(config)
+    except ImportError as e:
+        logger.error(f"[SMS] Alibaba Cloud SDK not installed: {e}")
+        return None
 
 
 def generate_code() -> str:
@@ -48,6 +53,11 @@ async def send_sms_code(phone: str) -> tuple[bool, str]:
 
     try:
         client = _create_client()
+        if client is None:
+            raise RuntimeError("SMS SDK not available")
+
+        from alibabacloud_dysmsapi20170525 import models as dysmsapi_models
+
         request = dysmsapi_models.SendSmsRequest(
             phone_numbers=phone,
             sign_name=settings.SMS_SIGN_NAME,
@@ -67,10 +77,21 @@ async def send_sms_code(phone: str) -> tuple[bool, str]:
             return True, "验证码已发送"
         else:
             logger.error(f"[SMS] Send failed: code={response.body.code}, msg={response.body.message}")
+            # Still store code for fallback if DEBUG
+            if settings.DEBUG:
+                _code_store[phone] = {
+                    "code": code,
+                    "expires": now + CODE_EXPIRY,
+                    "sent_at": now,
+                }
+                logger.warning(f"[SMS] DEBUG fallback - code for {phone}: {code}")
+                return True, f"验证码已发送（调试：{code}）"
             return False, f"短信发送失败：{response.body.message}"
 
     except Exception as e:
         logger.error(f"[SMS] Error sending to {phone}: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
         # In debug mode, store code anyway for testing
         if settings.DEBUG:
             _code_store[phone] = {
@@ -79,7 +100,7 @@ async def send_sms_code(phone: str) -> tuple[bool, str]:
                 "sent_at": now,
             }
             logger.warning(f"[SMS] DEBUG MODE - code for {phone}: {code}")
-            return True, f"验证码已发送（调试模式：{code}）"
+            return True, f"验证码已发送（调试：{code}）"
         return False, "短信发送失败，请稍后重试"
 
 
