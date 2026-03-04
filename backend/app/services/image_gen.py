@@ -7,20 +7,19 @@ import io
 from PIL import Image
 from typing import Optional, Callable
 from app.services.ai_provider import AIProvider
-from app.services.compositor import create_composite_main_image
+from app.services.compositor import remove_background, composite_with_product
 from app.config import get_settings
 
 logger = logging.getLogger("image_gen")
 settings = get_settings()
 
-# Max images to generate (fewer = faster)
 MAX_MAIN_IMAGES = 3
 
 
 def _resolve_local_path(url_or_path: str) -> Optional[str]:
     """Convert a file:// URL or /api/files/ path to a local filesystem path."""
     if url_or_path.startswith("file://"):
-        return url_or_path[7:]  # strip file://
+        return url_or_path[7:]
     if url_or_path.startswith("/api/files/"):
         upload_dir = os.path.abspath(settings.UPLOAD_DIR)
         relative = url_or_path[len("/api/files/"):]
@@ -67,27 +66,28 @@ async def generate_main_images(
     progress_callback: Optional[Callable] = None,
 ) -> tuple[list[dict], dict]:
     """
-    Generate main product images using composite approach:
-    1. Analyze product with VL model
-    2. Remove background from product image
-    3. Generate AI backgrounds
-    4. Composite product onto backgrounds
-    5. Add text overlays
+    Generate main product images using composite approach.
+    Optimized pipeline:
+      1. Analyze product with VL model
+      2. Remove background ONCE
+      3. Generate 3 AI backgrounds IN PARALLEL
+      4. Composite all 3 IN PARALLEL
     """
     results = []
     save_dir = os.path.join("./generated", task_id, "main_images")
     os.makedirs(save_dir, exist_ok=True)
 
-    # Step 1: Product understanding
+    # ── Step 1: Analyze product (VL API call) ──
     if progress_callback:
-        await progress_callback(10, "正在分析商品...")
+        await progress_callback(5, "正在分析商品...")
 
+    # Run VL analysis in parallel with finding local path
     product_info = await provider.understand_product(image_urls, selling_points)
 
     if progress_callback:
-        await progress_callback(20, "商品分析完成，正在抠图去背景...")
+        await progress_callback(15, "商品分析完成")
 
-    # Step 2: Find the first local product image for compositing
+    # ── Step 2: Find local product image ──
     product_local_path = None
     for url in image_urls:
         local = _resolve_local_path(url)
@@ -97,15 +97,22 @@ async def generate_main_images(
 
     if not product_local_path:
         logger.error(f"[IMAGE_GEN] No local product image found! urls={image_urls}")
-        # Fall back to old text-to-image approach
         return await _fallback_text_to_image(
             provider, task_id, image_urls, product_info,
             selling_points, style, platform, progress_callback, save_dir
         )
 
-    logger.info(f"[IMAGE_GEN] Using product image for compositing: {product_local_path}")
+    # ── Step 3: Remove background ONCE (reuse for all 3) ──
+    if progress_callback:
+        await progress_callback(18, "正在抠图去背景...")
 
-    # Step 3: Determine image size based on platform
+    product_rgba = await remove_background(product_local_path)
+    logger.info(f"[IMAGE_GEN] Background removed once, size={product_rgba.size}")
+
+    if progress_callback:
+        await progress_callback(25, "抠图完成，正在生成背景...")
+
+    # ── Step 4: Determine sizes ──
     size_map = {
         "淘宝800×800": (1024, 1024),
         "拼多多750×1000": (750, 1000),
@@ -119,54 +126,49 @@ async def generate_main_images(
     target_size = size_map.get(platform, (1024, 1024))
     wanx_size = wanx_size_map.get(platform, "1024*1024")
 
-    # Step 4: Generate backgrounds + composite for each scheme
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
     num_schemes = len(schemes)
-    logger.info(f"[IMAGE_GEN] Generating {num_schemes} composite main images")
-
     positions = ["center", "center", "center-bottom"]
 
-    async def gen_one(idx: int, scheme: dict):
+    # ── Step 5: Generate ALL backgrounds IN PARALLEL ──
+    async def gen_background(idx: int, scheme: dict):
+        bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
+        if not bg_prompt:
+            bg_prompt = "Clean white studio background with soft lighting"
+        logger.info(f"[IMAGE_GEN] Scheme {idx+1} generating background: {bg_prompt[:100]}...")
+        bg_url = await provider.generate_image(bg_prompt, size=wanx_size)
+        if bg_url:
+            bg_img = await download_image_as_pil(bg_url)
+            if bg_img:
+                return idx, bg_img, bg_url
+        return idx, None, ""
+
+    bg_tasks = [gen_background(i, s) for i, s in enumerate(schemes)]
+    bg_results = await asyncio.gather(*bg_tasks, return_exceptions=True)
+
+    if progress_callback:
+        await progress_callback(60, "背景生成完成，正在合成...")
+
+    # ── Step 6: Composite ALL IN PARALLEL (CPU-bound but fast with Pillow) ──
+    async def do_composite(idx: int, bg_image: Optional[Image.Image], bg_url: str, scheme: dict):
         try:
-            bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
-            # Ensure it's a background-only prompt
-            if not bg_prompt:
-                bg_prompt = "Clean white studio background with soft lighting"
-
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} generating background: {bg_prompt[:150]}...")
-
-            # Generate background with Wanx
-            bg_url = await provider.generate_image(bg_prompt, size=wanx_size)
-
-            if not bg_url:
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} background generation failed, using white bg")
-                bg_image = Image.new("RGB", target_size, (255, 255, 255))
-            else:
-                bg_image = await download_image_as_pil(bg_url)
-                if bg_image is None:
-                    bg_image = Image.new("RGB", target_size, (255, 255, 255))
-
-            # Composite product on background
+            bg = bg_image if bg_image else Image.new("RGB", target_size, (255, 255, 255))
             position = positions[idx] if idx < len(positions) else "center"
             text_overlay = scheme.get("text_overlay", "")
 
-            composite = await create_composite_main_image(
-                product_image_path=product_local_path,
-                background_image=bg_image,
+            # Use the pre-processed product_rgba (no rembg call!)
+            composite = composite_with_product(
+                product_rgba=product_rgba,
+                background_image=bg,
                 text_overlay=text_overlay,
                 target_size=target_size,
                 position=position,
             )
 
-            # Save result
             filename = f"{uuid.uuid4()}.png"
             filepath = os.path.join(save_dir, filename)
             composite.save(filepath, "PNG", quality=95)
             logger.info(f"[IMAGE_GEN] Scheme {idx+1} composite saved: {filepath}")
-
-            if progress_callback:
-                progress = 20 + int((idx + 1) / num_schemes * 55)
-                await progress_callback(min(progress, 75), f"主图 {idx+1}/{num_schemes} 合成完成")
 
             return {
                 "scheme_name": scheme.get("name", f"方案{idx+1}"),
@@ -174,7 +176,7 @@ async def generate_main_images(
                 "description": scheme.get("description", ""),
                 "text_overlay": text_overlay,
                 "url": f"/api/generated/{task_id}/main_images/{filename}",
-                "original_url": bg_url or "",
+                "original_url": bg_url,
             }
         except Exception as e:
             logger.error(f"[IMAGE_GEN] Scheme {idx+1} composite failed: {e}")
@@ -182,17 +184,28 @@ async def generate_main_images(
             logger.error(traceback.format_exc())
             return None
 
-    # Run composites sequentially to get better error messages
-    for i, s in enumerate(schemes):
-        r = await gen_one(i, s)
-        if r:
+    composite_tasks = []
+    for r in bg_results:
+        if isinstance(r, Exception):
+            logger.error(f"[IMAGE_GEN] Background generation exception: {r}")
+            continue
+        idx, bg_img, bg_url = r
+        composite_tasks.append(do_composite(idx, bg_img, bg_url, schemes[idx]))
+
+    comp_results = await asyncio.gather(*composite_tasks, return_exceptions=True)
+
+    for r in comp_results:
+        if r and not isinstance(r, Exception):
             results.append(r)
+
+    if progress_callback:
+        await progress_callback(75, f"主图 {len(results)}/{num_schemes} 合成完成")
 
     logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} composite main images")
 
-    # If composite approach produced 0 results, fall back to text-to-image
+    # Fall back if all failed
     if len(results) == 0:
-        logger.warning("[IMAGE_GEN] ⚠️ ALL composites failed! Falling back to text-to-image...")
+        logger.warning("[IMAGE_GEN] ALL composites failed! Falling back to text-to-image...")
         return await _fallback_text_to_image(
             provider, task_id, image_urls, product_info,
             selling_points, style, platform, progress_callback, save_dir
@@ -217,25 +230,34 @@ async def _fallback_text_to_image(
     size = size_map.get(platform, "1024*1024")
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
 
-    for idx, scheme in enumerate(schemes):
-        prompt = scheme.get("prompt", "")
+    # Generate all images in parallel
+    async def gen_one_fallback(idx: int, scheme: dict):
+        prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
         if style:
             prompt += f", {style} style"
         url = await provider.generate_image(prompt, size=size)
         if url:
             local_file = await download_image(url, save_dir)
             if local_file:
-                if progress_callback:
-                    progress = 25 + int((idx + 1) / len(schemes) * 50)
-                    await progress_callback(min(progress, 75), f"主图 {idx+1}/{len(schemes)} 生成完成")
-                results.append({
+                return {
                     "scheme_name": scheme.get("name", f"方案{idx+1}"),
                     "style": scheme.get("style", ""),
                     "description": scheme.get("description", ""),
                     "text_overlay": scheme.get("text_overlay", ""),
                     "url": f"/api/generated/{task_id}/main_images/{local_file}",
                     "original_url": url,
-                })
+                }
+        return None
+
+    tasks = [gen_one_fallback(i, s) for i, s in enumerate(schemes)]
+    gen_results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    for idx, r in enumerate(gen_results):
+        if r and not isinstance(r, Exception):
+            results.append(r)
+            if progress_callback:
+                progress = 25 + int((idx + 1) / len(schemes) * 50)
+                await progress_callback(min(progress, 75), f"主图 {idx+1}/{len(schemes)} 生成完成")
 
     return results, product_info
 
@@ -254,14 +276,12 @@ async def generate_detail_pages(
     if progress_callback:
         await progress_callback(78, "正在规划详情页结构...")
 
-    # Plan detail page structure
     plan = await provider.plan_detail_page(product_info, selling_points)
     modules = plan.get("modules", [])
 
     if progress_callback:
         await progress_callback(82, "详情页结构规划完成，开始并行生成图片...")
 
-    # Separate modules that need images from those that don't
     image_modules = []
     results = []
     for idx, module in enumerate(modules):
@@ -293,7 +313,6 @@ async def generate_detail_pages(
     if progress_callback:
         await progress_callback(95, f"详情页 {len(modules)} 个模块生成完成")
 
-    # Clean up internal index
     for r in results:
         r.pop("_idx", None)
 

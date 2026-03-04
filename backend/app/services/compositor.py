@@ -59,13 +59,7 @@ def composite_product_on_background(
     background: Image.Image,
     position: str = "center",
 ) -> Image.Image:
-    """Place product (with transparent bg) onto background.
-
-    Args:
-        product: RGBA product image (background removed)
-        background: RGB background image
-        position: "center", "center-bottom", "left", "right"
-    """
+    """Place product (with transparent bg) onto background."""
     bg = background.copy().convert("RGBA")
     bw, bh = bg.size
     pw, ph = product.size
@@ -173,38 +167,26 @@ def add_text_overlay(
     return img.convert("RGB")
 
 
-async def create_composite_main_image(
-    product_image_path: str,
+def composite_with_product(
+    product_rgba: Image.Image,
     background_image: Image.Image,
     text_overlay: str = "",
     target_size: tuple[int, int] = (1024, 1024),
     position: str = "center",
 ) -> Image.Image:
-    """Full pipeline: remove bg → resize → composite → text overlay.
-
-    Args:
-        product_image_path: Local path to the uploaded product image
-        background_image: PIL Image of the AI-generated background
-        text_overlay: Promotional text to overlay
-        target_size: Final image dimensions
-        position: Product placement position
-
-    Returns:
-        Final composite PIL Image
+    """Composite a pre-processed product (already bg-removed) onto a background.
+    This is the fast path that skips rembg since it was already done once.
     """
-    # Step 1: Remove background
-    product = await remove_background(product_image_path)
-
-    # Step 2: Resize background to target size
+    # Resize background to target size
     bg = background_image.resize(target_size, Image.LANCZOS)
 
-    # Step 3: Resize product to fit
-    product = resize_product_to_fit(product, target_size)
+    # Resize product to fit
+    product = resize_product_to_fit(product_rgba, target_size)
 
-    # Step 4: Composite
+    # Composite
     result = composite_product_on_background(product, bg, position)
 
-    # Step 5: Text overlay
+    # Text overlay
     if text_overlay:
         result = add_text_overlay(result, text_overlay)
 
