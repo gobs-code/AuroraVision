@@ -28,6 +28,15 @@ async def lifespan(app: FastAPI):
     logger.info(f"QWEN_API_KEY={'set' if settings.QWEN_API_KEY else 'NOT SET'}")
     await init_db()
     logger.info(f"Database initialized successfully")
+
+    # 测试阶段：所有用户积分设为50000
+    from app.database import async_session
+    from sqlalchemy import text
+    async with async_session() as db:
+        result = await db.execute(text("UPDATE users SET credits = 50000 WHERE credits < 50000"))
+        await db.commit()
+        logger.info(f"[STARTUP] Reset credits to 50000 for {result.rowcount} users")
+
     yield
     # Shutdown
 
