@@ -166,6 +166,61 @@ class QwenProvider(AIProvider):
             logger.error(f"[WANX] Generation error: {e}")
             return ""
 
+    async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1) -> list[str]:
+        """Use wanx-background-generation-v2 to generate product image with new background.
+        base_image_url: RGBA image (transparent background product) - supports file:// or https://
+        ref_prompt: text description of desired background
+        Returns: list of generated image URLs
+        """
+        try:
+            logger.info(f"[WANX-BG] Generating background: prompt={ref_prompt[:80]}..., base={base_image_url[:60]}...")
+
+            # Use async_call + wait pattern for background generation
+            response = await asyncio.to_thread(
+                ImageSynthesis.async_call,
+                model="wanx-background-generation-v2",
+                base_image_url=base_image_url,
+                ref_prompt=ref_prompt,
+                n=n,
+            )
+
+            if response is None or not hasattr(response, 'output'):
+                logger.error(f"[WANX-BG] async_call returned invalid response: {response}")
+                return []
+
+            if hasattr(response, 'status_code') and response.status_code != 200:
+                code = getattr(response, 'code', '?')
+                msg = getattr(response, 'message', '?')
+                logger.error(f"[WANX-BG] async_call failed: code={code}, msg={msg}")
+                return []
+
+            task_id = response.output.task_id
+            logger.info(f"[WANX-BG] Task submitted: {task_id}, waiting for result...")
+
+            # Wait for task completion
+            result = await asyncio.to_thread(ImageSynthesis.wait, response)
+
+            if result is None:
+                logger.error("[WANX-BG] wait() returned None")
+                return []
+
+            if hasattr(result, 'status_code') and result.status_code == 200 and result.output:
+                urls = [img.url for img in result.output.results if hasattr(img, 'url')]
+                logger.info(f"[WANX-BG] Generated {len(urls)} background images")
+                return urls
+            else:
+                code = getattr(result, 'code', '?')
+                msg = getattr(result, 'message', '?')
+                status = getattr(result, 'status_code', '?')
+                logger.error(f"[WANX-BG] Task failed: status={status}, code={code}, msg={msg}")
+                return []
+
+        except Exception as e:
+            logger.error(f"[WANX-BG] Background generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return []
+
     async def generate_text(self, prompt: str) -> str:
         """Use Qwen-max to generate text content."""
         try:

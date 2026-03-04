@@ -38,6 +38,15 @@ class AIProvider(ABC):
         pass
 
     @abstractmethod
+    async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1) -> list[str]:
+        """
+        Generate product image with new background using AI background generation.
+        The base_image must be RGBA (transparent background).
+        Returns: list of generated image URLs
+        """
+        pass
+
+    @abstractmethod
     async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
         """
         Generate video storyboard script.
