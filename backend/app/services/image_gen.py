@@ -13,7 +13,7 @@ from app.config import get_settings
 logger = logging.getLogger("image_gen")
 settings = get_settings()
 
-MAX_MAIN_IMAGES = 3
+MAX_MAIN_IMAGES = 5
 
 
 def _resolve_local_path(url_or_path: str) -> Optional[str]:
@@ -28,11 +28,22 @@ def _resolve_local_path(url_or_path: str) -> Optional[str]:
 
 
 async def download_image(url: str, save_dir: str) -> str:
-    """Download image from URL and save locally."""
+    """Download image from URL (or copy from file://) and save locally."""
+    import shutil
     os.makedirs(save_dir, exist_ok=True)
     filename = f"{uuid.uuid4()}.png"
     filepath = os.path.join(save_dir, filename)
     try:
+        # Handle file:// URLs (local files from Gemini provider)
+        if url.startswith("file://"):
+            local_path = url[7:]
+            if os.path.exists(local_path):
+                shutil.copy2(local_path, filepath)
+                return filename
+            else:
+                logger.error(f"Local file not found: {local_path}")
+                return ""
+
         async with httpx.AsyncClient(timeout=60) as client:
             resp = await client.get(url)
             if resp.status_code == 200:
@@ -45,8 +56,14 @@ async def download_image(url: str, save_dir: str) -> str:
 
 
 async def download_image_as_pil(url: str) -> Optional[Image.Image]:
-    """Download image from URL and return as PIL Image."""
+    """Download image from URL (or load from file://) and return as PIL Image."""
     try:
+        if url.startswith("file://"):
+            local_path = url[7:]
+            if os.path.exists(local_path):
+                return Image.open(local_path)
+            return None
+
         async with httpx.AsyncClient(timeout=60) as client:
             resp = await client.get(url)
             if resp.status_code == 200:

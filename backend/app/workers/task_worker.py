@@ -8,7 +8,7 @@ from datetime import datetime
 from sqlalchemy import update
 from app.database import async_session
 from app.models import Task
-from app.ai.qwen_provider import QwenProvider
+from app.ai import get_ai_provider
 from app.services.image_gen import generate_main_images, generate_detail_pages
 from app.services.video_gen import generate_video
 from app.config import get_settings
@@ -62,7 +62,7 @@ async def run_generation(
     detail_style: str = "modern",
 ):
     """Background task to run the full generation pipeline."""
-    provider = QwenProvider()
+    provider = get_ai_provider()
 
     # 将相对URL转为本地文件路径（SDK自动上传到OSS）
     image_urls = _to_local_file_paths(image_urls)

@@ -1,0 +1,450 @@
+import json
+import logging
+import asyncio
+import os
+import base64
+import httpx
+import uuid
+from typing import Optional
+from google import genai
+from google.genai import types
+from app.services.ai_provider import AIProvider
+from app.config import get_settings
+
+logger = logging.getLogger("gemini_provider")
+
+settings = get_settings()
+
+
+class GeminiProvider(AIProvider):
+    """Implementation using Google Gemini (text/vision) + Imagen 3 (image gen)."""
+
+    def __init__(self):
+        self.client = genai.Client(api_key=settings.GEMINI_API_KEY)
+        self.vision_model = settings.GEMINI_VISION_MODEL  # gemini-2.5-flash
+        self.text_model = settings.GEMINI_TEXT_MODEL       # gemini-2.5-flash
+        self.image_model = settings.GEMINI_IMAGE_MODEL     # imagen-3.0-generate-002
+
+    def _load_image_bytes(self, url_or_path: str) -> Optional[tuple[bytes, str]]:
+        """Load image bytes from file:// URL or /api/files/ path. Returns (bytes, mime_type)."""
+        local_path = None
+        if url_or_path.startswith("file://"):
+            local_path = url_or_path[7:]
+        elif url_or_path.startswith("/api/files/"):
+            upload_dir = os.path.abspath(settings.UPLOAD_DIR)
+            relative = url_or_path[len("/api/files/"):]
+            local_path = os.path.join(upload_dir, relative)
+
+        if local_path and os.path.exists(local_path):
+            ext = os.path.splitext(local_path)[1].lower()
+            mime_map = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+                        ".webp": "image/webp", ".gif": "image/gif", ".bmp": "image/bmp"}
+            mime = mime_map.get(ext, "image/jpeg")
+            with open(local_path, "rb") as f:
+                return f.read(), mime
+        return None
+
+    async def understand_product(self, image_urls: list[str], selling_points: str) -> dict:
+        """Use Gemini vision to analyze product."""
+        logger.warning(f"[GEMINI-V] understand_product called with {len(image_urls)} images")
+
+        # Build content parts with images
+        parts = []
+        for url in image_urls[:3]:
+            img_data = self._load_image_bytes(url)
+            if img_data:
+                data_bytes, mime = img_data
+                parts.append(types.Part.from_bytes(data=data_bytes, mime_type=mime))
+
+        prompt_text = f"""分析图中商品，然后为它设计5套不同风格的电商主图背景方案。
+
+商品卖点：{selling_points}
+
+⚠️ 重要说明：
+- 商品图片会自动抠图（去除背景），然后合成到AI生成的背景上
+- 所以每个scheme的 bg_prompt 只需要描述【背景场景】，不要描述商品本身！
+- 背景要和商品品类搭配（如运动鞋配运动场景、化妆品配优雅背景）
+
+请输出JSON格式（不要输出其他内容，不要用```包裹）：
+{{
+  "category": "商品具体品类",
+  "product_name": "商品名称或品牌（如果可见）",
+  "appearance": "商品外观描述",
+  "style_analysis": "整体风格分析",
+  "colors": ["主色调1", "主色调2"],
+  "features": ["核心特征1", "核心特征2", "核心特征3"],
+  "schemes": [
+    {{
+      "name": "方案名称",
+      "style": "风格描述",
+      "description": "方案详细描述",
+      "bg_prompt": "英文prompt，只描述背景场景，不要包含商品！例如 'Clean pure white studio background with soft gradient shadow, professional product photography lighting, minimalist'",
+      "text_overlay": "图片上的中文促销文案，10字以内"
+    }}
+  ]
+}}
+
+5套方案的背景风格：
+1. 简约白底：纯白/浅灰渐变背景，柔和阴影，专业产品摄影灯光
+2. 场景化：与商品品类相关的生活场景背景（如运动鞋→跑道/健身房，食品→厨房/餐桌）
+3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围
+4. 渐变色：与商品主色调搭配的渐变色背景，柔和过渡，时尚现代感
+5. 户外/自然：自然光线下的户外场景（如草地/天空/木桌），清新自然"""
+
+        parts.append(types.Part.from_text(text=prompt_text))
+
+        try:
+            response = await asyncio.to_thread(
+                self.client.models.generate_content,
+                model=self.vision_model,
+                contents=[types.Content(role="user", parts=parts)],
+                config=types.GenerateContentConfig(
+                    system_instruction="你是一个电商视觉设计专家。分析商品图片，为商品主图设计不同风格的背景方案。注意：商品会单独抠图合成到背景上，所以你只需要设计背景即可。",
+                    temperature=0.7,
+                ),
+            )
+
+            content = response.text.strip()
+            # Clean markdown fences
+            if content.startswith("```json"):
+                content = content[7:]
+            if content.startswith("```"):
+                content = content[3:]
+            if content.endswith("```"):
+                content = content[:-3]
+
+            result = json.loads(content.strip())
+            logger.warning(f"[GEMINI-V] ✅ Product analysis SUCCESS: category={result.get('category')}, "
+                          f"schemes={len(result.get('schemes', []))}")
+            return result
+
+        except json.JSONDecodeError as e:
+            logger.error(f"[GEMINI-V] JSON parse error: {e}")
+            return self._fallback_analysis(selling_points)
+        except Exception as e:
+            logger.error(f"[GEMINI-V] understand error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return self._fallback_analysis(selling_points)
+
+    async def generate_image(self, prompt: str, ref_image_url: Optional[str] = None, size: str = "1024*1024") -> str:
+        """Use Imagen 3 to generate an image. Returns a URL to the generated image."""
+        try:
+            logger.info(f"[IMAGEN] Generating image: prompt={prompt[:80]}..., size={size}")
+
+            # Imagen 3 accepts aspect ratio, not pixel sizes
+            w, h = size.split("*")
+            w, h = int(w), int(h)
+            if w == h:
+                aspect_ratio = "1:1"
+            elif w > h:
+                aspect_ratio = "16:9"
+            else:
+                aspect_ratio = "9:16"
+
+            response = await asyncio.to_thread(
+                self.client.models.generate_images,
+                model=self.image_model,
+                prompt=prompt,
+                config=types.GenerateImagesConfig(
+                    number_of_images=1,
+                    aspect_ratio=aspect_ratio,
+                ),
+            )
+
+            if response and response.generated_images:
+                # Save image to local file and return file URL
+                img_bytes = response.generated_images[0].image.image_bytes
+                save_dir = os.path.join("./generated", "_temp_images")
+                os.makedirs(save_dir, exist_ok=True)
+                filename = f"{uuid.uuid4()}.png"
+                filepath = os.path.join(save_dir, filename)
+                with open(filepath, "wb") as f:
+                    f.write(img_bytes)
+
+                # Return as file:// URL for internal use, or serve via API
+                url = f"/api/generated/_temp_images/{filename}"
+                logger.info(f"[IMAGEN] Generated image saved: {filepath}")
+                return f"file://{os.path.abspath(filepath)}"
+            else:
+                logger.error("[IMAGEN] No images in response")
+                return ""
+
+        except Exception as e:
+            logger.error(f"[IMAGEN] Generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return ""
+
+    async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1) -> list[str]:
+        """Generate product with new background.
+        Gemini doesn't have a dedicated background-generation API like Alibaba Cloud,
+        so we use Gemini 2.0 Flash's native image editing capability.
+        Falls back to manual composite approach if editing is not available.
+        """
+        try:
+            logger.info(f"[GEMINI-BG] Generating background: prompt={ref_prompt[:80]}...")
+
+            # Load the RGBA product image
+            img_data = self._load_image_bytes(base_image_url)
+            if not img_data:
+                logger.error(f"[GEMINI-BG] Cannot load base image: {base_image_url}")
+                return []
+
+            data_bytes, mime = img_data
+
+            # Use Gemini 2.0 Flash for image editing/generation
+            parts = [
+                types.Part.from_bytes(data=data_bytes, mime_type=mime),
+                types.Part.from_text(
+                    text=f"Place this product onto a new background scene. "
+                         f"The background should be: {ref_prompt}. "
+                         f"Keep the product exactly as it is, only change the background. "
+                         f"Make it look like a professional e-commerce product photo with natural lighting and shadows."
+                ),
+            ]
+
+            response = await asyncio.to_thread(
+                self.client.models.generate_content,
+                model="gemini-2.0-flash-exp",
+                contents=[types.Content(role="user", parts=parts)],
+                config=types.GenerateContentConfig(
+                    response_modalities=["IMAGE", "TEXT"],
+                    temperature=0.8,
+                ),
+            )
+
+            urls = []
+            if response and response.candidates:
+                for part in response.candidates[0].content.parts:
+                    if hasattr(part, 'inline_data') and part.inline_data:
+                        # Save generated image
+                        save_dir = os.path.join("./generated", "_temp_images")
+                        os.makedirs(save_dir, exist_ok=True)
+                        filename = f"bg_{uuid.uuid4()}.png"
+                        filepath = os.path.join(save_dir, filename)
+                        with open(filepath, "wb") as f:
+                            f.write(part.inline_data.data)
+                        urls.append(f"file://{os.path.abspath(filepath)}")
+                        logger.info(f"[GEMINI-BG] Generated background image: {filepath}")
+
+            if urls:
+                return urls[:n]
+
+            logger.warning("[GEMINI-BG] No images generated, will fall back to composite")
+            return []
+
+        except Exception as e:
+            logger.error(f"[GEMINI-BG] Background generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return []
+
+    async def generate_text(self, prompt: str) -> str:
+        """Use Gemini to generate text content."""
+        try:
+            response = await asyncio.to_thread(
+                self.client.models.generate_content,
+                model=self.text_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction="你是一个资深电商文案专家，擅长写吸引人的商品文案。",
+                    temperature=0.7,
+                ),
+            )
+            return response.text if response else ""
+        except Exception as e:
+            logger.error(f"[GEMINI-TEXT] Generation error: {e}")
+            return ""
+
+    async def plan_detail_page(self, product_info: dict, selling_points: str,
+                               modules: list[str] = None, style: str = "modern") -> dict:
+        """Use Gemini to plan detail page structure."""
+        if modules is None:
+            modules = ["hero", "selling_point", "params", "scene"]
+
+        style_desc_map = {
+            "modern": "现代简约风格，干净利落，留白多，大字标题，扁平设计",
+            "creative": "创意排版风格，不拘一格的布局，大胆配色，视觉冲击力强",
+            "premium": "高端大气风格，深色系或金色点缀，质感强，奢华氛围",
+            "cute": "活泼可爱风格，圆角多，粉嫩色系，卡通元素，轻松愉快",
+        }
+        style_desc = style_desc_map.get(style, style_desc_map["modern"])
+
+        module_instructions = []
+        if "hero" in modules:
+            module_instructions.append("- 1个首屏大图模块（type: hero）：震撼的首屏设计，突出品牌/产品核心卖点")
+        if "selling_point" in modules:
+            module_instructions.append("- 2-3个卖点模块（type: selling_point）：每个卖点配图文，详细阐述核心优势")
+        if "params" in modules:
+            module_instructions.append("- 1个参数规格模块（type: params）：列出产品关键参数")
+        if "scene" in modules:
+            module_instructions.append("- 1-2个使用场景模块（type: scene）：展示真实使用场景")
+
+        modules_text = "\n".join(module_instructions)
+
+        prompt = f"""基于以下商品信息，规划一个电商详情页结构：
+
+商品品类：{product_info.get('category', '未知')}
+风格分析：{product_info.get('style_analysis', '')}
+商品卖点：{selling_points}
+核心特征：{', '.join(product_info.get('features', []))}
+
+设计风格要求：{style_desc}
+
+需要包含以下模块：
+{modules_text}
+
+请输出JSON格式（不要输出其他内容，不要用```包裹）：
+{{
+  "modules": [
+    {{
+      "type": "hero",
+      "title": "首屏大图标题",
+      "description": "首屏描述",
+      "prompt": "用于AI生图的英文prompt，风格要{style_desc}",
+      "text_content": "首屏文案"
+    }},
+    {{
+      "type": "selling_point",
+      "title": "卖点模块标题",
+      "description": "卖点描述",
+      "prompt": "用于AI生图的英文prompt",
+      "text_content": "卖点详细文案"
+    }},
+    {{
+      "type": "params",
+      "title": "参数规格",
+      "params": [{{"name": "参数名", "value": "参数值"}}]
+    }},
+    {{
+      "type": "scene",
+      "title": "使用场景",
+      "description": "场景描述",
+      "prompt": "用于AI生图的英文prompt",
+      "text_content": "场景文案"
+    }}
+  ]
+}}
+
+只生成用户选择的模块类型，总共5-8个模块。所有AI生图prompt都要体现"{style_desc}"的视觉风格。"""
+
+        try:
+            response = await asyncio.to_thread(
+                self.client.models.generate_content,
+                model=self.text_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction="你是一个电商详情页设计专家。请严格输出JSON格式。",
+                    temperature=0.7,
+                ),
+            )
+
+            content = response.text.strip()
+            if content.startswith("```json"):
+                content = content[7:]
+            if content.startswith("```"):
+                content = content[3:]
+            if content.endswith("```"):
+                content = content[:-3]
+            return json.loads(content.strip())
+        except Exception as e:
+            logger.error(f"[GEMINI-TEXT] Detail page planning error: {e}")
+            return {"modules": []}
+
+    async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
+        """Generate video storyboard script."""
+        prompt = f"""基于以下商品信息，生成一个15-30秒的商品短视频分镜脚本：
+
+商品品类：{product_info.get('category', '未知')}
+商品特征：{', '.join(product_info.get('features', []))}
+可用素材数量：{len(images)}张图片
+
+请输出JSON格式（不要输出其他内容，不要用```包裹）：
+{{
+  "total_duration": 20,
+  "scenes": [
+    {{
+      "scene_id": 1,
+      "image_index": 0,
+      "effect": "zoom_in",
+      "text": "画面上的文字",
+      "voiceover": "配音文本",
+      "duration": 3
+    }}
+  ]
+}}
+
+请生成5-8个分镜，动效可选：zoom_in, zoom_out, pan_left, pan_right, fade_in, fade_out"""
+
+        try:
+            response = await asyncio.to_thread(
+                self.client.models.generate_content,
+                model=self.text_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction="你是一个短视频创意专家。请严格输出JSON格式。",
+                    temperature=0.7,
+                ),
+            )
+
+            content = response.text.strip()
+            if content.startswith("```json"):
+                content = content[7:]
+            if content.startswith("```"):
+                content = content[3:]
+            if content.endswith("```"):
+                content = content[:-3]
+            return json.loads(content.strip())
+        except Exception as e:
+            logger.error(f"[GEMINI-TEXT] Video script generation error: {e}")
+            return {"total_duration": 15, "scenes": []}
+
+    def _fallback_analysis(self, selling_points: str) -> dict:
+        """Fallback when vision model fails."""
+        logger.warning("[GEMINI-V] ⚠️ Using fallback analysis")
+        return {
+            "category": "通用商品",
+            "product_name": "",
+            "appearance": selling_points or "商品",
+            "style_analysis": "现代简约风格",
+            "colors": ["白色", "灰色"],
+            "features": selling_points.split("，")[:3] if selling_points else ["品质优良"],
+            "schemes": [
+                {
+                    "name": "简约白底",
+                    "style": "简约",
+                    "description": "纯白背景，突出商品",
+                    "bg_prompt": "Clean pure white studio background with very soft gradient shadow at bottom, professional product photography lighting, minimalist, high resolution",
+                    "text_overlay": "品质之选",
+                },
+                {
+                    "name": "场景化",
+                    "style": "场景",
+                    "description": "温馨生活场景背景",
+                    "bg_prompt": "Warm cozy lifestyle background, soft bokeh, natural warm daylight, blurred living room interior, pastel tones, product photography backdrop",
+                    "text_overlay": "生活好物",
+                },
+                {
+                    "name": "轻奢感",
+                    "style": "轻奢",
+                    "description": "高端深色质感背景",
+                    "bg_prompt": "Dark elegant marble surface background, golden rim light accents, luxury premium atmosphere, moody dramatic lighting, high-end product photography backdrop",
+                    "text_overlay": "匠心品质",
+                },
+                {
+                    "name": "渐变色",
+                    "style": "渐变",
+                    "description": "柔和渐变色背景",
+                    "bg_prompt": "Soft pastel gradient background, smooth color transition from light blue to lavender, modern aesthetic, clean product photography backdrop",
+                    "text_overlay": "时尚精选",
+                },
+                {
+                    "name": "自然清新",
+                    "style": "自然",
+                    "description": "户外自然光线背景",
+                    "bg_prompt": "Natural outdoor setting with soft sunlight, green leaves bokeh, wooden surface, fresh and organic feel, product photography with natural lighting",
+                    "text_overlay": "自然之选",
+                },
+            ],
+        }

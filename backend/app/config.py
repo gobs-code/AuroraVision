@@ -19,11 +19,20 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
+    # AI Provider: "qwen" or "gemini"
+    AI_PROVIDER: str = "qwen"
+
     # AI - Qwen / DashScope
     QWEN_API_KEY: str = ""
     QWEN_VL_MODEL: str = "qwen-vl-max"
     QWEN_TEXT_MODEL: str = "qwen-max"
     WANX_MODEL: str = "wanx-v1"
+
+    # AI - Google Gemini
+    GEMINI_API_KEY: str = ""
+    GEMINI_VISION_MODEL: str = "gemini-2.5-flash-preview-05-20"
+    GEMINI_TEXT_MODEL: str = "gemini-2.5-flash-preview-05-20"
+    GEMINI_IMAGE_MODEL: str = "imagen-3.0-generate-002"
 
     # Upload
     UPLOAD_DIR: str = "./uploads"

@@ -30,7 +30,7 @@ class QwenProvider(AIProvider):
                 "content": [
                     *[{"image": url} for url in image_urls[:3]],
                     {
-                        "text": f"""分析图中商品，然后为它设计3套不同风格的电商主图背景方案。
+                        "text": f"""分析图中商品，然后为它设计5套不同风格的电商主图背景方案。
 
 商品卖点：{selling_points}
 
@@ -58,10 +58,12 @@ class QwenProvider(AIProvider):
   ]
 }}
 
-3套方案的背景风格：
+5套方案的背景风格：
 1. 简约白底：纯白/浅灰渐变背景，柔和阴影，专业产品摄影灯光
 2. 场景化：与商品品类相关的生活场景背景（如运动鞋→跑道/健身房，食品→厨房/餐桌）
-3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围"""
+3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围
+4. 渐变色：与商品主色调搭配的渐变色背景，柔和过渡，时尚现代感
+5. 户外/自然：自然光线下的户外场景（如草地/天空/木桌），清新自然"""
                     },
                 ],
             },
@@ -439,6 +441,20 @@ class QwenProvider(AIProvider):
                     "description": "高端深色质感背景",
                     "bg_prompt": "Dark elegant marble surface background, golden rim light accents, luxury premium atmosphere, moody dramatic lighting, high-end product photography backdrop",
                     "text_overlay": "匠心品质",
+                },
+                {
+                    "name": "渐变色",
+                    "style": "渐变",
+                    "description": "柔和渐变色背景",
+                    "bg_prompt": "Soft pastel gradient background, smooth color transition from light blue to lavender, modern aesthetic, clean product photography backdrop",
+                    "text_overlay": "时尚精选",
+                },
+                {
+                    "name": "自然清新",
+                    "style": "自然",
+                    "description": "户外自然光线背景",
+                    "bg_prompt": "Natural outdoor setting with soft sunlight, green leaves bokeh, wooden surface, fresh and organic feel, product photography with natural lighting",
+                    "text_overlay": "自然之选",
                 },
             ],
         }

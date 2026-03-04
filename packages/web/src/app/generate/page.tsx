@@ -25,7 +25,7 @@ interface UploadedImage {
 
 /* ─── Tab Config ─── */
 const TOOL_TABS: { key: OutputType; label: string; icon: any; desc: string }[] = [
-  { key: "main_image", label: "商品主图", icon: Image, desc: "AI 一键生成 3 套电商主图" },
+  { key: "main_image", label: "商品主图", icon: Image, desc: "AI 一键生成 5 套电商主图" },
   { key: "detail_page", label: "详情页", icon: FileText, desc: "AI 智能生成详情页模块" },
   { key: "video", label: "短视频", icon: Film, desc: "AI 生成产品展示视频" },
 ];
