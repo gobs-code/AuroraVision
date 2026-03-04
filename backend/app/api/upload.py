@@ -1,14 +1,24 @@
 import os
 import re
+import io
 import uuid
 import logging
+import subprocess
 import aiofiles
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from PIL import Image
 from app.auth import get_current_user
 from app.models import User
 from app.config import get_settings
+
+# Register AVIF/HEIF support
+try:
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+except ImportError:
+    pass
 
 logger = logging.getLogger("upload")
 
@@ -124,10 +134,44 @@ async def upload_file(
     if len(file_data) > settings.MAX_UPLOAD_SIZE:
         raise HTTPException(status_code=400, detail="文件大小不能超过 10MB")
 
-    # ── 保存文件 ──
+    # ── Convert exotic formats to PNG for maximum compatibility ──
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "jpg"
     if ext not in ALLOWED_EXTS:
         ext = "jpg"
+
+    NEEDS_CONVERT = {"avif", "heic", "heif", "tiff", "tif", "bmp", "svg"}
+    if ext in NEEDS_CONVERT:
+        logger.info(f"[UPLOAD] Converting {ext} to PNG for compatibility")
+        try:
+            img = Image.open(io.BytesIO(file_data))
+            buf = io.BytesIO()
+            img.convert("RGBA" if img.mode == "RGBA" else "RGB").save(buf, format="PNG")
+            file_data = buf.getvalue()
+            ext = "png"
+            logger.info(f"[UPLOAD] Converted to PNG, size={len(file_data)}")
+        except Exception:
+            # Fallback: try ffmpeg
+            try:
+                tmp_in = f"/tmp/upload_in_{uuid.uuid4().hex}.{ext}"
+                tmp_out = f"/tmp/upload_out_{uuid.uuid4().hex}.png"
+                with open(tmp_in, "wb") as tf:
+                    tf.write(file_data)
+                result = subprocess.run(
+                    ["ffmpeg", "-y", "-i", tmp_in, tmp_out],
+                    capture_output=True, timeout=30,
+                )
+                if result.returncode == 0 and os.path.exists(tmp_out):
+                    with open(tmp_out, "rb") as tf:
+                        file_data = tf.read()
+                    ext = "png"
+                    logger.info(f"[UPLOAD] Converted via ffmpeg to PNG, size={len(file_data)}")
+                os.remove(tmp_in)
+                if os.path.exists(tmp_out):
+                    os.remove(tmp_out)
+            except Exception as e2:
+                logger.error(f"[UPLOAD] Format conversion failed: {e2}, saving original")
+
+    # ── 保存文件 ──
     file_id = str(uuid.uuid4())
     save_name = f"{file_id}.{ext}"
 

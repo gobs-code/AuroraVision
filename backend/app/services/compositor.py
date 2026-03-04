@@ -9,10 +9,54 @@ import os
 import io
 import logging
 import asyncio
+import subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from rembg import remove
 
 logger = logging.getLogger("compositor")
+
+# Register pillow-heif for AVIF/HEIF support if available
+try:
+    import pillow_heif
+    pillow_heif.register_heif_opener()
+    logger.info("[COMPOSITOR] pillow-heif registered for AVIF/HEIF support")
+except ImportError:
+    logger.warning("[COMPOSITOR] pillow-heif not installed, AVIF/HEIF may not be supported")
+
+
+def _ensure_pil_compatible(image_path: str) -> bytes:
+    """Read image file and convert to PNG bytes if PIL can't handle the format.
+    Handles AVIF, HEIF, and other exotic formats by converting via ffmpeg.
+    """
+    # First try PIL directly
+    try:
+        img = Image.open(image_path)
+        img.load()  # Force load to detect errors early
+        with open(image_path, "rb") as f:
+            return f.read()
+    except Exception:
+        pass
+
+    # Fallback: convert to PNG using ffmpeg
+    logger.info(f"[COMPOSITOR] Converting {image_path} to PNG via ffmpeg")
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-y", "-i", image_path, "-f", "image2", "-c:v", "png", "pipe:1"],
+            capture_output=True, timeout=30,
+        )
+        if result.returncode == 0 and len(result.stdout) > 0:
+            # Verify the converted data is valid
+            Image.open(io.BytesIO(result.stdout)).load()
+            logger.info(f"[COMPOSITOR] Converted to PNG, size={len(result.stdout)} bytes")
+            return result.stdout
+        else:
+            logger.error(f"[COMPOSITOR] ffmpeg conversion failed: {result.stderr[:200]}")
+    except Exception as e:
+        logger.error(f"[COMPOSITOR] ffmpeg conversion error: {e}")
+
+    # Last resort: read raw bytes and hope for the best
+    with open(image_path, "rb") as f:
+        return f.read()
 
 
 async def remove_background(image_path: str) -> Image.Image:
@@ -22,8 +66,7 @@ async def remove_background(image_path: str) -> Image.Image:
     """
     logger.info(f"[COMPOSITOR] Removing background from: {image_path}")
     try:
-        with open(image_path, "rb") as f:
-            input_data = f.read()
+        input_data = await asyncio.to_thread(_ensure_pil_compatible, image_path)
 
         # rembg is CPU-bound, run in thread to not block event loop
         output_data = await asyncio.to_thread(remove, input_data)
@@ -33,8 +76,13 @@ async def remove_background(image_path: str) -> Image.Image:
     except Exception as e:
         logger.error(f"[COMPOSITOR] rembg failed: {e}, using original image")
         # Fallback: return original image as RGBA
-        img = Image.open(image_path).convert("RGBA")
-        return img
+        try:
+            input_data = await asyncio.to_thread(_ensure_pil_compatible, image_path)
+            img = Image.open(io.BytesIO(input_data)).convert("RGBA")
+            return img
+        except Exception as e2:
+            logger.error(f"[COMPOSITOR] Fallback also failed: {e2}")
+            raise
 
 
 def resize_product_to_fit(product: Image.Image, canvas_size: tuple[int, int],
