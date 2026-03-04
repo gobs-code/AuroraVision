@@ -16,6 +16,7 @@ const PERKS = [
 ];
 
 export default function RegisterPage() {
+  const [mode, setMode] = useState<"password" | "sms">("password");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -47,20 +48,33 @@ export default function RegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!phone) { toast.error("请输入手机号"); return; }
-    if (!code) { toast.error("请输入验证码"); return; }
-    if (!password) { toast.error("请设置密码"); return; }
-    if (password.length < 6) { toast.error("密码至少6位"); return; }
 
-    setLoading(true);
-    try {
-      // First verify SMS code via sms-login (auto-registers)
-      const data = await api.smsLogin({ phone, code });
-      setAuth(data.user, data.access_token);
-      toast.success("注册成功！");
-      router.push("/generate");
-    } catch (err: any) {
-      toast.error(err.response?.data?.detail || "注册失败");
-    } finally { setLoading(false); }
+    if (mode === "password") {
+      // Password registration
+      if (!password) { toast.error("请设置密码"); return; }
+      if (password.length < 6) { toast.error("密码至少6位"); return; }
+      setLoading(true);
+      try {
+        const data = await api.register({ phone, password, nickname: nickname || "" });
+        setAuth(data.user, data.access_token);
+        toast.success("注册成功！");
+        router.push("/generate");
+      } catch (err: any) {
+        toast.error(err.response?.data?.detail || "注册失败");
+      } finally { setLoading(false); }
+    } else {
+      // SMS registration
+      if (!code) { toast.error("请输入验证码"); return; }
+      setLoading(true);
+      try {
+        const data = await api.smsLogin({ phone, code });
+        setAuth(data.user, data.access_token);
+        toast.success("注册成功！");
+        router.push("/generate");
+      } catch (err: any) {
+        toast.error(err.response?.data?.detail || "注册失败");
+      } finally { setLoading(false); }
+    }
   };
 
   return (
@@ -117,6 +131,27 @@ export default function RegisterPage() {
                 <Gift className="w-4 h-4" />注册即送 50000 积分
               </div>
             </div>
+
+            {/* Register mode tabs */}
+            <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+              <button
+                onClick={() => setMode("password")}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                  mode === "password" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+                }`}
+              >
+                <Lock className="w-4 h-4" />账号密码注册
+              </button>
+              <button
+                onClick={() => setMode("sms")}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                  mode === "sms" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />短信注册
+              </button>
+            </div>
+
             <form onSubmit={handleRegister} className="space-y-4 sm:space-y-5">
               <div>
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">手机号</label>
@@ -126,45 +161,50 @@ export default function RegisterPage() {
                     className="input-field pl-11" maxLength={11} />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">验证码</label>
-                <div className="flex gap-3">
-                  <div className="relative flex-1">
-                    <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
-                      className="input-field pl-11" maxLength={6} inputMode="numeric" />
+
+              {mode === "sms" ? (
+                <div>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">验证码</label>
+                  <div className="flex gap-3">
+                    <div className="relative flex-1">
+                      <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
+                        className="input-field pl-11" maxLength={6} inputMode="numeric" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSendCode}
+                      disabled={countdown > 0}
+                      className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                        countdown > 0
+                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                          : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.97]"
+                      }`}
+                    >
+                      {countdown > 0 ? `${countdown}s` : "获取验证码"}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleSendCode}
-                    disabled={countdown > 0}
-                    className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
-                      countdown > 0
-                        ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                        : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.97]"
-                    }`}
-                  >
-                    {countdown > 0 ? `${countdown}s` : "获取验证码"}
-                  </button>
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">设置密码</label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="至少6位密码"
-                    className="input-field pl-11" />
-                </div>
-                {password && (
-                  <div className="mt-2 flex gap-1">
-                    {[1,2,3,4].map((i) => (
-                      <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${
-                        password.length >= i * 3 ? (password.length >= 10 ? 'bg-emerald-400' : password.length >= 6 ? 'bg-amber-400' : 'bg-red-400') : 'bg-gray-200'
-                      }`} />
-                    ))}
+              ) : (
+                <div>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">设置密码</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="至少6位密码"
+                      className="input-field pl-11" />
                   </div>
-                )}
-              </div>
+                  {password && (
+                    <div className="mt-2 flex gap-1">
+                      {[1,2,3,4].map((i) => (
+                        <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${
+                          password.length >= i * 3 ? (password.length >= 10 ? 'bg-emerald-400' : password.length >= 6 ? 'bg-amber-400' : 'bg-red-400') : 'bg-gray-200'
+                        }`} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">昵称（可选）</label>
                 <div className="relative">
@@ -173,6 +213,7 @@ export default function RegisterPage() {
                     className="input-field pl-11" />
                 </div>
               </div>
+
               <button type="submit" disabled={loading}
                 className="btn-primary w-full disabled:opacity-50 group text-base py-3.5">
                 {loading ? (
@@ -188,6 +229,13 @@ export default function RegisterPage() {
                 )}
               </button>
             </form>
+
+            {mode === "sms" && (
+              <p className="text-center text-[11px] text-gray-400 mt-4">
+                未注册手机号将自动创建账号
+              </p>
+            )}
+
             <p className="text-center text-xs sm:text-sm text-gray-400 mt-6 sm:mt-8">
               已有账号？<Link href="/login" className="text-blue-600 hover:text-blue-700 font-medium ml-1">去登录</Link>
             </p>
