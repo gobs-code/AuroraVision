@@ -127,6 +127,16 @@ export default function GeneratePage() {
         selling_points: sellingPoints, style,
         platform: actualPlatform,
         output_types: [activeTab],
+        ...(activeTab === "detail_page" && {
+          detail_modules: detailModules,
+          detail_style: detailStyle,
+        }),
+        ...(activeTab === "video" && {
+          video_duration: videoDuration,
+          video_style: videoStyle,
+          voice_option: voiceOption,
+          scene_count: sceneCount,
+        }),
       });
       updateCredits(user.credits - GENERATE_COST);
       router.push(`/result/${data.task_id}`);

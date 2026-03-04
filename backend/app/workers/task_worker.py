@@ -58,6 +58,8 @@ async def run_generation(
     platform: str,
     output_types: list[str],
     ws_manager=None,
+    detail_modules: list[str] = None,
+    detail_style: str = "modern",
 ):
     """Background task to run the full generation pipeline."""
     provider = QwenProvider()
@@ -90,7 +92,8 @@ async def run_generation(
         # Generate detail pages
         if "detail_page" in output_types:
             detail_pages = await generate_detail_pages(
-                provider, task_id, product_info, selling_points, progress_callback
+                provider, task_id, product_info, selling_points, progress_callback,
+                detail_modules=detail_modules, detail_style=detail_style,
             )
             results["detail_pages"] = detail_pages
 

@@ -21,6 +21,14 @@ class GenerateRequest(BaseModel):
     style: str = "简约白底"
     platform: str = "淘宝800×800"
     output_types: list[str] = ["main_image", "detail_page", "video"]
+    # Detail page config
+    detail_modules: list[str] = ["hero", "selling_point", "params", "scene"]
+    detail_style: str = "modern"
+    # Video config
+    video_duration: int = 30
+    video_style: str = "dynamic"
+    voice_option: str = "female_warm"
+    scene_count: int = 6
 
 
 class GenerateResponse(BaseModel):
@@ -66,7 +74,8 @@ async def create_generate_task(
 
     # Run generation in background
     background_tasks.add_task(
-        run_generation, task.id, req.images, req.selling_points, req.style, req.platform, req.output_types
+        run_generation, task.id, req.images, req.selling_points, req.style, req.platform, req.output_types,
+        detail_modules=req.detail_modules, detail_style=req.detail_style,
     )
 
     return GenerateResponse(task_id=task.id)
@@ -79,6 +88,8 @@ async def run_generation(
     style: str,
     platform: str,
     output_types: list[str],
+    detail_modules: list[str] = None,
+    detail_style: str = "modern",
 ):
     """Background task to run the full generation pipeline."""
     from app.database import async_session
@@ -112,7 +123,8 @@ async def run_generation(
         # Generate detail pages
         if "detail_page" in output_types:
             detail_pages = await generate_detail_pages(
-                provider, task_id, product_info, selling_points, progress_callback
+                provider, task_id, product_info, selling_points, progress_callback,
+                detail_modules=detail_modules, detail_style=detail_style,
             )
             results["detail_pages"] = detail_pages
 

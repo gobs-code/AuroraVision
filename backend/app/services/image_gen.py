@@ -323,15 +323,23 @@ async def generate_detail_pages(
     product_info: dict,
     selling_points: str,
     progress_callback: Optional[Callable] = None,
+    detail_modules: list[str] = None,
+    detail_style: str = "modern",
 ) -> list[dict]:
     """Generate detail page modules with parallel image generation."""
     save_dir = os.path.join("./generated", task_id, "detail_pages")
     os.makedirs(save_dir, exist_ok=True)
 
+    if detail_modules is None:
+        detail_modules = ["hero", "selling_point", "params", "scene"]
+
     if progress_callback:
         await progress_callback(78, "正在规划详情页结构...")
 
-    plan = await provider.plan_detail_page(product_info, selling_points)
+    plan = await provider.plan_detail_page(
+        product_info, selling_points,
+        modules=detail_modules, style=detail_style,
+    )
     modules = plan.get("modules", [])
 
     if progress_callback:

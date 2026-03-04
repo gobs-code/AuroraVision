@@ -248,14 +248,44 @@ class QwenProvider(AIProvider):
             logger.error(f"[QWEN-TEXT] Generation error: {e}")
             return ""
 
-    async def plan_detail_page(self, product_info: dict, selling_points: str) -> dict:
+    async def plan_detail_page(self, product_info: dict, selling_points: str,
+                               modules: list[str] = None, style: str = "modern") -> dict:
         """Use Qwen to plan detail page structure."""
+        if modules is None:
+            modules = ["hero", "selling_point", "params", "scene"]
+
+        style_desc_map = {
+            "modern": "现代简约风格，干净利落，留白多，大字标题，扁平设计",
+            "creative": "创意排版风格，不拘一格的布局，大胆配色，视觉冲击力强",
+            "premium": "高端大气风格，深色系或金色点缀，质感强，奢华氛围",
+            "cute": "活泼可爱风格，圆角多，粉嫩色系，卡通元素，轻松愉快",
+        }
+        style_desc = style_desc_map.get(style, style_desc_map["modern"])
+
+        # Build module instructions based on user selection
+        module_instructions = []
+        if "hero" in modules:
+            module_instructions.append("- 1个首屏大图模块（type: hero）：震撼的首屏设计，突出品牌/产品核心卖点")
+        if "selling_point" in modules:
+            module_instructions.append("- 2-3个卖点模块（type: selling_point）：每个卖点配图文，详细阐述核心优势")
+        if "params" in modules:
+            module_instructions.append("- 1个参数规格模块（type: params）：列出产品关键参数")
+        if "scene" in modules:
+            module_instructions.append("- 1-2个使用场景模块（type: scene）：展示真实使用场景")
+
+        modules_text = "\n".join(module_instructions)
+
         prompt = f"""基于以下商品信息，规划一个电商详情页结构：
 
 商品品类：{product_info.get('category', '未知')}
 风格分析：{product_info.get('style_analysis', '')}
 商品卖点：{selling_points}
 核心特征：{', '.join(product_info.get('features', []))}
+
+设计风格要求：{style_desc}
+
+需要包含以下模块：
+{modules_text}
 
 请输出JSON格式（不要输出其他内容）：
 {{
@@ -264,7 +294,7 @@ class QwenProvider(AIProvider):
       "type": "hero",
       "title": "首屏大图标题",
       "description": "首屏描述",
-      "prompt": "用于AI生图的英文prompt",
+      "prompt": "用于AI生图的英文prompt，风格要{style_desc}",
       "text_content": "首屏文案"
     }},
     {{
@@ -289,7 +319,7 @@ class QwenProvider(AIProvider):
   ]
 }}
 
-请生成5-8个模块，包含1个首屏、2-3个卖点、1个参数、1-2个场景模块。"""
+只生成用户选择的模块类型，总共5-8个模块。所有AI生图prompt都要体现"{style_desc}"的视觉风格。"""
 
         try:
             response = await asyncio.to_thread(

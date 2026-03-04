@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     # Credits
     ADMIN_PHONE: str = "13800138000"
     ADMIN_CREDITS: int = 9999
-    DEFAULT_CREDITS: int = 50
+    DEFAULT_CREDITS: int = 50000
     GENERATE_COST: int = 5
 
     class Config:

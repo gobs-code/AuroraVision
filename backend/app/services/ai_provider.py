@@ -30,9 +30,12 @@ class AIProvider(ABC):
         pass
 
     @abstractmethod
-    async def plan_detail_page(self, product_info: dict, selling_points: str) -> dict:
+    async def plan_detail_page(self, product_info: dict, selling_points: str,
+                               modules: list[str] = None, style: str = "modern") -> dict:
         """
         Plan detail page structure.
+        modules: which module types to include (hero, selling_point, params, scene)
+        style: visual style (modern, creative, premium, cute)
         Returns: {modules: [{type, title, description, prompt}]}
         """
         pass
