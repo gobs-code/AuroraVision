@@ -10,6 +10,7 @@ import {
   Layers, Play, Music, Mic, Clock,
   LayoutList, Hash, Palette, Target, FileImage,
 } from "lucide-react";
+import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
 import { cn, STYLES, PLATFORMS, GENERATE_COST } from "@auroravision/shared/utils";
 import type { OutputType } from "@auroravision/shared/types";
