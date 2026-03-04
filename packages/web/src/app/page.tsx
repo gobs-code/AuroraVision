@@ -35,7 +35,7 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="mt-8 sm:mt-12 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-xs sm:text-sm text-gray-400">
-            <span className="flex items-center gap-1"><Star className="w-4 h-4 text-amber-400 fill-amber-400" /> 注册送50积分</span>
+            <span className="flex items-center gap-1"><Star className="w-4 h-4 text-amber-400 fill-amber-400" /> 注册送50000积分</span>
             <span className="hidden sm:inline">|</span>
             <span>秒级响应</span>
             <span className="hidden sm:inline">|</span>
@@ -97,32 +97,68 @@ export default function HomePage() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 sm:py-24 md:py-32">
-        <div className="max-w-4xl mx-auto px-4 md:px-6 lg:px-8">
-          <div className="relative card-static p-8 sm:p-12 md:p-16 text-center overflow-hidden">
-            <div className="absolute inset-0 bg-aurora-gradient-soft" />
-            <div className="absolute top-0 right-0 w-64 h-64 bg-purple-200/30 rounded-full blur-3xl" />
-            <div className="relative">
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4">立即体验 AI 生成</h2>
-              <p className="text-sm sm:text-base md:text-lg text-gray-600 mb-6 sm:mb-10">注册即送 50 积分，每次生成仅需 5 积分</p>
-              <Link href="/register" className="btn-primary text-base sm:text-lg px-6 sm:px-10 py-3 sm:py-4 w-full sm:w-auto">
-                免费注册开始使用
-              </Link>
-            </div>
+      <section className="py-16 sm:py-24 md:py-32 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-white via-indigo-50/40 to-purple-50/60" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-purple-200/20 to-cyan-200/20 rounded-full blur-3xl" />
+        <div className="relative max-w-5xl mx-auto px-4 md:px-6 lg:px-8 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-semibold mb-6 ring-1 ring-indigo-100">
+            <Zap className="w-3.5 h-3.5" /> 限时福利
+          </div>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-5 tracking-tight">
+            <span className="text-gray-900">开启你的</span>
+            <span className="bg-clip-text text-transparent bg-aurora-gradient"> AI 电商之旅</span>
+          </h2>
+          <p className="text-base sm:text-lg text-gray-500 mb-8 sm:mb-10 max-w-xl mx-auto leading-relaxed">
+            新用户注册即送 <span className="font-bold text-indigo-600">50,000</span> 积分，每次生成仅需 5 积分，足够生成 <span className="font-bold text-indigo-600">10,000</span> 次
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link href="/register" className="btn-primary text-base sm:text-lg px-8 sm:px-12 py-3.5 sm:py-4 group w-full sm:w-auto">
+              <Sparkles className="w-5 h-5 mr-2" />
+              免费注册，立即体验
+              <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+          <div className="mt-8 flex items-center justify-center gap-6 text-sm text-gray-400">
+            <span className="flex items-center gap-1.5"><Shield className="w-4 h-4" /> 无需信用卡</span>
+            <span className="flex items-center gap-1.5"><Star className="w-4 h-4 text-amber-400 fill-amber-400" /> 注册即可使用</span>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-gray-100 py-6 sm:py-8 md:py-12">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-aurora-gradient flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
+      <footer className="bg-gray-900 text-gray-400 py-10 sm:py-14">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+            <div>
+              <div className="flex items-center gap-2.5 mb-3">
+                <div className="w-8 h-8 rounded-xl bg-aurora-gradient flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-lg font-bold text-white">AuroraVision</span>
+              </div>
+              <p className="text-sm text-gray-500 max-w-xs">AI 驱动的电商视觉内容生成平台，让每一件商品都拥有专业级视觉表现</p>
             </div>
-            <span className="font-bold bg-clip-text text-transparent bg-aurora-gradient">AuroraVision</span>
+            <div className="flex gap-10 text-sm">
+              <div>
+                <h4 className="text-white font-semibold mb-3">产品</h4>
+                <div className="space-y-2">
+                  <Link href="/generate" className="block hover:text-white transition-colors">主图生成</Link>
+                  <Link href="/generate" className="block hover:text-white transition-colors">详情页生成</Link>
+                  <Link href="/templates" className="block hover:text-white transition-colors">模板中心</Link>
+                </div>
+              </div>
+              <div>
+                <h4 className="text-white font-semibold mb-3">支持</h4>
+                <div className="space-y-2">
+                  <Link href="/login" className="block hover:text-white transition-colors">登录</Link>
+                  <Link href="/register" className="block hover:text-white transition-colors">注册</Link>
+                </div>
+              </div>
+            </div>
           </div>
-          <p className="text-xs sm:text-sm text-gray-400">&copy; 2026 AuroraVision. AI 电商视觉内容生成平台</p>
+          <div className="border-t border-gray-800 mt-8 pt-6 text-center text-xs text-gray-600">
+            &copy; 2026 AuroraVision. All rights reserved.
+          </div>
         </div>
       </footer>
     </div>
