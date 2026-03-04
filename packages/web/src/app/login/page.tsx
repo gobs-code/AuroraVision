@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Phone, Lock, ArrowRight, Zap, Shield, Star } from "lucide-react";
+import { Sparkles, Phone, Lock, ArrowRight, Zap, Shield, Star, MessageSquare } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
 import toast from "react-hot-toast";
@@ -17,10 +17,13 @@ const FEATURES = [
 ];
 
 export default function LoginPage() {
+  const [mode, setMode] = useState<"sms" | "password">("sms");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [countdown, setCountdown] = useState(0);
   const setAuth = useAuthStore((s) => s.setAuth);
   const router = useRouter();
 
@@ -30,29 +33,64 @@ export default function LoginPage() {
       if (saved) {
         const { phone: p, password: pw } = JSON.parse(saved);
         if (p) setPhone(p);
-        if (pw) setPassword(pw);
+        if (pw) { setPassword(pw); setMode("password"); }
         setRemember(true);
       }
     } catch {}
   }, []);
 
+  // Countdown timer
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  const handleSendCode = useCallback(async () => {
+    if (!phone) { toast.error("请输入手机号"); return; }
+    if (!/^1[3-9]\d{9}$/.test(phone)) { toast.error("手机号格式不正确"); return; }
+    if (countdown > 0) return;
+    try {
+      const res = await api.sendCode({ phone });
+      toast.success(res.message);
+      setCountdown(60);
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || "发送失败");
+    }
+  }, [phone, countdown]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone || !password) { toast.error("请填写手机号和密码"); return; }
-    setLoading(true);
-    try {
-      const data = await api.login({ phone, password });
-      if (remember) {
-        localStorage.setItem(REMEMBER_KEY, JSON.stringify({ phone, password }));
-      } else {
-        localStorage.removeItem(REMEMBER_KEY);
-      }
-      setAuth(data.user, data.access_token);
-      toast.success("登录成功");
-      router.push("/generate");
-    } catch (err: any) {
-      toast.error(err.response?.data?.detail || "登录失败");
-    } finally { setLoading(false); }
+    if (!phone) { toast.error("请输入手机号"); return; }
+
+    if (mode === "sms") {
+      if (!code) { toast.error("请输入验证码"); return; }
+      setLoading(true);
+      try {
+        const data = await api.smsLogin({ phone, code });
+        setAuth(data.user, data.access_token);
+        toast.success("登录成功");
+        router.push("/generate");
+      } catch (err: any) {
+        toast.error(err.response?.data?.detail || "登录失败");
+      } finally { setLoading(false); }
+    } else {
+      if (!password) { toast.error("请输入密码"); return; }
+      setLoading(true);
+      try {
+        const data = await api.login({ phone, password });
+        if (remember) {
+          localStorage.setItem(REMEMBER_KEY, JSON.stringify({ phone, password }));
+        } else {
+          localStorage.removeItem(REMEMBER_KEY);
+        }
+        setAuth(data.user, data.access_token);
+        toast.success("登录成功");
+        router.push("/generate");
+      } catch (err: any) {
+        toast.error(err.response?.data?.detail || "登录失败");
+      } finally { setLoading(false); }
+    }
   };
 
   return (
@@ -102,31 +140,81 @@ export default function LoginPage() {
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-500 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-purple-500/25 lg:hidden">
                 <Sparkles className="w-7 h-7 text-white" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-800">欢迎回来</h1>
-              <p className="text-gray-400 mt-1.5 text-xs sm:text-sm">登录你的 AuroraVision 账号</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-800">欢迎使用</h1>
+              <p className="text-gray-400 mt-1.5 text-xs sm:text-sm">登录或注册 AuroraVision 账号</p>
             </div>
+
+            {/* Login mode tabs */}
+            <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+              <button
+                onClick={() => setMode("sms")}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                  mode === "sms" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />短信登录
+              </button>
+              <button
+                onClick={() => setMode("password")}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                  mode === "password" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+                }`}
+              >
+                <Lock className="w-4 h-4" />密码登录
+              </button>
+            </div>
+
             <form onSubmit={handleLogin} className="space-y-4 sm:space-y-5">
               <div>
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">手机号</label>
                 <div className="relative">
                   <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号"
-                    className="input-field pl-11" />
+                    className="input-field pl-11" maxLength={11} />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">密码</label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="请输入密码"
-                    className="input-field pl-11" />
+
+              {mode === "sms" ? (
+                <div>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">验证码</label>
+                  <div className="flex gap-3">
+                    <div className="relative flex-1">
+                      <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
+                        className="input-field pl-11" maxLength={6} inputMode="numeric" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSendCode}
+                      disabled={countdown > 0}
+                      className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                        countdown > 0
+                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                          : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.97]"
+                      }`}
+                    >
+                      {countdown > 0 ? `${countdown}s` : "获取验证码"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
-                <span className="text-xs sm:text-sm text-gray-500">记住密码</span>
-              </label>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">密码</label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="请输入密码"
+                        className="input-field pl-11" />
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
+                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+                    <span className="text-xs sm:text-sm text-gray-500">记住密码</span>
+                  </label>
+                </>
+              )}
+
               <button type="submit" disabled={loading}
                 className="btn-primary w-full disabled:opacity-50 group text-base py-3.5">
                 {loading ? (
@@ -142,9 +230,18 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
-            <p className="text-center text-xs sm:text-sm text-gray-400 mt-6 sm:mt-8">
-              还没有账号？<Link href="/register" className="text-blue-600 hover:text-blue-700 font-medium ml-1">免费注册</Link>
-            </p>
+
+            {mode === "sms" && (
+              <p className="text-center text-[11px] text-gray-400 mt-4">
+                未注册手机号将自动创建账号
+              </p>
+            )}
+
+            {mode === "password" && (
+              <p className="text-center text-xs sm:text-sm text-gray-400 mt-6 sm:mt-8">
+                还没有账号？<Link href="/register" className="text-blue-600 hover:text-blue-700 font-medium ml-1">免费注册</Link>
+              </p>
+            )}
           </div>
         </div>
       </div>

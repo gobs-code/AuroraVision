@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Phone, Lock, User, Gift, ArrowRight, CheckCircle } from "lucide-react";
+import { Sparkles, Phone, Lock, User, Gift, ArrowRight, CheckCircle, MessageSquare } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
 import toast from "react-hot-toast";
 
 const PERKS = [
-  "注册即送 50 积分",
+  "注册即送 50000 积分",
   "AI 一键生成商品主图",
   "5 种专业风格可选",
   "支持淘宝 / 拼多多 / 自定义",
@@ -17,21 +17,46 @@ const PERKS = [
 
 export default function RegisterPage() {
   const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [nickname, setNickname] = useState("");
   const [loading, setLoading] = useState(false);
+  const [countdown, setCountdown] = useState(0);
   const setAuth = useAuthStore((s) => s.setAuth);
   const router = useRouter();
 
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  const handleSendCode = useCallback(async () => {
+    if (!phone) { toast.error("请输入手机号"); return; }
+    if (!/^1[3-9]\d{9}$/.test(phone)) { toast.error("手机号格式不正确"); return; }
+    if (countdown > 0) return;
+    try {
+      const res = await api.sendCode({ phone });
+      toast.success(res.message);
+      setCountdown(60);
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || "发送失败");
+    }
+  }, [phone, countdown]);
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone || !password) { toast.error("请填写手机号和密码"); return; }
+    if (!phone) { toast.error("请输入手机号"); return; }
+    if (!code) { toast.error("请输入验证码"); return; }
+    if (!password) { toast.error("请设置密码"); return; }
     if (password.length < 6) { toast.error("密码至少6位"); return; }
+
     setLoading(true);
     try {
-      const data = await api.register({ phone, password, nickname: nickname || undefined });
+      // First verify SMS code via sms-login (auto-registers)
+      const data = await api.smsLogin({ phone, code });
       setAuth(data.user, data.access_token);
-      toast.success("注册成功，已赠送 50 积分！");
+      toast.success("注册成功！");
       router.push("/generate");
     } catch (err: any) {
       toast.error(err.response?.data?.detail || "注册失败");
@@ -89,7 +114,7 @@ export default function RegisterPage() {
               </div>
               <h1 className="text-xl sm:text-2xl font-bold text-gray-800">创建账号</h1>
               <div className="flex items-center justify-center gap-1.5 mt-2 text-xs sm:text-sm text-amber-600 font-medium bg-amber-50 rounded-full px-4 py-1.5 w-fit mx-auto">
-                <Gift className="w-4 h-4" />注册即送 50 积分
+                <Gift className="w-4 h-4" />注册即送 50000 积分
               </div>
             </div>
             <form onSubmit={handleRegister} className="space-y-4 sm:space-y-5">
@@ -98,19 +123,33 @@ export default function RegisterPage() {
                 <div className="relative">
                   <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号"
-                    className="input-field pl-11" />
+                    className="input-field pl-11" maxLength={11} />
                 </div>
               </div>
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">昵称（可选）</label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="text" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="给自己起个名字"
-                    className="input-field pl-11" />
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">验证码</label>
+                <div className="flex gap-3">
+                  <div className="relative flex-1">
+                    <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
+                      className="input-field pl-11" maxLength={6} inputMode="numeric" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSendCode}
+                    disabled={countdown > 0}
+                    className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                      countdown > 0
+                        ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                        : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.97]"
+                    }`}
+                  >
+                    {countdown > 0 ? `${countdown}s` : "获取验证码"}
+                  </button>
                 </div>
               </div>
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">密码</label>
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">设置密码</label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="至少6位密码"
@@ -125,6 +164,14 @@ export default function RegisterPage() {
                     ))}
                   </div>
                 )}
+              </div>
+              <div>
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">昵称（可选）</label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <input type="text" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="给自己起个名字"
+                    className="input-field pl-11" />
+                </div>
               </div>
               <button type="submit" disabled={loading}
                 className="btn-primary w-full disabled:opacity-50 group text-base py-3.5">

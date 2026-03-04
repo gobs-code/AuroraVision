@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     GEMINI_TEXT_MODEL: str = "gemini-2.5-flash-preview-05-20"
     GEMINI_IMAGE_MODEL: str = "imagen-3.0-generate-002"
 
+    # Alibaba Cloud SMS
+    ALIYUN_ACCESS_KEY_ID: str = ""
+    ALIYUN_ACCESS_KEY_SECRET: str = ""
+    SMS_SIGN_NAME: str = "极光视界"
+    SMS_TEMPLATE_CODE: str = "SMS_501925815"
+
     # Upload
     UPLOAD_DIR: str = "./uploads"
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10MB

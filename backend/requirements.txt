@@ -15,5 +15,7 @@ Pillow==10.2.0
 aiofiles==23.2.1
 dashscope==1.14.1
 google-genai>=1.0.0
+alibabacloud_dysmsapi20170525>=3.0.0
+alibabacloud_tea_openapi>=0.3.0
 rembg==2.0.50
 onnxruntime==1.19.2

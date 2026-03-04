@@ -2,6 +2,9 @@ import axios, { type AxiosInstance } from "axios";
 import type {
   LoginRequest,
   RegisterRequest,
+  SendCodeRequest,
+  SmsLoginRequest,
+  MessageResponse,
   TokenResponse,
   UploadResponse,
   GenerateRequest,
@@ -59,6 +62,16 @@ export class APIClient {
 
   async register(data: RegisterRequest): Promise<TokenResponse> {
     const res = await this.http.post<TokenResponse>("/api/auth/register", data);
+    return res.data;
+  }
+
+  async sendCode(data: SendCodeRequest): Promise<MessageResponse> {
+    const res = await this.http.post<MessageResponse>("/api/auth/send-code", data);
+    return res.data;
+  }
+
+  async smsLogin(data: SmsLoginRequest): Promise<TokenResponse> {
+    const res = await this.http.post<TokenResponse>("/api/auth/sms-login", data);
     return res.data;
   }
 

@@ -12,6 +12,20 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface SendCodeRequest {
+  phone: string;
+}
+
+export interface SmsLoginRequest {
+  phone: string;
+  code: string;
+}
+
+export interface MessageResponse {
+  success: boolean;
+  message: string;
+}
+
 export interface RegisterRequest {
   phone: string;
   password: string;
