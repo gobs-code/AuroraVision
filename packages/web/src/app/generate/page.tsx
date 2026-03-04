@@ -155,8 +155,8 @@ export default function GeneratePage() {
 
       {/* ─── Tab Bar ─── */}
       <div className="bg-white/80 backdrop-blur-md border-b border-gray-200/60 sticky top-[64px] z-30">
-        <div className="max-w-6xl mx-auto px-6 flex items-center h-12">
-          <div className="flex items-center gap-1">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center h-12">
+          <div className="flex items-center gap-0.5 sm:gap-1 flex-1 min-w-0">
             {TOOL_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.key;
@@ -165,22 +165,22 @@ export default function GeneratePage() {
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    "relative flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
+                    "relative flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-[13px] font-medium transition-all whitespace-nowrap",
                     active
                       ? "text-indigo-600 bg-indigo-50"
                       : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
                   )}
                 >
-                  <Icon className={cn("w-4 h-4", active && "text-indigo-500")} />
+                  <Icon className={cn("w-4 h-4 flex-shrink-0", active && "text-indigo-500")} />
                   {tab.label}
                 </button>
               );
             })}
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="text-xs text-gray-400 hidden sm:block">{TOOL_TABS.find(t => t.key === activeTab)?.desc}</span>
+          <div className="flex-shrink-0 flex items-center gap-3 ml-2">
+            <span className="text-xs text-gray-400 hidden lg:block">{TOOL_TABS.find(t => t.key === activeTab)?.desc}</span>
             {user && (
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full ring-1 ring-amber-200/60">
+              <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full ring-1 ring-amber-200/60">
                 <Zap className="w-3 h-3" />{user.credits} 积分
               </div>
             )}
