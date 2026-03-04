@@ -6,10 +6,9 @@ import { useDropzone } from "react-dropzone";
 import {
   Upload, X, Sparkles, Image, FileText, Loader2,
   CheckCircle2, Zap, Monitor, Camera, Clock,
-  LayoutGrid, Type, Film, Plus, ArrowRight,
-  Layers, Play, Music, Mic, SlidersHorizontal,
+  Type, Film, Plus, ArrowRight,
+  Layers, Play, Music, Mic,
   LayoutList, Hash, Palette, Target, FileImage,
-  ImagePlus, Wand2, Video,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
@@ -25,39 +24,20 @@ interface UploadedImage {
 }
 
 /* ─── Tab Config ─── */
-const TOOL_TABS: { key: OutputType; label: string; icon: any; gradient: string; bgGradient: string; desc: string; color: string; lightBg: string; ring: string; activeText: string }[] = [
-  {
-    key: "main_image", label: "商品主图", icon: Image,
-    gradient: "from-blue-600 to-cyan-500",
-    bgGradient: "from-blue-500/5 via-cyan-500/5 to-transparent",
-    desc: "AI 一键生成 3 套电商主图方案",
-    color: "blue", lightBg: "bg-blue-50", ring: "ring-blue-500", activeText: "text-blue-600",
-  },
-  {
-    key: "detail_page", label: "商品详情页", icon: FileText,
-    gradient: "from-violet-600 to-purple-500",
-    bgGradient: "from-violet-500/5 via-purple-500/5 to-transparent",
-    desc: "AI 智能生成详情页模块",
-    color: "violet", lightBg: "bg-violet-50", ring: "ring-violet-500", activeText: "text-violet-600",
-  },
-  {
-    key: "video", label: "短视频", icon: Film,
-    gradient: "from-orange-500 to-rose-500",
-    bgGradient: "from-orange-500/5 via-rose-500/5 to-transparent",
-    desc: "AI 生成产品展示短视频",
-    color: "orange", lightBg: "bg-orange-50", ring: "ring-orange-500", activeText: "text-orange-600",
-  },
+const TOOL_TABS: { key: OutputType; label: string; icon: any; desc: string }[] = [
+  { key: "main_image", label: "商品主图", icon: Image, desc: "AI 一键生成 3 套电商主图" },
+  { key: "detail_page", label: "详情页", icon: FileText, desc: "AI 智能生成详情页模块" },
+  { key: "video", label: "短视频", icon: Film, desc: "AI 生成产品展示视频" },
 ];
 
 /* ─── Style Config ─── */
 const STYLE_PRESETS = [
-  { name: "简约白底", icon: "🤍", desc: "干净专业，突出商品", colors: ["#f8fafc", "#e2e8f0", "#ffffff"] },
-  { name: "场景化", icon: "🌿", desc: "生活氛围，增强代入", colors: ["#fef3c7", "#d97706", "#92400e"] },
-  { name: "促销风", icon: "🔥", desc: "醒目吸睛，提升点击", colors: ["#fee2e2", "#ef4444", "#dc2626"] },
-  { name: "轻奢感", icon: "✨", desc: "高端质感，凸显品质", colors: ["#1e1b4b", "#4338ca", "#818cf8"] },
+  { name: "简约白底", icon: "🤍", desc: "干净专业", bg: "bg-gradient-to-br from-gray-50 to-white", border: "border-gray-200" },
+  { name: "场景化", icon: "🌿", desc: "生活氛围", bg: "bg-gradient-to-br from-amber-50 to-orange-50", border: "border-amber-200" },
+  { name: "促销风", icon: "🔥", desc: "醒目吸睛", bg: "bg-gradient-to-br from-red-50 to-pink-50", border: "border-red-200" },
+  { name: "轻奢感", icon: "✨", desc: "高端质感", bg: "bg-gradient-to-br from-indigo-950 to-slate-900", border: "border-indigo-400", dark: true },
 ];
 
-/* ─── Detail Page Module Config ─── */
 const DETAIL_MODULES = [
   { id: "hero", label: "首屏大图", icon: FileImage, desc: "吸引眼球的首屏设计", default: true },
   { id: "selling_point", label: "核心卖点", icon: Target, desc: "2-3 个卖点模块", default: true },
@@ -65,7 +45,6 @@ const DETAIL_MODULES = [
   { id: "scene", label: "使用场景", icon: Layers, desc: "场景化展示", default: true },
 ];
 
-/* ─── Video Config ─── */
 const DURATION_OPTIONS = [
   { value: 15, label: "15s", desc: "快节奏种草" },
   { value: 30, label: "30s", desc: "标准推荐" },
@@ -73,9 +52,9 @@ const DURATION_OPTIONS = [
 ];
 
 const VIDEO_STYLES = [
-  { id: "dynamic", label: "快节奏", icon: "⚡", desc: "快速剪辑，吸引注意力" },
-  { id: "smooth", label: "舒缓", icon: "🌊", desc: "平滑转场，品质展示" },
-  { id: "story", label: "故事型", icon: "📖", desc: "情景带入，情感共鸣" },
+  { id: "dynamic", label: "快节奏", icon: "⚡", desc: "快速剪辑" },
+  { id: "smooth", label: "舒缓", icon: "🌊", desc: "品质展示" },
+  { id: "story", label: "故事型", icon: "📖", desc: "情感共鸣" },
 ];
 
 const VOICE_OPTIONS = [
@@ -84,7 +63,6 @@ const VOICE_OPTIONS = [
   { id: "no_voice", label: "仅配乐", icon: Music },
 ];
 
-/* ─── Quick Tags ─── */
 const QUICK_TAGS = [
   { label: "材质工艺", emoji: "🔧" },
   { label: "核心功能", emoji: "⚡" },
@@ -104,18 +82,13 @@ export default function GeneratePage() {
   const [customHeight, setCustomHeight] = useState("800");
   const [activeTab, setActiveTab] = useState<OutputType>("main_image");
   const [generating, setGenerating] = useState(false);
-
-  // Detail page specific
   const [detailModules, setDetailModules] = useState<string[]>(DETAIL_MODULES.map(m => m.id));
   const [detailStyle, setDetailStyle] = useState("modern");
-
-  // Video specific
   const [videoDuration, setVideoDuration] = useState(30);
   const [videoStyle, setVideoStyle] = useState("dynamic");
   const [voiceOption, setVoiceOption] = useState("female_warm");
   const [sceneCount, setSceneCount] = useState(6);
 
-  /* ─── Upload ─── */
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     const remaining = 5 - images.length;
     const files = acceptedFiles.slice(0, remaining);
@@ -143,19 +116,16 @@ export default function GeneratePage() {
 
   const actualPlatform = platform === "自定义" ? `自定义${customWidth}×${customHeight}` : platform;
 
-  /* ─── Generate ─── */
   const handleGenerate = async () => {
     if (!user) { router.push("/login"); return; }
     if (images.length === 0) { toast.error("请先上传商品图片"); return; }
     if (!sellingPoints.trim()) { toast.error("请输入商品卖点描述"); return; }
     if (images.some((img) => img.uploading)) { toast.error("请等待图片上传完成"); return; }
-
     setGenerating(true);
     try {
       const data = await api.createTask({
         images: images.map((i) => i.url),
-        selling_points: sellingPoints,
-        style,
+        selling_points: sellingPoints, style,
         platform: actualPlatform,
         output_types: [activeTab],
       });
@@ -168,49 +138,16 @@ export default function GeneratePage() {
   };
 
   const canGenerate = images.length > 0 && sellingPoints.trim().length > 0 && !images.some(i => i.uploading);
-
-  const toggleModule = (id: string) => {
-    setDetailModules(prev =>
-      prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]
-    );
-  };
-
-  const currentTab = TOOL_TABS.find(t => t.key === activeTab)!;
+  const toggleModule = (id: string) => setDetailModules(prev => prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]);
 
   /* ═══════════════════ RENDER ═══════════════════ */
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-gradient-to-b from-slate-50 to-slate-100/80">
-      {/* ─── Hero Header with Tab Selector ─── */}
-      <div className={cn("relative overflow-hidden border-b border-slate-200/60")}>
-        {/* Animated gradient background */}
-        <div className={cn("absolute inset-0 bg-gradient-to-br opacity-60 transition-all duration-700", currentTab.bgGradient)} />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/80 via-transparent to-transparent" />
+    <div className="min-h-[calc(100vh-64px)] bg-[#f0f2f5]">
 
-        <div className="relative max-w-[1200px] mx-auto px-6 pt-6 pb-0">
-          {/* Title Row */}
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <div className={cn("w-10 h-10 rounded-xl bg-gradient-to-br flex items-center justify-center shadow-lg", currentTab.gradient)}>
-                <Wand2 className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-slate-800">AI 创作工坊</h1>
-                <p className="text-xs text-slate-500 mt-0.5">{currentTab.desc}</p>
-              </div>
-            </div>
-            {user && (
-              <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full shadow-sm ring-1 ring-slate-200/60">
-                <div className="w-6 h-6 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
-                  <Zap className="w-3.5 h-3.5 text-white" />
-                </div>
-                <span className="text-sm font-bold text-slate-700">{user.credits}</span>
-                <span className="text-xs text-slate-400">积分</span>
-              </div>
-            )}
-          </div>
-
-          {/* Tab Selector - Card Style */}
-          <div className="flex gap-2">
+      {/* ─── Tab Bar ─── */}
+      <div className="bg-white/80 backdrop-blur-md border-b border-gray-200/60 sticky top-[64px] z-30">
+        <div className="max-w-6xl mx-auto px-6 flex items-center h-12">
+          <div className="flex items-center gap-1">
             {TOOL_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.key;
@@ -219,104 +156,87 @@ export default function GeneratePage() {
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    "relative flex items-center gap-2.5 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all duration-300",
+                    "relative flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
                     active
-                      ? "bg-white text-slate-800 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]"
-                      : "bg-white/40 text-slate-500 hover:bg-white/60 hover:text-slate-700"
+                      ? "text-indigo-600 bg-indigo-50"
+                      : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
                   )}
                 >
-                  <div className={cn(
-                    "w-7 h-7 rounded-lg flex items-center justify-center transition-all",
-                    active
-                      ? `bg-gradient-to-br ${tab.gradient} shadow-sm`
-                      : "bg-slate-100"
-                  )}>
-                    <Icon className={cn("w-3.5 h-3.5", active ? "text-white" : "text-slate-400")} />
-                  </div>
+                  <Icon className={cn("w-4 h-4", active && "text-indigo-500")} />
                   {tab.label}
-                  {active && (
-                    <div className={cn("absolute bottom-0 left-4 right-4 h-0.5 rounded-full bg-gradient-to-r", tab.gradient)} />
-                  )}
                 </button>
               );
             })}
           </div>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="text-xs text-gray-400 hidden sm:block">{TOOL_TABS.find(t => t.key === activeTab)?.desc}</span>
+            {user && (
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full ring-1 ring-amber-200/60">
+                <Zap className="w-3 h-3" />{user.credits} 积分
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* ─── Content Area ─── */}
-      <div className="max-w-[1200px] mx-auto px-6 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* ─── Main Content ─── */}
+      <div className="max-w-6xl mx-auto px-6 py-6">
+        <div className="flex flex-col lg:flex-row gap-6">
 
-          {/* ═══ Left Column - Upload + Selling Points ═══ */}
-          <div className="lg:col-span-7 space-y-5">
-            {/* Upload Card */}
-            <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className={cn("w-7 h-7 rounded-lg bg-gradient-to-br flex items-center justify-center", currentTab.gradient)}>
-                    <Camera className="w-3.5 h-3.5 text-white" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-slate-700">商品图片</span>
-                    <span className="text-[11px] text-slate-400 ml-2">支持 jpg/png/webp 等格式</span>
-                  </div>
+          {/* ═══ Left: Upload + Input ═══ */}
+          <div className="flex-1 min-w-0 space-y-5">
+
+            {/* Upload */}
+            <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+              <div className="px-5 py-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-gray-400" />
+                  <span className="text-sm font-semibold text-gray-800">商品图片</span>
                 </div>
                 <span className={cn(
-                  "text-xs font-bold px-2.5 py-1 rounded-full",
-                  images.length > 0 ? `bg-gradient-to-r ${currentTab.gradient} text-white` : "bg-slate-100 text-slate-400"
+                  "text-[11px] font-bold px-2 py-0.5 rounded-md",
+                  images.length > 0 ? "bg-indigo-100 text-indigo-600" : "bg-gray-100 text-gray-400"
                 )}>{images.length}/5</span>
               </div>
-
-              <div className="p-5">
+              <div className="px-5 pb-5">
                 {images.length === 0 ? (
                   <div
                     {...getRootProps()}
                     className={cn(
-                      "border-2 border-dashed rounded-2xl cursor-pointer group transition-all duration-300",
-                      "h-52 flex flex-col items-center justify-center",
+                      "relative border-2 border-dashed rounded-xl cursor-pointer transition-all duration-200 group overflow-hidden",
+                      "h-48 flex flex-col items-center justify-center",
                       isDragActive
-                        ? "border-blue-400 bg-gradient-to-br from-blue-50 to-cyan-50 scale-[1.01]"
-                        : "border-slate-200 hover:border-blue-300 hover:bg-gradient-to-br hover:from-blue-50/30 hover:to-cyan-50/30"
+                        ? "border-indigo-400 bg-indigo-50/60"
+                        : "border-gray-200 hover:border-indigo-300 hover:bg-gray-50/60"
                     )}
                   >
                     <input {...getInputProps()} />
                     <div className={cn(
-                      "w-16 h-16 rounded-2xl flex items-center justify-center mb-4 transition-all",
-                      isDragActive
-                        ? `bg-gradient-to-br ${currentTab.gradient} shadow-lg`
-                        : "bg-slate-100 group-hover:bg-gradient-to-br group-hover:from-blue-100 group-hover:to-cyan-100"
+                      "w-12 h-12 rounded-xl flex items-center justify-center mb-3 transition-all",
+                      isDragActive ? "bg-indigo-100" : "bg-gray-100 group-hover:bg-indigo-50"
                     )}>
-                      <ImagePlus className={cn("w-7 h-7 transition-colors", isDragActive ? "text-white" : "text-slate-400 group-hover:text-blue-500")} />
+                      <Upload className={cn("w-5 h-5", isDragActive ? "text-indigo-500" : "text-gray-400 group-hover:text-indigo-500")} />
                     </div>
-                    <p className="text-sm font-semibold text-slate-600 mb-1">
-                      {isDragActive ? "松开即可上传" : "点击或拖拽上传商品图片"}
-                    </p>
-                    <p className="text-xs text-slate-400">最多上传 5 张，建议使用高清白底图效果更佳</p>
+                    <p className="text-sm font-medium text-gray-600">{isDragActive ? "松开上传" : "点击或拖拽上传商品图片"}</p>
+                    <p className="text-xs text-gray-400 mt-1">最多 5 张，建议高清白底图</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-5 gap-3">
+                  <div className="grid grid-cols-5 gap-2.5">
                     {images.map((img, i) => (
-                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group ring-1 ring-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow">
+                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group ring-1 ring-black/[0.06]">
                         <img src={img.preview} alt="" className="w-full h-full object-cover" />
                         {img.uploading ? (
-                          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center">
-                            <Loader2 className="w-5 h-5 text-white animate-spin" />
-                          </div>
+                          <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px] flex items-center justify-center"><Loader2 className="w-5 h-5 text-white animate-spin" /></div>
                         ) : (
-                          <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-sm">
-                            <CheckCircle2 className="w-3 h-3 text-white" />
-                          </div>
+                          <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center"><CheckCircle2 className="w-2.5 h-2.5 text-white" /></div>
                         )}
-                        <button onClick={() => removeImage(i)} className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
-                          <X className="w-5 h-5 text-white" />
-                        </button>
+                        <button onClick={() => removeImage(i)} className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-4 h-4 text-white" /></button>
                       </div>
                     ))}
                     {images.length < 5 && (
-                      <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex flex-col items-center justify-center cursor-pointer transition-all group">
+                      <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 hover:border-indigo-300 flex items-center justify-center cursor-pointer transition-colors">
                         <input {...getInputProps()} />
-                        <Plus className="w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                        <Plus className="w-4 h-4 text-gray-400" />
                       </div>
                     )}
                   </div>
@@ -324,33 +244,30 @@ export default function GeneratePage() {
               </div>
             </div>
 
-            {/* Selling Points Card */}
-            <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                <div className={cn("w-7 h-7 rounded-lg bg-gradient-to-br flex items-center justify-center", currentTab.gradient)}>
-                  <Type className="w-3.5 h-3.5 text-white" />
-                </div>
-                <span className="text-sm font-semibold text-slate-700">
+            {/* Selling Points */}
+            <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+              <div className="px-5 py-4 flex items-center gap-2">
+                <Type className="w-4 h-4 text-gray-400" />
+                <span className="text-sm font-semibold text-gray-800">
                   {activeTab === "video" ? "视频文案要点" : "商品卖点"}
                 </span>
               </div>
-              <div className="p-5 space-y-3">
+              <div className="px-5 pb-5 space-y-3">
                 <textarea
                   value={sellingPoints}
                   onChange={(e) => setSellingPoints(e.target.value)}
-                  placeholder={
-                    activeTab === "video"
-                      ? "描述视频要突出的卖点，如：轻量化设计仅280g，缓震回弹GEL技术，透气网面..."
-                      : "请输入商品核心卖点，如：304不锈钢材质，大容量1.5L，12小时长效保温..."
+                  placeholder={activeTab === "video"
+                    ? "描述视频要突出的卖点，如：轻量化设计仅280g，缓震回弹GEL技术..."
+                    : "请输入商品核心卖点，如：304不锈钢材质，大容量1.5L，12小时保温..."
                   }
-                  className="w-full h-32 rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 outline-none resize-none transition-all bg-slate-50/50 focus:bg-white leading-relaxed"
+                  className="w-full h-28 rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700 placeholder:text-gray-300 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 outline-none resize-none transition-all"
                 />
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {QUICK_TAGS.map(({ label, emoji }) => (
                     <button
                       key={label}
                       onClick={() => setSellingPoints((s) => s + (s ? "，" : "") + label + "：")}
-                      className="text-xs text-slate-500 bg-slate-50 hover:bg-blue-50 hover:text-blue-600 px-3 py-1.5 rounded-lg transition-all border border-slate-100 hover:border-blue-200 hover:shadow-sm"
+                      className="text-[11px] text-gray-500 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-600 px-2.5 py-1.5 rounded-lg transition-colors ring-1 ring-gray-100 hover:ring-indigo-200"
                     >
                       {emoji} {label}
                     </button>
@@ -358,42 +275,56 @@ export default function GeneratePage() {
                 </div>
               </div>
             </div>
+
+            {/* ─── Generate CTA (mobile) ─── */}
+            <div className="lg:hidden">
+              <button
+                onClick={handleGenerate}
+                disabled={generating || !canGenerate}
+                className={cn(
+                  "w-full py-4 rounded-2xl text-base font-bold transition-all flex items-center justify-center gap-2.5",
+                  generating || !canGenerate
+                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                    : "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-500/30 active:scale-[0.98]"
+                )}
+              >
+                {generating ? <><Loader2 className="w-5 h-5 animate-spin" />生成中...</> : <><Sparkles className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>}
+              </button>
+              <p className="text-center text-xs text-gray-400 mt-2">消耗 {GENERATE_COST} 积分</p>
+            </div>
           </div>
 
-          {/* ═══ Right Column - Tab-specific Settings ═══ */}
-          <div className="lg:col-span-5 space-y-5">
+          {/* ═══ Right Sidebar ═══ */}
+          <div className="w-full lg:w-[340px] flex-shrink-0 space-y-5">
+
+            {/* ── Main Image Settings ── */}
             {activeTab === "main_image" && (
               <>
-                {/* Style Selection */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center">
-                      <Palette className="w-3.5 h-3.5 text-white" />
-                    </div>
-                    <span className="text-sm font-semibold text-slate-700">主图风格</span>
+                {/* Style */}
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-semibold text-gray-800">主图风格</span>
                   </div>
-                  <div className="p-4 grid grid-cols-2 gap-3">
-                    {STYLE_PRESETS.map(({ name, icon, desc, colors }) => (
+                  <div className="px-5 pb-5 grid grid-cols-2 gap-2.5">
+                    {STYLE_PRESETS.map((s) => (
                       <button
-                        key={name}
-                        onClick={() => setStyle(name)}
+                        key={s.name}
+                        onClick={() => setStyle(s.name)}
                         className={cn(
-                          "relative rounded-xl p-3.5 text-left transition-all duration-200 group overflow-hidden",
-                          style === name
-                            ? "ring-2 ring-blue-500 bg-blue-50/50 shadow-md shadow-blue-500/10"
-                            : "bg-slate-50/80 hover:bg-slate-50 ring-1 ring-slate-100 hover:ring-slate-200 hover:shadow-sm"
+                          "relative rounded-xl overflow-hidden text-left transition-all group",
+                          style === s.name
+                            ? "ring-2 ring-indigo-500 shadow-md"
+                            : "ring-1 ring-gray-100 hover:ring-gray-200 hover:shadow-sm"
                         )}
                       >
-                        {/* Color swatches */}
-                        <div className="flex gap-1.5 mb-2.5">
-                          {colors.map((c, i) => (
-                            <div key={i} className="w-7 h-7 rounded-lg shadow-inner ring-1 ring-black/5" style={{ backgroundColor: c }} />
-                          ))}
+                        <div className={cn("h-16 w-full", s.bg)} />
+                        <div className="px-3 py-2.5">
+                          <p className={cn("text-xs font-semibold text-gray-700")}>{s.icon} {s.name}</p>
+                          <p className="text-[10px] text-gray-400">{s.desc}</p>
                         </div>
-                        <p className={cn("text-xs font-bold", style === name ? "text-blue-600" : "text-slate-700")}>{icon} {name}</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5">{desc}</p>
-                        {style === name && (
-                          <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center">
+                        {style === s.name && (
+                          <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center shadow-sm">
                             <CheckCircle2 className="w-3 h-3 text-white" />
                           </div>
                         )}
@@ -403,24 +334,22 @@ export default function GeneratePage() {
                 </div>
 
                 {/* Platform */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center">
-                      <Monitor className="w-3.5 h-3.5 text-white" />
-                    </div>
-                    <span className="text-sm font-semibold text-slate-700">投放平台</span>
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center gap-2">
+                    <Monitor className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-semibold text-gray-800">投放平台</span>
                   </div>
-                  <div className="p-4">
+                  <div className="px-5 pb-5">
                     <div className="flex flex-wrap gap-2">
                       {PLATFORMS.map((p) => (
                         <button
                           key={p}
                           onClick={() => setPlatform(p)}
                           className={cn(
-                            "px-4 py-2 rounded-lg text-xs font-semibold transition-all",
+                            "px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all",
                             platform === p
-                              ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-500/20"
-                              : "bg-slate-50 text-slate-600 hover:bg-slate-100 ring-1 ring-slate-100 hover:ring-slate-200"
+                              ? "bg-indigo-600 text-white"
+                              : "bg-gray-50 text-gray-600 hover:bg-gray-100 ring-1 ring-gray-100"
                           )}
                         >
                           {p}
@@ -428,304 +357,211 @@ export default function GeneratePage() {
                       ))}
                     </div>
                     {platform === "自定义" && (
-                      <div className="mt-3 flex items-center gap-2 p-3 bg-slate-50 rounded-xl">
-                        <input type="number" value={customWidth} onChange={(e) => setCustomWidth(e.target.value)} className="w-20 px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-center outline-none focus:border-blue-400 bg-white" placeholder="宽" />
-                        <span className="text-slate-400 text-sm font-bold">×</span>
-                        <input type="number" value={customHeight} onChange={(e) => setCustomHeight(e.target.value)} className="w-20 px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-center outline-none focus:border-blue-400 bg-white" placeholder="高" />
-                        <span className="text-xs text-slate-400">px</span>
+                      <div className="mt-3 flex items-center gap-2 p-2.5 bg-gray-50 rounded-lg">
+                        <input type="number" value={customWidth} onChange={(e) => setCustomWidth(e.target.value)} className="w-16 px-2 py-1 rounded border border-gray-200 text-xs text-center outline-none focus:border-indigo-400 bg-white" />
+                        <span className="text-gray-400 text-xs">×</span>
+                        <input type="number" value={customHeight} onChange={(e) => setCustomHeight(e.target.value)} className="w-16 px-2 py-1 rounded border border-gray-200 text-xs text-center outline-none focus:border-indigo-400 bg-white" />
+                        <span className="text-[11px] text-gray-400">px</span>
                       </div>
                     )}
                   </div>
                 </div>
-
-                {/* Generate Button */}
-                <GenerateButton
-                  generating={generating}
-                  canGenerate={canGenerate}
-                  onClick={handleGenerate}
-                  gradient={currentTab.gradient}
-                  color="blue"
-                />
-
-                {/* Info Box */}
-                <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-4 ring-1 ring-blue-100/60">
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                    <p className="text-xs font-bold text-blue-700">将为你生成</p>
-                  </div>
-                  <div className="space-y-1.5 text-xs text-blue-600/80">
-                    <p>3 套不同风格的电商主图方案</p>
-                    <p>每套含促销文案 + 构图建议</p>
-                    <p>可在编辑器中二次调整文案</p>
-                  </div>
-                </div>
               </>
             )}
 
+            {/* ── Detail Page Settings ── */}
             {activeTab === "detail_page" && (
               <>
-                {/* Module Selection */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-600 to-purple-500 flex items-center justify-center">
-                      <LayoutList className="w-3.5 h-3.5 text-white" />
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <LayoutList className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm font-semibold text-gray-800">详情页模块</span>
                     </div>
-                    <span className="text-sm font-semibold text-slate-700">详情页模块</span>
-                    <span className="ml-auto text-xs text-violet-600 font-bold bg-violet-50 px-2 py-0.5 rounded-full">{detailModules.length} 个已选</span>
+                    <span className="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">{detailModules.length} 已选</span>
                   </div>
-                  <div className="p-4 space-y-2">
-                    {DETAIL_MODULES.map(({ id, label, icon: Icon, desc }) => (
-                      <button
-                        key={id}
-                        onClick={() => toggleModule(id)}
-                        className={cn(
-                          "w-full flex items-center gap-3 p-3.5 rounded-xl text-left transition-all",
-                          detailModules.includes(id)
-                            ? "bg-gradient-to-r from-violet-50 to-purple-50 ring-1 ring-violet-200 shadow-sm"
-                            : "bg-slate-50/50 ring-1 ring-slate-100 hover:ring-slate-200"
-                        )}
-                      >
-                        <div className={cn(
-                          "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-all",
-                          detailModules.includes(id) ? "bg-gradient-to-br from-violet-500 to-purple-500 shadow-sm" : "bg-slate-100"
-                        )}>
-                          <Icon className={cn("w-4 h-4", detailModules.includes(id) ? "text-white" : "text-slate-400")} />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className={cn("text-xs font-bold", detailModules.includes(id) ? "text-violet-700" : "text-slate-600")}>{label}</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">{desc}</p>
-                        </div>
-                        <div className={cn(
-                          "w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 transition-all",
-                          detailModules.includes(id) ? "bg-violet-500" : "bg-slate-200"
-                        )}>
-                          {detailModules.includes(id) && <CheckCircle2 className="w-3 h-3 text-white" />}
-                        </div>
-                      </button>
-                    ))}
+                  <div className="px-5 pb-5 space-y-2">
+                    {DETAIL_MODULES.map(({ id, label, icon: Icon, desc }) => {
+                      const active = detailModules.includes(id);
+                      return (
+                        <button
+                          key={id}
+                          onClick={() => toggleModule(id)}
+                          className={cn(
+                            "w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all",
+                            active ? "bg-indigo-50/70 ring-1 ring-indigo-200" : "bg-gray-50/60 ring-1 ring-gray-100 hover:ring-gray-200"
+                          )}
+                        >
+                          <div className={cn(
+                            "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
+                            active ? "bg-indigo-500" : "bg-gray-200"
+                          )}>
+                            <Icon className={cn("w-3.5 h-3.5", active ? "text-white" : "text-gray-400")} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className={cn("text-xs font-semibold", active ? "text-indigo-700" : "text-gray-600")}>{label}</p>
+                            <p className="text-[10px] text-gray-400">{desc}</p>
+                          </div>
+                          <div className={cn("w-4 h-4 rounded flex items-center justify-center", active ? "bg-indigo-500" : "bg-gray-200")}>
+                            {active && <CheckCircle2 className="w-2.5 h-2.5 text-white" />}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Detail Style */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-600 to-purple-500 flex items-center justify-center">
-                      <Palette className="w-3.5 h-3.5 text-white" />
-                    </div>
-                    <span className="text-sm font-semibold text-slate-700">页面风格</span>
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-semibold text-gray-800">页面风格</span>
                   </div>
-                  <div className="p-4 grid grid-cols-2 gap-2.5">
+                  <div className="px-5 pb-5 grid grid-cols-2 gap-2">
                     {[
-                      { id: "modern", label: "现代简约", desc: "清爽专业", emoji: "🎨" },
-                      { id: "creative", label: "创意排版", desc: "丰富多变", emoji: "🌈" },
-                      { id: "premium", label: "高端大气", desc: "品牌质感", emoji: "💎" },
-                      { id: "cute", label: "活泼可爱", desc: "年轻潮流", emoji: "🌸" },
-                    ].map(({ id, label, desc, emoji }) => (
+                      { id: "modern", label: "现代简约", emoji: "🎨" },
+                      { id: "creative", label: "创意排版", emoji: "🌈" },
+                      { id: "premium", label: "高端大气", emoji: "💎" },
+                      { id: "cute", label: "活泼可爱", emoji: "🌸" },
+                    ].map(({ id, label, emoji }) => (
                       <button
                         key={id}
                         onClick={() => setDetailStyle(id)}
                         className={cn(
-                          "rounded-xl p-3.5 text-left transition-all",
+                          "rounded-xl p-3 text-left transition-all",
                           detailStyle === id
-                            ? "ring-2 ring-violet-500 bg-violet-50 shadow-md shadow-violet-500/10"
-                            : "bg-slate-50 ring-1 ring-slate-100 hover:ring-slate-200 hover:shadow-sm"
+                            ? "ring-2 ring-indigo-500 bg-indigo-50"
+                            : "bg-gray-50 ring-1 ring-gray-100 hover:ring-gray-200"
                         )}
                       >
-                        <span className="text-lg">{emoji}</span>
-                        <p className={cn("text-xs font-bold mt-1.5", detailStyle === id ? "text-violet-600" : "text-slate-700")}>{label}</p>
-                        <p className="text-[10px] text-slate-400 mt-0.5">{desc}</p>
+                        <span className="text-base">{emoji}</span>
+                        <p className={cn("text-xs font-semibold mt-1", detailStyle === id ? "text-indigo-600" : "text-gray-700")}>{label}</p>
                       </button>
                     ))}
-                  </div>
-                </div>
-
-                <GenerateButton
-                  generating={generating}
-                  canGenerate={canGenerate}
-                  onClick={handleGenerate}
-                  gradient={currentTab.gradient}
-                  color="violet"
-                />
-
-                <div className="bg-gradient-to-br from-violet-50 to-purple-50 rounded-xl p-4 ring-1 ring-violet-100/60">
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <Sparkles className="w-3.5 h-3.5 text-violet-600" />
-                    <p className="text-xs font-bold text-violet-700">将为你生成</p>
-                  </div>
-                  <div className="space-y-1.5 text-xs text-violet-600/80">
-                    <p>{detailModules.length} 个详情页模块（可自由组合）</p>
-                    <p>每个模块含配图 + 文案</p>
-                    <p>自动生成参数表格</p>
                   </div>
                 </div>
               </>
             )}
 
+            {/* ── Video Settings ── */}
             {activeTab === "video" && (
               <>
-                {/* Duration */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center">
-                      <Clock className="w-3.5 h-3.5 text-white" />
-                    </div>
-                    <span className="text-sm font-semibold text-slate-700">视频时长</span>
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-semibold text-gray-800">视频时长</span>
                   </div>
-                  <div className="p-4 flex gap-2.5">
+                  <div className="px-5 pb-5 flex gap-2">
                     {DURATION_OPTIONS.map(({ value, label, desc }) => (
                       <button
                         key={value}
                         onClick={() => setVideoDuration(value)}
                         className={cn(
-                          "flex-1 rounded-xl p-3.5 text-center transition-all",
+                          "flex-1 rounded-xl p-3 text-center transition-all",
                           videoDuration === value
-                            ? "ring-2 ring-orange-500 bg-gradient-to-br from-orange-50 to-rose-50 shadow-md shadow-orange-500/10"
-                            : "bg-slate-50 ring-1 ring-slate-100 hover:ring-slate-200 hover:shadow-sm"
+                            ? "ring-2 ring-indigo-500 bg-indigo-50"
+                            : "bg-gray-50 ring-1 ring-gray-100 hover:ring-gray-200"
                         )}
                       >
-                        <p className={cn("text-xl font-extrabold", videoDuration === value ? "text-orange-600" : "text-slate-600")}>{label}</p>
-                        <p className="text-[10px] text-slate-400 mt-1">{desc}</p>
+                        <p className={cn("text-lg font-bold", videoDuration === value ? "text-indigo-600" : "text-gray-600")}>{label}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{desc}</p>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* Scene Count */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center">
-                      <Layers className="w-3.5 h-3.5 text-white" />
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm font-semibold text-gray-800">分镜数量</span>
                     </div>
-                    <span className="text-sm font-semibold text-slate-700">分镜数量</span>
-                    <span className="ml-auto text-xs text-orange-600 font-extrabold bg-orange-50 px-2.5 py-0.5 rounded-full">{sceneCount} 个场景</span>
+                    <span className="text-xs font-bold text-indigo-600">{sceneCount} 个场景</span>
                   </div>
-                  <div className="p-4 pt-3">
+                  <div className="px-5 pb-5">
                     <input
                       type="range" min={3} max={10} value={sceneCount}
                       onChange={(e) => setSceneCount(Number(e.target.value))}
-                      className="w-full h-2 bg-slate-100 rounded-full appearance-none cursor-pointer accent-orange-500"
+                      className="w-full h-1.5 bg-gray-100 rounded-full appearance-none cursor-pointer accent-indigo-500"
                     />
-                    <div className="flex justify-between mt-2 text-[10px] text-slate-400 font-medium">
-                      <span>3 场景</span><span>10 场景</span>
-                    </div>
+                    <div className="flex justify-between mt-1.5 text-[10px] text-gray-400"><span>3</span><span>10</span></div>
                   </div>
                 </div>
 
-                {/* Video Style */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center">
-                      <Play className="w-3.5 h-3.5 text-white" />
-                    </div>
-                    <span className="text-sm font-semibold text-slate-700">视频节奏</span>
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center gap-2">
+                    <Play className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-semibold text-gray-800">视频风格</span>
                   </div>
-                  <div className="p-4 space-y-2">
+                  <div className="px-5 pb-5 flex gap-2">
                     {VIDEO_STYLES.map(({ id, label, icon, desc }) => (
                       <button
                         key={id}
                         onClick={() => setVideoStyle(id)}
                         className={cn(
-                          "w-full flex items-center gap-3 p-3.5 rounded-xl text-left transition-all",
+                          "flex-1 rounded-xl p-3 text-center transition-all",
                           videoStyle === id
-                            ? "bg-gradient-to-r from-orange-50 to-rose-50 ring-1 ring-orange-200 shadow-sm"
-                            : "bg-slate-50/50 ring-1 ring-slate-100 hover:ring-slate-200"
+                            ? "ring-2 ring-indigo-500 bg-indigo-50"
+                            : "bg-gray-50 ring-1 ring-gray-100 hover:ring-gray-200"
                         )}
                       >
-                        <span className="text-xl">{icon}</span>
-                        <div className="flex-1">
-                          <p className={cn("text-xs font-bold", videoStyle === id ? "text-orange-700" : "text-slate-600")}>{label}</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">{desc}</p>
-                        </div>
-                        {videoStyle === id && <CheckCircle2 className="w-4 h-4 text-orange-500 flex-shrink-0" />}
+                        <span className="text-lg block">{icon}</span>
+                        <p className={cn("text-[11px] font-semibold mt-1", videoStyle === id ? "text-indigo-600" : "text-gray-600")}>{label}</p>
+                        <p className="text-[10px] text-gray-400">{desc}</p>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* Voice */}
-                <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/60 overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center">
-                      <Mic className="w-3.5 h-3.5 text-white" />
-                    </div>
-                    <span className="text-sm font-semibold text-slate-700">配音方式</span>
+                <div className="bg-white rounded-2xl ring-1 ring-black/[0.04] shadow-sm">
+                  <div className="px-5 py-4 flex items-center gap-2">
+                    <Mic className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-semibold text-gray-800">配音方式</span>
                   </div>
-                  <div className="p-4 flex gap-2.5">
+                  <div className="px-5 pb-5 flex gap-2">
                     {VOICE_OPTIONS.map(({ id, label, icon: VIcon }) => (
                       <button
                         key={id}
                         onClick={() => setVoiceOption(id)}
                         className={cn(
-                          "flex-1 flex flex-col items-center gap-2 p-3.5 rounded-xl transition-all",
+                          "flex-1 flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all",
                           voiceOption === id
-                            ? "ring-2 ring-orange-500 bg-gradient-to-br from-orange-50 to-rose-50 shadow-md shadow-orange-500/10"
-                            : "bg-slate-50 ring-1 ring-slate-100 hover:ring-slate-200 hover:shadow-sm"
+                            ? "ring-2 ring-indigo-500 bg-indigo-50"
+                            : "bg-gray-50 ring-1 ring-gray-100 hover:ring-gray-200"
                         )}
                       >
-                        <VIcon className={cn("w-5 h-5", voiceOption === id ? "text-orange-600" : "text-slate-400")} />
-                        <p className={cn("text-[11px] font-semibold", voiceOption === id ? "text-orange-700" : "text-slate-600")}>{label}</p>
+                        <VIcon className={cn("w-4 h-4", voiceOption === id ? "text-indigo-500" : "text-gray-400")} />
+                        <p className={cn("text-[11px] font-medium", voiceOption === id ? "text-indigo-600" : "text-gray-600")}>{label}</p>
                       </button>
                     ))}
                   </div>
                 </div>
-
-                <GenerateButton
-                  generating={generating}
-                  canGenerate={canGenerate}
-                  onClick={handleGenerate}
-                  gradient={currentTab.gradient}
-                  color="orange"
-                />
-
-                <div className="bg-gradient-to-br from-orange-50 to-rose-50 rounded-xl p-4 ring-1 ring-orange-100/60">
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <Sparkles className="w-3.5 h-3.5 text-orange-600" />
-                    <p className="text-xs font-bold text-orange-700">将为你生成</p>
-                  </div>
-                  <div className="space-y-1.5 text-xs text-orange-600/80">
-                    <p>{sceneCount} 个分镜场景（{videoDuration}s 视频）</p>
-                    <p>每个分镜含画面描述 + 转场效果</p>
-                    <p>完整配音文案 + 配乐建议</p>
-                  </div>
-                </div>
               </>
             )}
+
+            {/* ─── Generate Button (desktop) - sticky ─── */}
+            <div className="hidden lg:block sticky bottom-6">
+              <button
+                onClick={handleGenerate}
+                disabled={generating || !canGenerate}
+                className={cn(
+                  "w-full py-4 rounded-2xl text-base font-bold transition-all flex items-center justify-center gap-2.5",
+                  generating || !canGenerate
+                    ? "bg-gray-200 text-gray-400 cursor-not-allowed"
+                    : "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-500/30 hover:shadow-indigo-500/40 hover:brightness-110 active:scale-[0.98]"
+                )}
+              >
+                {generating ? (
+                  <><Loader2 className="w-5 h-5 animate-spin" />AI 生成中...</>
+                ) : (
+                  <><Sparkles className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>
+                )}
+              </button>
+              <p className="text-center text-xs text-gray-400 mt-2 flex items-center justify-center gap-1">
+                <Zap className="w-3 h-3" />消耗 {GENERATE_COST} 积分 · 约 30 秒出结果
+              </p>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/* ═══════════════════ Generate Button Component ═══════════════════ */
-function GenerateButton({ generating, canGenerate, onClick, gradient, color }: {
-  generating: boolean;
-  canGenerate: boolean;
-  onClick: () => void;
-  gradient: string;
-  color: string;
-}) {
-  const shadowColor = color === "blue" ? "shadow-blue-500/25" : color === "violet" ? "shadow-violet-500/25" : "shadow-orange-500/25";
-  return (
-    <div className="space-y-3">
-      <button
-        onClick={onClick}
-        disabled={generating || !canGenerate}
-        className={cn(
-          "w-full py-4 rounded-xl text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2.5",
-          generating || !canGenerate
-            ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-            : `bg-gradient-to-r ${gradient} text-white hover:shadow-xl ${shadowColor} hover:-translate-y-0.5 active:translate-y-0`
-        )}
-      >
-        {generating ? (
-          <><Loader2 className="w-4 h-4 animate-spin" />AI 生成中...</>
-        ) : (
-          <><Sparkles className="w-4 h-4" />开始生成<ArrowRight className="w-4 h-4 ml-0.5" /></>
-        )}
-      </button>
-      <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
-        <Zap className="w-3 h-3" />消耗 {GENERATE_COST} 积分
       </div>
     </div>
   );
