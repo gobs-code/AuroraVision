@@ -171,32 +171,13 @@ async def generate_main_images(
     rgba_file_url = f"file://{os.path.abspath(rgba_path)}"
     logger.info(f"[IMAGE_GEN] RGBA product saved: {rgba_path}, size={product_rgba.size}")
 
-    # Generate foreground edge image for better edge quality
-    edge_filename = f"_fg_edge_{uuid.uuid4()}.png"
-    edge_path = os.path.join(save_dir, edge_filename)
-    fg_edge_path = await asyncio.to_thread(_generate_foreground_edge, product_rgba, edge_path)
-    fg_edge_url = f"file://{os.path.abspath(fg_edge_path)}" if fg_edge_path else ""
-
     if progress_callback:
         await progress_callback(25, "抠图完成，正在 AI 生成背景...")
 
-    # ── Step 3: Generate product scenes ──
+    # ── Step 3: Generate product scenes with Gemini Flash ──
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
     num_schemes = len(schemes)
-
-    # Decide which engine to use: Gemini Flash (primary) or Wanx (fallback)
-    use_gemini = bool(settings.GEMINI_IMAGE_GEN_API_KEY)
-    engine_name = "Gemini Flash" if use_gemini else "wanx-background-generation-v2"
-    logger.info(f"[IMAGE_GEN] Generating {num_schemes} images with {engine_name}")
-
-    # Per-style tuning for wanx fallback
-    STYLE_PARAMS = {
-        "简约": {"noise_level": 100, "ref_prompt_weight": 0.8},
-        "场景": {"noise_level": 150, "ref_prompt_weight": 0.7},
-        "轻奢": {"noise_level": 120, "ref_prompt_weight": 0.75},
-        "渐变": {"noise_level": 80, "ref_prompt_weight": 0.85},
-        "自然": {"noise_level": 150, "ref_prompt_weight": 0.7},
-    }
+    logger.info(f"[IMAGE_GEN] Generating {num_schemes} images with Gemini Flash")
 
     async def gen_one_gemini(idx: int, scheme: dict):
         """Generate a product scene using Gemini Flash Image Preview."""
@@ -241,71 +222,13 @@ async def generate_main_images(
             logger.error(traceback.format_exc())
             return None
 
-    async def gen_one_wanx(idx: int, scheme: dict):
-        """Generate a product scene using wanx-background-generation-v2 (fallback)."""
-        try:
-            bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
-            if not bg_prompt:
-                bg_prompt = "Clean pure white studio background with professional photography lighting, soft shadow"
+    # Run all schemes in parallel, 2 at a time to avoid rate limits
+    sem = asyncio.Semaphore(2)
+    async def gen_with_sem(idx, scheme):
+        async with sem:
+            return await gen_one_gemini(idx, scheme)
 
-            scheme_style = scheme.get("style", "")
-            style_params = STYLE_PARAMS.get(scheme_style, {"noise_level": 200, "ref_prompt_weight": 0.6})
-
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → wanx: {bg_prompt[:100]}... params={style_params}")
-
-            urls = await provider.generate_background(
-                base_image_url=rgba_file_url,
-                ref_prompt=bg_prompt,
-                n=1,
-                foreground_edge_url=fg_edge_url,
-                **style_params,
-            )
-
-            if urls and len(urls) > 0:
-                result_url = urls[0]
-                local_file = await download_image(result_url, save_dir)
-                if local_file:
-                    text_overlay = scheme.get("text_overlay", "")
-                    if text_overlay:
-                        filepath = os.path.join(save_dir, local_file)
-                        img = Image.open(filepath)
-                        img = add_text_overlay(img, text_overlay)
-                        img.save(filepath, "PNG", quality=95)
-
-                    logger.info(f"[IMAGE_GEN] Scheme {idx+1} wanx done: {local_file}")
-                    return {
-                        "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                        "style": scheme.get("style", ""),
-                        "description": scheme.get("description", ""),
-                        "text_overlay": text_overlay,
-                        "url": f"/api/generated/{task_id}/main_images/{local_file}",
-                        "original_url": result_url,
-                    }
-
-            logger.warning(f"[IMAGE_GEN] Scheme {idx+1} wanx returned no results")
-            return None
-        except Exception as e:
-            logger.error(f"[IMAGE_GEN] Scheme {idx+1} wanx failed: {e}")
-            import traceback
-            logger.error(traceback.format_exc())
-            return None
-
-    # Run all schemes in parallel with chosen engine
-    if use_gemini:
-        # Gemini: run 2 at a time to avoid rate limits (semaphore)
-        sem = asyncio.Semaphore(2)
-        async def gen_with_sem(idx, scheme):
-            async with sem:
-                result = await gen_one_gemini(idx, scheme)
-                # If Gemini fails for this scheme, try wanx as per-scheme fallback
-                if result is None:
-                    logger.info(f"[IMAGE_GEN] Scheme {idx+1} falling back to wanx")
-                    result = await gen_one_wanx(idx, scheme)
-                return result
-        bg_tasks = [gen_with_sem(i, s) for i, s in enumerate(schemes)]
-    else:
-        bg_tasks = [gen_one_wanx(i, s) for i, s in enumerate(schemes)]
-
+    bg_tasks = [gen_with_sem(i, s) for i, s in enumerate(schemes)]
     gen_results = await asyncio.gather(*bg_tasks, return_exceptions=True)
 
     for r in gen_results:
@@ -315,7 +238,7 @@ async def generate_main_images(
     if progress_callback:
         await progress_callback(75, f"主图 {len(results)}/{num_schemes} 生成完成")
 
-    logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} images via {engine_name}")
+    logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} images via Gemini Flash")
 
     # ── Fallback: if all failed, try old composite approach ──
     if len(results) == 0:
@@ -326,12 +249,11 @@ async def generate_main_images(
         )
 
     # Clean up temp files
-    for tmp in [rgba_path, edge_path]:
-        try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except Exception:
-            pass
+    try:
+        if os.path.exists(rgba_path):
+            os.remove(rgba_path)
+    except Exception:
+        pass
 
     return results, product_info
 
