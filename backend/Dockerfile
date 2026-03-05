@@ -7,8 +7,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     libglib2.0-0 \
     fonts-noto-cjk \
+    fonts-noto-cjk-extra \
     ffmpeg \
+    wget \
     && rm -rf /var/lib/apt/lists/*
+
+# Download bold/heavy Chinese fonts for professional text overlays
+RUN mkdir -p /usr/share/fonts/custom && \
+    wget -q -O /usr/share/fonts/custom/AlibabaPuHuiTi-Bold.ttf \
+    "https://raw.githubusercontent.com/AlibabaDesign/AlibabaPuHuiTi/master/AlibabaPuHuiTi-3-65-Medium/AlibabaPuHuiTi-3-65-Medium.ttf" || true && \
+    fc-cache -f 2>/dev/null || true
 
 # 使用阿里云 pip 镜像加速
 COPY requirements.txt .

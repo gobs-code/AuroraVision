@@ -68,26 +68,26 @@ class QwenProvider(AIProvider):
   ]
 }}
 
-5套方案的背景风格和对应的bg_prompt参考：
+5套方案的背景风格和对应的bg_prompt参考（注意：prompt要丰富有层次，包含前景、背景、光效、装饰道具等元素，不要只是简单背景）：
 
 1. 简约白底（name=简约白底, style=简约）：
-参考prompt: "Clean pure white studio background, three-point professional photography lighting, very soft gradient shadow on floor, subtle reflection on glossy white surface, ultra minimal, commercial product photography, neutral color temperature, studio backdrop"
+参考prompt: "Premium white studio environment with layered depth: glossy reflective floor surface, floating translucent geometric crystal shapes in mid-air, soft volumetric light rays from upper right, subtle rainbow light prism effect, scattered micro light particles, three-point professional photography lighting with rim light accent, ultra-clean commercial product photography with depth and atmosphere"
 
 2. 场景化（name=场景化, style=场景）：
-参考prompt: "Cozy modern living room corner, light beige wall, wooden shelf with green plant, soft natural window light, shallow depth of field, warm tones, lifestyle product photography, editorial quality, calm and inviting atmosphere"
-注意：场景要真实、安静，像宜家样板间，不要夸张
+参考prompt: "Elegant modern living room vignette with rich layering: warm wooden shelf with curated decor objects, lush green plant in ceramic pot, soft golden hour window light with visible light rays, scattered rose petals or autumn leaves in foreground, blurred cozy interior with warm bokeh lights in far background, fabric texture detail nearby, editorial lifestyle photography with cinematic depth of field"
+注意：场景要有层次感，前景+中景+背景
 
 3. 轻奢感（name=轻奢感, style=轻奢）：
-参考prompt: "Dark grey marble countertop with subtle gold veining, soft rim lighting from behind, deep moody atmosphere, dark charcoal and black tones, blurred warm bokeh lights in far background, luxury boutique display, still life photography"
-注意：沉稳优雅，不要太亮或太戏剧化
+参考prompt: "Opulent dark marble surface with dramatic gold veining, floating gold dust particles catching light, soft warm rim lighting from behind creating product halo, crystal glass prism refracting rainbow light nearby, deep moody atmosphere with dark charcoal tones, scattered luxury fabric or velvet draping, warm bokeh light orbs in background, premium boutique display with cinematic lighting"
+注意：奢华有质感，光影要戏剧化
 
 4. 渐变色（name=渐变色, style=渐变）：
-参考prompt: "Smooth soft gradient background from light periwinkle blue to gentle lavender, clean and minimal, no patterns or textures, simple studio backdrop, professional product photography, pastel color scheme, modern and clean"
-注意：只是纯色/柔和渐变，不要任何线条、光效、运动感
+参考prompt: "Dreamy smooth gradient from soft periwinkle blue to gentle lavender to pale pink, floating translucent soap bubbles or glass spheres catching light, delicate sparkle particles scattered throughout, soft lens flare accent, ethereal volumetric mist, subtle iridescent light reflections, modern and clean aesthetic with magical atmosphere, studio product photography with depth"
+注意：渐变基础上要有梦幻的装饰元素
 
 5. 自然清新（name=自然清新, style=自然）：
-参考prompt: "Natural outdoor wooden table surface, soft golden hour sunlight, green leaves with bokeh blur in background, fresh organic atmosphere, warm gentle shadows, rustic and natural setting, product lifestyle photography"
-注意：自然温暖，像户外野餐桌上拍的照片
+参考prompt: "Sunlit natural wooden table with rich grain texture, fresh green leaves and small wildflowers scattered in foreground, golden hour sunlight streaming through with visible warm light rays, water droplets on leaf surface, soft green foliage with dreamy bokeh blur in background, butterfly or floating dandelion seeds, rustic linen fabric nearby, organic lifestyle photography with vibrant natural atmosphere"
+注意：自然生动，要有生命力和层次
 """
                     },
                 ],
@@ -395,16 +395,25 @@ class QwenProvider(AIProvider):
             img_b64 = base64.b64encode(img_bytes).decode("utf-8")
 
             prompt_text = (
-                f"You are a professional e-commerce product photographer. "
-                f"Take this product image (transparent background) and create a high-quality "
-                f"e-commerce product photo by placing it naturally on the following background:\n\n"
-                f"{bg_prompt}\n\n"
-                f"Requirements:\n"
+                f"You are an elite e-commerce creative director at a top Tmall/JD flagship store. "
+                f"Take this product image (transparent background) and create a STUNNING, visually rich "
+                f"e-commerce hero banner that would appear on a Tmall or JD flagship store homepage.\n\n"
+                f"Background concept: {bg_prompt}\n\n"
+                f"CRITICAL Requirements:\n"
                 f"- Keep the product EXACTLY as it appears, do not modify the product itself\n"
-                f"- The product should be centered and properly scaled\n"
-                f"- Add natural shadows and reflections that match the background lighting\n"
-                f"- The result should look like a professional product photo from Tmall or Amazon\n"
-                f"- Output resolution should be high quality, suitable for e-commerce use\n"
+                f"- The product should be the HERO of the image, properly centered and scaled\n"
+                f"- Create a RICH, layered composition - NOT just a simple flat background:\n"
+                f"  * Add depth with foreground and background elements (e.g. floating petals, "
+                f"light particles, bokeh lights, decorative props)\n"
+                f"  * Include atmospheric effects: volumetric light rays, lens flares, gradient overlays, "
+                f"subtle light streaks\n"
+                f"  * Add complementary props or decorative elements that enhance the product story "
+                f"(e.g. fabric swatches, material samples, lifestyle accessories)\n"
+                f"  * Use professional lighting: rim light, accent light, environment reflections\n"
+                f"- Add natural shadows and reflections that ground the product in the scene\n"
+                f"- The image should look like a ¥50,000+ professional product shoot, NOT a simple cutout\n"
+                f"- Make it visually exciting and scroll-stopping, suitable for a flagship store banner\n"
+                f"- Output high resolution, photorealistic quality\n"
                 f"- Do NOT add any text, watermarks, or logos\n"
                 f"- Generate the image directly, no explanation needed"
             )
@@ -960,36 +969,36 @@ class QwenProvider(AIProvider):
                 {
                     "name": "简约白底",
                     "style": "简约",
-                    "description": "纯白背景，突出商品",
-                    "bg_prompt": "Clean pure white studio background, three-point professional photography lighting, very soft gradient shadow on floor, subtle reflection on glossy white surface, ultra minimal, commercial product photography, neutral color temperature, studio backdrop",
+                    "description": "纯白背景，精致光效",
+                    "bg_prompt": "Premium white studio environment with layered depth: glossy reflective floor surface, floating translucent geometric crystal shapes in mid-air, soft volumetric light rays from upper right, subtle rainbow light prism effect, scattered micro light particles, three-point professional photography lighting with rim light accent, ultra-clean commercial product photography with depth and atmosphere",
                     "text_overlay": "品质之选",
                 },
                 {
                     "name": "场景化",
                     "style": "场景",
-                    "description": "温馨生活场景背景",
-                    "bg_prompt": "Cozy modern living room corner, light beige wall, wooden shelf with small green plant, soft natural window light from left side, shallow depth of field, warm tones, calm lifestyle product photography, clean and inviting atmosphere",
+                    "description": "温馨生活场景，层次丰富",
+                    "bg_prompt": "Elegant modern living room vignette with rich layering: warm wooden shelf with curated decor objects, lush green plant in ceramic pot, soft golden hour window light with visible light rays, scattered flower petals in foreground, blurred cozy interior with warm bokeh lights in far background, fabric texture detail nearby, editorial lifestyle photography with cinematic depth of field",
                     "text_overlay": "生活好物",
                 },
                 {
                     "name": "轻奢感",
                     "style": "轻奢",
-                    "description": "高端深色质感背景",
-                    "bg_prompt": "Dark grey marble countertop with subtle gold veining, soft rim lighting from behind, deep moody still atmosphere, dark charcoal and black tones, a few blurred warm bokeh lights in far background, luxury boutique display, calm premium product photography",
+                    "description": "高端深色质感，金色点缀",
+                    "bg_prompt": "Opulent dark marble surface with dramatic gold veining, floating gold dust particles catching light, soft warm rim lighting from behind creating product halo, crystal glass prism refracting rainbow light nearby, deep moody atmosphere with dark charcoal tones, scattered luxury fabric or velvet draping, warm bokeh light orbs in background, premium boutique display with cinematic lighting",
                     "text_overlay": "匠心品质",
                 },
                 {
                     "name": "渐变色",
                     "style": "渐变",
-                    "description": "柔和渐变色背景",
-                    "bg_prompt": "Smooth soft gradient background from light periwinkle blue to gentle lavender, clean and minimal, no patterns no textures no lines, simple studio backdrop, professional product photography, pastel color scheme, modern and clean, still and calm",
+                    "description": "梦幻渐变，气泡光效",
+                    "bg_prompt": "Dreamy smooth gradient from soft periwinkle blue to gentle lavender to pale pink, floating translucent soap bubbles or glass spheres catching light, delicate sparkle particles scattered throughout, soft lens flare accent, ethereal volumetric mist, subtle iridescent light reflections, modern and clean aesthetic with magical atmosphere, studio product photography with depth",
                     "text_overlay": "时尚精选",
                 },
                 {
                     "name": "自然清新",
                     "style": "自然",
-                    "description": "户外自然光线背景",
-                    "bg_prompt": "Natural outdoor light wooden table surface, soft golden hour sunlight, green leaves with gentle bokeh blur in background, fresh organic atmosphere, warm gentle shadows on table, rustic and natural setting, calm lifestyle product photography",
+                    "description": "自然光线，生机盎然",
+                    "bg_prompt": "Sunlit natural wooden table with rich grain texture, fresh green leaves and small wildflowers scattered in foreground, golden hour sunlight streaming through with visible warm light rays, water droplets on leaf surface, soft green foliage with dreamy bokeh blur in background, floating dandelion seeds, rustic linen fabric nearby, organic lifestyle photography with vibrant natural atmosphere",
                     "text_overlay": "自然之选",
                 },
             ],

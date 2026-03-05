@@ -199,15 +199,16 @@ async def generate_main_images(
 
             if saved and os.path.exists(saved):
                 text_overlay = scheme.get("text_overlay", "")
+                scheme_style = scheme.get("style", "")
                 if text_overlay:
                     img = Image.open(saved)
-                    img = add_text_overlay(img, text_overlay)
+                    img = add_text_overlay(img, text_overlay, style=scheme_style)
                     img.save(saved, "PNG", quality=95)
 
                 logger.info(f"[IMAGE_GEN] Scheme {idx+1} Gemini done: {out_filename}")
                 return {
                     "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                    "style": scheme.get("style", ""),
+                    "style": scheme_style,
                     "description": scheme.get("description", ""),
                     "text_overlay": text_overlay,
                     "url": f"/api/generated/{task_id}/main_images/{out_filename}",
