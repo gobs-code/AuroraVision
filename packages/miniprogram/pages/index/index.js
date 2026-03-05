@@ -13,6 +13,7 @@ Page({
   data: {
     isLoggedIn: false,
     showLogin: false,
+    showSmsForm: false,
     phone: "",
     code: "",
     codeCooldown: 0,
@@ -26,6 +27,11 @@ Page({
     } else {
       this.setData({ showLogin: true });
     }
+  },
+
+  // ── 展开手机号表单 ──
+  toggleSmsForm() {
+    this.setData({ showSmsForm: !this.data.showSmsForm });
   },
 
   // ── 输入处理 ──
