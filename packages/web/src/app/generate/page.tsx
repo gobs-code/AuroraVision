@@ -141,7 +141,8 @@ export default function GeneratePage() {
     setGenerating(true);
 
     try {
-      const resp = await api.createTask({
+      // Race the API call against a 10s timeout
+      const taskPromise = api.createTask({
         images: images.map((i) => i.url),
         selling_points: sellingPoints, style,
         platform: actualPlatform,
@@ -157,13 +158,21 @@ export default function GeneratePage() {
           scene_count: sceneCount,
         }),
       });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("timeout")), 10000)
+      );
+      const resp = await Promise.race([taskPromise, timeoutPromise]);
       // Task created successfully, now redirect
       updateCredits(user.credits - GENERATE_COST);
       router.push(`/result/${resp.task_id}`);
     } catch (err: any) {
       setGenerating(false);
-      const msg = err?.response?.data?.detail || err?.message || "创建任务失败";
-      toast.error(msg);
+      if (err?.message === "timeout") {
+        toast.error("服务器响应超时，请检查网络或稍后重试");
+      } else {
+        const msg = err?.response?.data?.detail || err?.message || "创建任务失败";
+        toast.error(msg);
+      }
     }
   };
 
