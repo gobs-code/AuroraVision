@@ -1,8 +1,10 @@
 import json
 import logging
 import asyncio
+import httpx
 import dashscope
 from dashscope import ImageSynthesis, Generation, MultiModalConversation
+from dashscope.utils.oss_utils import OssUtils
 from typing import Optional
 from app.services.ai_provider import AIProvider
 from app.config import get_settings
@@ -11,6 +13,10 @@ logger = logging.getLogger("qwen_provider")
 
 settings = get_settings()
 dashscope.api_key = settings.QWEN_API_KEY
+
+# DashScope API endpoint for background generation
+DASHSCOPE_BG_GEN_URL = "https://dashscope.aliyuncs.com/api/v1/services/aigc/background-generation/generation/"
+DASHSCOPE_TASK_URL = "https://dashscope.aliyuncs.com/api/v1/tasks/"
 
 
 class QwenProvider(AIProvider):
@@ -173,94 +179,171 @@ bg_prompt示例（要求这个级别的详细程度）：
             logger.error(f"[WANX] Generation error: {e}")
             return ""
 
+    async def _upload_local_file(self, local_path: str) -> str:
+        """Upload a local file to DashScope OSS and return the OSS URL."""
+        try:
+            file_url, cert = await asyncio.to_thread(
+                OssUtils.upload,
+                model="wanx-background-generation-v2",
+                file_path=local_path,
+                api_key=settings.QWEN_API_KEY,
+            )
+            if file_url:
+                logger.info(f"[WANX-BG] Uploaded {local_path[-40:]} → {file_url[:80]}")
+                return file_url
+            logger.error(f"[WANX-BG] Upload returned None for {local_path}")
+            return ""
+        except Exception as e:
+            logger.error(f"[WANX-BG] Upload failed: {e}")
+            return ""
+
     async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1,
-                                   noise_level: int = 200, ref_prompt_weight: float = 0.6) -> list[str]:
-        """Use wanx-background-generation-v2 (v3 mode) to generate product image with new background.
+                                   noise_level: int = 200, ref_prompt_weight: float = 0.6,
+                                   foreground_edge_url: str = "") -> list[str]:
+        """Use wanx-background-generation-v2 (v3 mode) via direct HTTP API.
 
-        Key improvements for quality:
-          - model_version="v3": Much better quality than default v2
-          - noise_level=200: Lower = more faithful to prompt (range 0-999, default 300)
-          - ref_prompt_weight=0.6: Higher = text prompt has more influence (range 0-1)
-
-        The dashscope SDK (>=1.25) has built-in local file upload support via
-        check_and_upload_local(). When we pass a local file path as base_image_url,
-        the SDK automatically uploads to OSS and sets the proper headers.
+        Uses the HTTP API directly instead of SDK for precise control over
+        all parameters (model_version, noise_level, ref_prompt_weight, foreground_edge).
 
         base_image_url: RGBA image path - supports file://, local path, or https://
         ref_prompt: text description of desired background
+        foreground_edge_url: optional edge image for better edge quality
         Returns: list of generated image URLs
         """
         try:
-            # Convert file:// URL to local path (SDK handles upload automatically)
+            # ── Step 1: Resolve and upload local files ──
             actual_url = base_image_url
             if base_image_url.startswith("file://"):
                 actual_url = base_image_url[7:]
 
-            logger.info(f"[WANX-BG] Generating background (v3): prompt={ref_prompt[:100]}..., "
-                        f"noise_level={noise_level}, ref_prompt_weight={ref_prompt_weight}, "
-                        f"base_url={'local:' + actual_url[-40:] if not actual_url.startswith('http') else actual_url[:60]}...")
-
-            # Use async_call + wait pattern for background generation
-            # SDK will auto-upload local files and set OSS headers
-            # Use v3 model_version for much better quality
-            response = await asyncio.to_thread(
-                ImageSynthesis.async_call,
-                model="wanx-background-generation-v2",
-                prompt=ref_prompt,
-                base_image_url=actual_url,
-                extra_input={"ref_prompt": ref_prompt},
-                n=n,
-                model_version="v3",
-                noise_level=noise_level,
-                ref_prompt_weight=ref_prompt_weight,
-            )
-
-            if response is None:
-                logger.error(f"[WANX-BG] async_call returned None")
-                return []
-
-            if hasattr(response, 'status_code') and response.status_code != 200:
-                code = getattr(response, 'code', '?')
-                msg = getattr(response, 'message', '?')
-                logger.error(f"[WANX-BG] async_call failed: code={code}, msg={msg}")
-                # Retry without v3 parameters in case they're not supported
-                logger.info("[WANX-BG] Retrying without v3 parameters...")
-                response = await asyncio.to_thread(
-                    ImageSynthesis.async_call,
-                    model="wanx-background-generation-v2",
-                    prompt=ref_prompt,
-                    base_image_url=actual_url,
-                    extra_input={"ref_prompt": ref_prompt},
-                    n=n,
-                )
-                if response is None or (hasattr(response, 'status_code') and response.status_code != 200):
-                    logger.error(f"[WANX-BG] Retry also failed")
+            # Upload local file to OSS if needed
+            oss_url = actual_url
+            if not actual_url.startswith("http"):
+                oss_url = await self._upload_local_file(actual_url)
+                if not oss_url:
+                    logger.error("[WANX-BG] Failed to upload base image to OSS")
                     return []
 
-            if not hasattr(response, 'output') or not hasattr(response.output, 'task_id'):
-                logger.error(f"[WANX-BG] No task_id in response: {response}")
+            # Upload foreground edge if provided
+            fg_edge_oss = ""
+            if foreground_edge_url:
+                fg_path = foreground_edge_url
+                if fg_path.startswith("file://"):
+                    fg_path = fg_path[7:]
+                if not fg_path.startswith("http"):
+                    fg_edge_oss = await self._upload_local_file(fg_path)
+                else:
+                    fg_edge_oss = fg_path
+
+            logger.info(f"[WANX-BG] Generating background (HTTP API, v3): "
+                        f"prompt={ref_prompt[:100]}..., noise_level={noise_level}, "
+                        f"ref_prompt_weight={ref_prompt_weight}, "
+                        f"has_fg_edge={bool(fg_edge_oss)}")
+
+            # ── Step 2: Build the API request body ──
+            request_body = {
+                "model": "wanx-background-generation-v2",
+                "input": {
+                    "base_image_url": oss_url,
+                    "ref_prompt": ref_prompt,
+                },
+                "parameters": {
+                    "n": n,
+                    "model_version": "v3",
+                    "noise_level": noise_level,
+                    "ref_prompt_weight": ref_prompt_weight,
+                },
+            }
+
+            # Add foreground_edge for better edge quality
+            if fg_edge_oss:
+                request_body["input"]["reference_edge"] = {
+                    "foreground_edge": [fg_edge_oss]
+                }
+
+            headers = {
+                "Authorization": f"Bearer {settings.QWEN_API_KEY}",
+                "Content-Type": "application/json",
+                "X-DashScope-Async": "enable",
+                "X-DashScope-OssResourceResolve": "enable",
+            }
+
+            # ── Step 3: Submit async task ──
+            async with httpx.AsyncClient(timeout=30) as client:
+                resp = await client.post(
+                    DASHSCOPE_BG_GEN_URL,
+                    json=request_body,
+                    headers=headers,
+                )
+
+            if resp.status_code != 200:
+                error_data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+                logger.error(f"[WANX-BG] Submit failed: status={resp.status_code}, "
+                             f"code={error_data.get('code', '?')}, msg={error_data.get('message', resp.text[:200])}")
+
+                # Retry without v3 if it fails
+                if "model_version" in str(error_data):
+                    logger.info("[WANX-BG] Retrying without v3...")
+                    del request_body["parameters"]["model_version"]
+                    async with httpx.AsyncClient(timeout=30) as client:
+                        resp = await client.post(DASHSCOPE_BG_GEN_URL, json=request_body, headers=headers)
+                    if resp.status_code != 200:
+                        logger.error(f"[WANX-BG] Retry also failed: {resp.text[:200]}")
+                        return []
+                else:
+                    return []
+
+            result = resp.json()
+            task_id = result.get("output", {}).get("task_id", "")
+            if not task_id:
+                logger.error(f"[WANX-BG] No task_id in response: {result}")
                 return []
 
-            task_id = response.output.task_id
-            logger.info(f"[WANX-BG] Task submitted: {task_id}, waiting for result...")
+            logger.info(f"[WANX-BG] Task submitted: {task_id}, polling for result...")
 
-            # Wait for task completion
-            result = await asyncio.to_thread(ImageSynthesis.wait, response)
+            # ── Step 4: Poll for task completion ──
+            poll_url = f"{DASHSCOPE_TASK_URL}{task_id}"
+            poll_headers = {
+                "Authorization": f"Bearer {settings.QWEN_API_KEY}",
+            }
 
-            if result is None:
-                logger.error("[WANX-BG] wait() returned None")
-                return []
+            max_polls = 120  # 10 minutes max (5s intervals)
+            for i in range(max_polls):
+                await asyncio.sleep(5)
 
-            if hasattr(result, 'status_code') and result.status_code == 200 and result.output:
-                urls = [img.url for img in result.output.results if hasattr(img, 'url')]
-                logger.info(f"[WANX-BG] ✅ Generated {len(urls)} background images (v3) successfully")
-                return urls
-            else:
-                code = getattr(result, 'code', '?')
-                msg = getattr(result, 'message', '?')
-                status = getattr(result, 'status_code', '?')
-                logger.error(f"[WANX-BG] Task failed: status={status}, code={code}, msg={msg}")
-                return []
+                async with httpx.AsyncClient(timeout=15) as client:
+                    poll_resp = await client.get(poll_url, headers=poll_headers)
+
+                if poll_resp.status_code != 200:
+                    logger.warning(f"[WANX-BG] Poll error: {poll_resp.status_code}")
+                    continue
+
+                poll_data = poll_resp.json()
+                task_status = poll_data.get("output", {}).get("task_status", "")
+
+                if task_status == "SUCCEEDED":
+                    results = poll_data.get("output", {}).get("results", [])
+                    urls = [r.get("url", "") for r in results if r.get("url")]
+                    logger.info(f"[WANX-BG] ✅ Task {task_id} SUCCEEDED: {len(urls)} images generated (v3)")
+                    return urls
+
+                elif task_status == "FAILED":
+                    code = poll_data.get("output", {}).get("code", "?")
+                    msg = poll_data.get("output", {}).get("message", "?")
+                    logger.error(f"[WANX-BG] Task {task_id} FAILED: code={code}, msg={msg}")
+                    return []
+
+                elif task_status in ("PENDING", "RUNNING"):
+                    if i % 6 == 0:  # Log every 30s
+                        logger.info(f"[WANX-BG] Task {task_id} status: {task_status} (poll {i+1})")
+                    continue
+
+                else:
+                    logger.warning(f"[WANX-BG] Unknown task status: {task_status}")
+                    continue
+
+            logger.error(f"[WANX-BG] Task {task_id} timed out after {max_polls * 5}s")
+            return []
 
         except Exception as e:
             logger.error(f"[WANX-BG] Background generation error: {e}")

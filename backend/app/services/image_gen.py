@@ -4,7 +4,8 @@ import logging
 import httpx
 import uuid
 import io
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 from typing import Optional, Callable
 from app.services.ai_provider import AIProvider
 from app.services.compositor import remove_background, composite_with_product, add_text_overlay
@@ -14,6 +15,46 @@ logger = logging.getLogger("image_gen")
 settings = get_settings()
 
 MAX_MAIN_IMAGES = 5
+
+
+def _generate_foreground_edge(rgba_image: Image.Image, save_path: str) -> str:
+    """Generate a foreground edge image from RGBA product image.
+
+    Creates a white silhouette on black background that helps the
+    wanx-background-generation-v2 API preserve product edges better.
+    Returns the file path of the saved edge image.
+    """
+    try:
+        # Extract alpha channel as the foreground mask
+        alpha = rgba_image.split()[3]
+
+        # Create edge detection using alpha channel
+        # Dilate slightly then find the boundary
+        arr = np.array(alpha)
+
+        # Create a binary mask (foreground = white)
+        mask = (arr > 128).astype(np.uint8) * 255
+
+        # Convert to PIL for edge detection
+        mask_img = Image.fromarray(mask, mode="L")
+
+        # Apply edge detection: difference between dilated and original
+        dilated = mask_img.filter(ImageFilter.MaxFilter(5))
+        eroded = mask_img.filter(ImageFilter.MinFilter(3))
+
+        # Edge = dilated - eroded (boundary pixels)
+        dilated_arr = np.array(dilated).astype(np.int16)
+        eroded_arr = np.array(eroded).astype(np.int16)
+        edge_arr = np.clip(dilated_arr - eroded_arr, 0, 255).astype(np.uint8)
+
+        # Create RGB edge image (white edges on black background)
+        edge_img = Image.fromarray(edge_arr, mode="L").convert("RGB")
+        edge_img.save(save_path, "PNG")
+        logger.info(f"[IMAGE_GEN] Foreground edge saved: {save_path}")
+        return save_path
+    except Exception as e:
+        logger.warning(f"[IMAGE_GEN] Edge generation failed: {e}, skipping foreground_edge")
+        return ""
 
 
 def _resolve_local_path(url_or_path: str) -> Optional[str]:
@@ -128,7 +169,13 @@ async def generate_main_images(
     rgba_path = os.path.join(save_dir, rgba_filename)
     product_rgba.save(rgba_path, "PNG")
     rgba_file_url = f"file://{os.path.abspath(rgba_path)}"
-    logger.info(f"[IMAGE_GEN] RGBA product saved: {rgba_path}")
+    logger.info(f"[IMAGE_GEN] RGBA product saved: {rgba_path}, size={product_rgba.size}")
+
+    # Generate foreground edge image for better edge quality
+    edge_filename = f"_fg_edge_{uuid.uuid4()}.png"
+    edge_path = os.path.join(save_dir, edge_filename)
+    fg_edge_path = await asyncio.to_thread(_generate_foreground_edge, product_rgba, edge_path)
+    fg_edge_url = f"file://{os.path.abspath(fg_edge_path)}" if fg_edge_path else ""
 
     if progress_callback:
         await progress_callback(25, "抠图完成，正在 AI 生成背景...")
@@ -165,6 +212,7 @@ async def generate_main_images(
                 base_image_url=rgba_file_url,
                 ref_prompt=bg_prompt,
                 n=1,
+                foreground_edge_url=fg_edge_url,
                 **style_params,
             )
 
@@ -221,11 +269,13 @@ async def generate_main_images(
             selling_points, style, platform, progress_callback, save_dir
         )
 
-    # Clean up temp RGBA file
-    try:
-        os.remove(rgba_path)
-    except Exception:
-        pass
+    # Clean up temp files
+    for tmp in [rgba_path, edge_path]:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except Exception:
+            pass
 
     return results, product_info
 
