@@ -53,21 +53,26 @@ export default function ResultPage() {
   }, [task, tabInitialized]);
 
   const retryCountRef = useRef(0);
+  const [loadError, setLoadError] = useState<string>("");
   const fetchTask = async () => {
     try {
       const data = await api.getTask(taskId);
       retryCountRef.current = 0;
       setTask(data);
       setLoading(false);
+      setLoadError("");
       if (data.status === "processing") startPolling();
-    } catch {
-      // Task might not be in DB yet (client redirected before API finished)
-      // Retry a few times before showing error
-      if (retryCountRef.current < 5) {
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const detail = err?.response?.data?.detail || "";
+      // 404 = task not yet in DB, retry; other errors = real failure
+      if (status === 404 && retryCountRef.current < 15) {
         retryCountRef.current++;
-        setTimeout(fetchTask, 1500);
+        setTimeout(fetchTask, 2000);
       } else {
-        toast.error("获取任务失败");
+        const msg = detail || err?.message || "获取任务失败";
+        toast.error(msg);
+        setLoadError(msg);
         setLoading(false);
       }
     }
@@ -90,7 +95,7 @@ export default function ResultPage() {
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 animate-pulse" />
         <Loader2 className="w-8 h-8 animate-spin text-white absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
       </div>
-      <p className="text-sm text-gray-400 animate-pulse">加载中...</p>
+      <p className="text-sm text-gray-400 animate-pulse">正在获取任务信息...</p>
     </div>
   );
 
@@ -99,8 +104,14 @@ export default function ResultPage() {
       <div className="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
         <XCircle className="w-10 h-10 text-gray-300" />
       </div>
-      <p className="text-gray-500 mb-4">任务不存在</p>
-      <Link href="/generate" className="btn-primary text-sm">返回生成页</Link>
+      <p className="text-gray-500 mb-2">{loadError || "任务不存在"}</p>
+      <p className="text-xs text-gray-400 mb-4">任务 ID: {taskId}</p>
+      <div className="flex items-center justify-center gap-3">
+        <button onClick={() => { setLoading(true); retryCountRef.current = 0; fetchTask(); }} className="btn-secondary text-sm">
+          <RefreshCw className="w-4 h-4 mr-1.5" />重试
+        </button>
+        <Link href="/generate" className="btn-primary text-sm">返回生成页</Link>
+      </div>
     </div>
   );
 
