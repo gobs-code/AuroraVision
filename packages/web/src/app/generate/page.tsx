@@ -131,36 +131,39 @@ export default function GeneratePage() {
 
   const actualPlatform = platform === "自定义" ? `自定义${customWidth}×${customHeight}` : platform;
 
-  /* ─── Call API then redirect directly to result page ─── */
+  /* ─── Click → immediately redirect to result page, fire API in background ─── */
   const [generating, setGenerating] = useState(false);
-  const handleGenerate = async () => {
+  const handleGenerate = () => {
     if (!user) { router.push("/login"); return; }
     if (images.length === 0) { toast.error("请先上传商品图片"); return; }
     if (images.some((img) => img.uploading)) { toast.error("请等待图片上传完成"); return; }
     setGenerating(true);
-    try {
-      const data = await api.createTask({
-        images: images.map((i) => i.url),
-        selling_points: sellingPoints, style,
-        platform: actualPlatform,
-        output_types: [activeTab],
-        ...(activeTab === "detail_page" && {
-          detail_modules: detailModules,
-          detail_style: detailStyle,
-        }),
-        ...(activeTab === "video" && {
-          video_duration: videoDuration,
-          video_style: videoStyle,
-          voice_option: voiceOption,
-          scene_count: sceneCount,
-        }),
-      });
-      updateCredits(user.credits - GENERATE_COST);
-      router.push(`/result/${data.task_id}`);
-    } catch (err: any) {
-      toast.error(err.response?.data?.detail || "创建失败");
-      setGenerating(false);
-    }
+
+    // Generate task_id client-side, redirect immediately
+    const clientTaskId = crypto.randomUUID();
+    updateCredits(user.credits - GENERATE_COST);
+    router.push(`/result/${clientTaskId}`);
+
+    // Fire API call in background (don't await)
+    api.createTask({
+      task_id: clientTaskId,
+      images: images.map((i) => i.url),
+      selling_points: sellingPoints, style,
+      platform: actualPlatform,
+      output_types: [activeTab],
+      ...(activeTab === "detail_page" && {
+        detail_modules: detailModules,
+        detail_style: detailStyle,
+      }),
+      ...(activeTab === "video" && {
+        video_duration: videoDuration,
+        video_style: videoStyle,
+        voice_option: voiceOption,
+        scene_count: sceneCount,
+      }),
+    }).catch(() => {
+      // If API fails, user will see error on result page
+    });
   };
 
   const canGenerate = images.length > 0 && !images.some(i => i.uploading);

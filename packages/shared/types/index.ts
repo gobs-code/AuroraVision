@@ -53,11 +53,13 @@ export type StyleType = "简约白底" | "场景化" | "促销风" | "轻奢感"
 export type PlatformType = "淘宝800×800" | "拼多多750×1000" | "自定义";
 
 export interface GenerateRequest {
+  task_id?: string;
   images: string[];
   selling_points: string;
   style: string;
   platform: string;
   output_types: OutputType[];
+  [key: string]: any;
 }
 
 export interface GenerateResponse {

@@ -52,13 +52,25 @@ export default function ResultPage() {
     }
   }, [task, tabInitialized]);
 
+  const retryCountRef = useRef(0);
   const fetchTask = async () => {
     try {
       const data = await api.getTask(taskId);
+      retryCountRef.current = 0;
       setTask(data);
       setLoading(false);
       if (data.status === "processing") startPolling();
-    } catch { toast.error("获取任务失败"); setLoading(false); }
+    } catch {
+      // Task might not be in DB yet (client redirected before API finished)
+      // Retry a few times before showing error
+      if (retryCountRef.current < 5) {
+        retryCountRef.current++;
+        setTimeout(fetchTask, 1500);
+      } else {
+        toast.error("获取任务失败");
+        setLoading(false);
+      }
+    }
   };
 
   const startPolling = () => {

@@ -13,6 +13,7 @@ settings = get_settings()
 
 
 class GenerateRequest(BaseModel):
+    task_id: str | None = None  # Client can provide a pre-generated UUID
     images: list[str]
     selling_points: str
     style: str = "简约白底"
@@ -49,7 +50,7 @@ async def create_generate_task(
     credit_log = CreditLog(user_id=user.id, amount=-cost, reason="生成电商素材")
     db.add(credit_log)
 
-    task = Task(
+    task_kwargs = dict(
         user_id=user.id,
         input_images=req.images,
         selling_points=req.selling_points,
@@ -59,6 +60,10 @@ async def create_generate_task(
         credits_cost=cost,
         status="processing",
     )
+    # Use client-provided task_id if given (for instant redirect)
+    if req.task_id:
+        task_kwargs["id"] = req.task_id
+    task = Task(**task_kwargs)
     db.add(task)
     credit_log.task_id = task.id
     await db.commit()
