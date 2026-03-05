@@ -5,6 +5,7 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Script from "next/script";
 import { ArrowLeft, Download, Save, Type, Square, Circle, Trash2, Move, Loader2, Minus } from "lucide-react";
 import { api } from "@/lib/client";
+import { useAuthStore } from "@/lib/store";
 import { cn } from "@auroravision/shared/utils";
 import toast from "react-hot-toast";
 
@@ -14,6 +15,11 @@ export default function EditorPage() {
   const { imageId } = useParams<{ imageId: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { user } = useAuthStore();
+
+  useEffect(() => {
+    if (!user) router.push("/login");
+  }, [user]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fabricRef = useRef<any>(null);
   const [tool, setTool] = useState("select");

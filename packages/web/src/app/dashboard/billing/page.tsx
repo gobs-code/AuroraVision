@@ -1,10 +1,14 @@
 "use client";
 
 import { useAuthStore } from "@/lib/store";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Coins, TrendingUp, TrendingDown, Sparkles } from "lucide-react";
 
 export default function BillingPage() {
   const { user } = useAuthStore();
+  const router = useRouter();
+  if (!user) return <div className="flex items-center justify-center min-h-[60vh]"><Link href="/login" className="btn-primary">请先登录</Link></div>;
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-6 lg:px-8 py-8 sm:py-12">
       <h1 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8">积分账单</h1>

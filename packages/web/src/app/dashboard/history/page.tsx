@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Image, Loader2, Clock, ArrowRight, History, Sparkles, Search } from "lucide-react";
 import { api } from "@/lib/client";
+import { useAuthStore } from "@/lib/store";
 import { formatDate, getStatusText, getStatusColor, cn } from "@auroravision/shared/utils";
 import type { HistoryItem } from "@auroravision/shared/types";
 import toast from "react-hot-toast";
@@ -15,12 +17,17 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default function HistoryPage() {
+  const { user } = useAuthStore();
+  const router = useRouter();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
 
-  useEffect(() => { fetchHistory(); }, [page]);
+  useEffect(() => {
+    if (!user) { router.push("/login"); return; }
+    fetchHistory();
+  }, [page, user]);
 
   const fetchHistory = async () => {
     setLoading(true);

@@ -106,6 +106,11 @@ export default function GeneratePage() {
   const [sceneCount, setSceneCount] = useState(6);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    if (!user) {
+      toast.error("请先登录后再上传图片");
+      router.push("/login");
+      return;
+    }
     const remaining = 5 - images.length;
     const files = acceptedFiles.slice(0, remaining);
     for (const file of files) {
