@@ -369,11 +369,14 @@ class QwenProvider(AIProvider):
                                        save_path: str) -> str:
         """Use Gemini 3.1 Flash Image Preview to generate a product photo with background.
 
-        Sends the product RGBA image + prompt to Gemini, which generates a complete
-        e-commerce product photo with the product naturally placed on the described background.
+        Sends the product RGBA image + prompt to Gemini via OpenAI-compatible streaming API.
+        Gemini generates a complete e-commerce product photo with the product naturally
+        placed on the described background.
 
         Returns: saved file path on success, empty string on failure.
         """
+        import re
+
         api_url = settings.GEMINI_IMAGE_GEN_API_URL
         api_key = settings.GEMINI_IMAGE_GEN_API_KEY
 
@@ -402,10 +405,12 @@ class QwenProvider(AIProvider):
                 f"- Add natural shadows and reflections that match the background lighting\n"
                 f"- The result should look like a professional product photo from Tmall or Amazon\n"
                 f"- Output resolution should be high quality, suitable for e-commerce use\n"
-                f"- Do NOT add any text, watermarks, or logos"
+                f"- Do NOT add any text, watermarks, or logos\n"
+                f"- Generate the image directly, no explanation needed"
             )
 
-            request_body = {
+            # Build request following the vectorengine.ai API format
+            request_body = json.dumps({
                 "model": settings.GEMINI_IMAGE_GEN_MODEL,
                 "messages": [
                     {
@@ -424,80 +429,132 @@ class QwenProvider(AIProvider):
                         ]
                     }
                 ],
-                "stream": False,
-            }
+                "stream": True,
+            })
 
             headers = {
+                "Accept": "text/event-stream",
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             }
 
-            logger.info(f"[GEMINI-IMG] Generating product scene: {bg_prompt[:80]}...")
+            logger.info(f"[GEMINI-IMG] Generating product scene (streaming): {bg_prompt[:80]}...")
 
-            async with httpx.AsyncClient(timeout=120) as client:
-                resp = await client.post(api_url, json=request_body, headers=headers)
+            # Collect the full streamed response
+            collected_content = []
+            collected_parts = []  # for multimodal parts
 
-            if resp.status_code != 200:
-                logger.error(f"[GEMINI-IMG] API error: status={resp.status_code}, body={resp.text[:300]}")
-                return ""
+            async with httpx.AsyncClient(timeout=180) as client:
+                async with client.stream(
+                    "POST", api_url,
+                    content=request_body,
+                    headers=headers,
+                ) as resp:
+                    if resp.status_code != 200:
+                        body = await resp.aread()
+                        logger.error(f"[GEMINI-IMG] API error: status={resp.status_code}, body={body.decode()[:300]}")
+                        return ""
 
-            result = resp.json()
-            choices = result.get("choices", [])
-            if not choices:
-                logger.error(f"[GEMINI-IMG] No choices in response: {json.dumps(result)[:300]}")
-                return ""
+                    async for line in resp.aiter_lines():
+                        if not line:
+                            continue
+                        line = line.strip()
+                        if not line.startswith("data: "):
+                            continue
+                        data_str = line[6:]  # remove "data: " prefix
+                        if data_str == "[DONE]":
+                            break
 
-            # Extract image from response - could be base64 in content
-            message = choices[0].get("message", {})
-            content = message.get("content", "")
+                        try:
+                            data = json.loads(data_str)
+                            if "choices" in data and len(data["choices"]) > 0:
+                                delta = data["choices"][0].get("delta", {})
+                                content = delta.get("content", "")
 
-            # The response might contain the image as base64 inline or as parts
-            # Handle different response formats
-            if isinstance(content, list):
-                # Multimodal response with parts
-                for part in content:
-                    if isinstance(part, dict):
-                        if part.get("type") == "image_url":
-                            img_url = part.get("image_url", {}).get("url", "")
-                            if img_url.startswith("data:"):
-                                # base64 inline image
-                                b64_data = img_url.split(",", 1)[1] if "," in img_url else img_url
-                                img_data = base64.b64decode(b64_data)
-                                with open(save_path, "wb") as f:
-                                    f.write(img_data)
-                                logger.info(f"[GEMINI-IMG] ✅ Saved product scene (inline b64): {save_path}")
-                                return save_path
-                            elif img_url.startswith("http"):
-                                # URL - download it
-                                async with httpx.AsyncClient(timeout=60) as dl_client:
-                                    dl_resp = await dl_client.get(img_url)
-                                    if dl_resp.status_code == 200:
-                                        with open(save_path, "wb") as f:
-                                            f.write(dl_resp.content)
-                                        logger.info(f"[GEMINI-IMG] ✅ Saved product scene (URL): {save_path}")
-                                        return save_path
-            elif isinstance(content, str):
-                # Check if it's a base64 image string or contains one
-                if content.startswith("data:image"):
-                    b64_data = content.split(",", 1)[1] if "," in content else content
+                                # Content could be string (text/base64) or list (multimodal parts)
+                                if isinstance(content, str) and content:
+                                    collected_content.append(content)
+                                elif isinstance(content, list):
+                                    collected_parts.extend(content)
+                        except json.JSONDecodeError:
+                            continue
+
+            # Combine all collected content
+            full_content = "".join(collected_content)
+
+            logger.info(f"[GEMINI-IMG] Stream complete. Content length={len(full_content)}, "
+                        f"parts={len(collected_parts)}")
+
+            # Try to extract image from collected parts (multimodal response)
+            for part in collected_parts:
+                if isinstance(part, dict):
+                    if part.get("type") == "image_url":
+                        img_url = part.get("image_url", {}).get("url", "")
+                        if img_url.startswith("data:"):
+                            b64_data = img_url.split(",", 1)[1] if "," in img_url else img_url
+                            img_data = base64.b64decode(b64_data)
+                            with open(save_path, "wb") as f:
+                                f.write(img_data)
+                            logger.info(f"[GEMINI-IMG] ✅ Saved (part image_url b64): {save_path}")
+                            return save_path
+                        elif img_url.startswith("http"):
+                            async with httpx.AsyncClient(timeout=60) as dl:
+                                dl_resp = await dl.get(img_url)
+                                if dl_resp.status_code == 200:
+                                    with open(save_path, "wb") as f:
+                                        f.write(dl_resp.content)
+                                    logger.info(f"[GEMINI-IMG] ✅ Saved (part URL): {save_path}")
+                                    return save_path
+
+                    # Also check for inline_data format (Gemini native)
+                    if "inline_data" in part:
+                        b64_data = part["inline_data"].get("data", "")
+                        if b64_data:
+                            img_data = base64.b64decode(b64_data)
+                            with open(save_path, "wb") as f:
+                                f.write(img_data)
+                            logger.info(f"[GEMINI-IMG] ✅ Saved (inline_data): {save_path}")
+                            return save_path
+
+            # Try to extract image from the full text content
+            if full_content:
+                # Check for data URI
+                if "data:image" in full_content:
+                    b64_match = re.search(r'data:image/[^;]+;base64,([A-Za-z0-9+/=\n]+)', full_content)
+                    if b64_match:
+                        b64_data = b64_match.group(1).replace("\n", "")
+                        img_data = base64.b64decode(b64_data)
+                        with open(save_path, "wb") as f:
+                            f.write(img_data)
+                        logger.info(f"[GEMINI-IMG] ✅ Saved (text data URI): {save_path}")
+                        return save_path
+
+                # Check for raw base64 (long alphanumeric string, common in Gemini responses)
+                # Base64 PNG starts with iVBOR, JPEG starts with /9j/
+                b64_raw = re.search(r'(iVBOR[A-Za-z0-9+/=\n]{1000,}|/9j/[A-Za-z0-9+/=\n]{1000,})', full_content)
+                if b64_raw:
+                    b64_data = b64_raw.group(1).replace("\n", "")
                     img_data = base64.b64decode(b64_data)
                     with open(save_path, "wb") as f:
                         f.write(img_data)
-                    logger.info(f"[GEMINI-IMG] ✅ Saved product scene (string b64): {save_path}")
+                    logger.info(f"[GEMINI-IMG] ✅ Saved (raw b64): {save_path}")
                     return save_path
 
-                # Try to find base64 image data in the text
-                import re
-                b64_match = re.search(r'data:image/[^;]+;base64,([A-Za-z0-9+/=]+)', content)
-                if b64_match:
-                    img_data = base64.b64decode(b64_match.group(1))
-                    with open(save_path, "wb") as f:
-                        f.write(img_data)
-                    logger.info(f"[GEMINI-IMG] ✅ Saved product scene (regex b64): {save_path}")
-                    return save_path
+                # Check for HTTP URL to image
+                url_match = re.search(r'(https?://[^\s"\'<>]+\.(?:png|jpg|jpeg|webp))', full_content)
+                if url_match:
+                    img_url = url_match.group(1)
+                    async with httpx.AsyncClient(timeout=60) as dl:
+                        dl_resp = await dl.get(img_url)
+                        if dl_resp.status_code == 200:
+                            with open(save_path, "wb") as f:
+                                f.write(dl_resp.content)
+                            logger.info(f"[GEMINI-IMG] ✅ Saved (text URL): {save_path}")
+                            return save_path
 
-            logger.warning(f"[GEMINI-IMG] Could not extract image from response. Content type: {type(content)}, "
-                          f"preview: {str(content)[:200]}")
+            logger.warning(f"[GEMINI-IMG] Could not extract image. "
+                          f"content_len={len(full_content)}, parts={len(collected_parts)}, "
+                          f"content_preview={full_content[:300]}")
             return ""
 
         except Exception as e:
