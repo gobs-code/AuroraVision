@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════
    AuroraVision 启动页
-   设计参考：微信官方设计规范 + Apple 登录页
+   设计参考：微信官方设计规范 + Apple 风格
    大量留白、克制用色、层次分明
    ═══════════════════════════════════════════ */
 
@@ -8,51 +8,51 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fff;
-  padding: 0 56rpx;
+  background: #ffffff;
+  padding: 0 48rpx;
   box-sizing: border-box;
 }
 
-/* ── 品牌区（占据上半屏，大量留白） ── */
+/* ── 品牌区 ── */
 .hero {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 120rpx;
-  padding-bottom: 40rpx;
+  padding-top: 140rpx;
+  padding-bottom: 60rpx;
 }
 
 .logo-box {
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: 32rpx;
-  background: linear-gradient(145deg, #6366f1, #3b82f6);
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(145deg, #6366f1, #818cf8);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 16rpx 48rpx rgba(99, 102, 241, 0.25);
+  box-shadow: 0 12rpx 40rpx rgba(99, 102, 241, 0.2);
 }
 
 .logo-star {
-  font-size: 56rpx;
+  font-size: 52rpx;
   color: #fff;
 }
 
 .app-name {
-  font-size: 48rpx;
+  font-size: 44rpx;
   font-weight: 700;
-  color: #111;
-  margin-top: 32rpx;
+  color: #000;
+  margin-top: 28rpx;
   letter-spacing: 1rpx;
 }
 
 .app-slogan {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #999;
-  margin-top: 12rpx;
-  letter-spacing: 1rpx;
+  margin-top: 10rpx;
+  letter-spacing: 0.5rpx;
 }
 
 /* ── 加载状态 ── */
@@ -65,9 +65,9 @@
 }
 
 .spinner {
-  width: 44rpx;
-  height: 44rpx;
-  border: 4rpx solid #eee;
+  width: 40rpx;
+  height: 40rpx;
+  border: 3rpx solid #f0f0f0;
   border-top-color: #6366f1;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
@@ -76,31 +76,31 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .hint {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #bbb;
   margin-top: 20rpx;
 }
 
 /* ── 登录区域 ── */
 .login-area {
-  padding-bottom: 24rpx;
+  padding-bottom: 20rpx;
 }
 
-/* 微信手机号一键登录 - 主按钮 */
+/* ── 微信快捷登录按钮（WeChat 绿） ── */
 .btn-wx {
   width: 100%;
-  height: 100rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  background: #111;
+  height: 96rpx;
+  line-height: 96rpx;
+  padding: 0;
+  margin: 0;
+  background: #07c160;
   color: #fff;
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 600;
-  border-radius: 24rpx;
-  border: none;
   letter-spacing: 1rpx;
+  border-radius: 48rpx;
+  border: none;
+  text-align: center;
 }
 
 .btn-wx::after {
@@ -108,15 +108,11 @@
 }
 
 .btn-wx[disabled] {
-  background: #666;
-  color: #ccc;
+  background: #07c160;
+  opacity: 0.5;
 }
 
-.btn-wx-icon {
-  font-size: 36rpx;
-}
-
-/* 分割线 */
+/* ── 分割线 ── */
 .divider {
   display: flex;
   align-items: center;
@@ -126,35 +122,43 @@
 .divider-line {
   flex: 1;
   height: 1rpx;
-  background: #eee;
+  background: #f0f0f0;
 }
 
 .divider-text {
-  font-size: 24rpx;
+  font-size: 22rpx;
   color: #ccc;
-  padding: 0 24rpx;
+  padding: 0 28rpx;
 }
 
-/* 手机号展开入口 */
+/* ── 切换到验证码登录 ── */
 .sms-toggle {
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding: 16rpx 0;
+  padding: 20rpx 0;
+  gap: 4rpx;
 }
 
 .sms-toggle-text {
   font-size: 28rpx;
-  color: #6366f1;
+  color: #666;
   font-weight: 500;
 }
 
-/* 手机号表单 */
+.sms-toggle-arrow {
+  font-size: 32rpx;
+  color: #999;
+  margin-left: 4rpx;
+}
+
+/* ── 手机号验证码表单 ── */
 .sms-form {
-  animation: fadeIn 0.25s ease;
+  animation: fadeIn 0.3s ease;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8rpx); }
+  from { opacity: 0; transform: translateY(12rpx); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -162,12 +166,19 @@
   margin-bottom: 24rpx;
 }
 
+.field-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 12rpx;
+}
+
 .field-input {
   width: 100%;
-  height: 96rpx;
-  background: #f7f7f8;
-  border-radius: 20rpx;
-  padding: 0 32rpx;
+  height: 92rpx;
+  background: #f8f8f8;
+  border-radius: 16rpx;
+  padding: 0 28rpx;
   font-size: 30rpx;
   color: #111;
   box-sizing: border-box;
@@ -190,14 +201,14 @@
 }
 
 .send-btn {
-  height: 96rpx;
-  min-width: 160rpx;
+  height: 92rpx;
+  min-width: 180rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   background: #f0eeff;
-  border-radius: 20rpx;
-  padding: 0 24rpx;
+  border-radius: 16rpx;
+  padding: 0 28rpx;
   font-size: 26rpx;
   font-weight: 600;
   color: #6366f1;
@@ -209,17 +220,18 @@
   color: #ccc;
 }
 
+/* 登录按钮（黑色） */
 .btn-login {
   width: 100%;
   height: 96rpx;
-  background: linear-gradient(135deg, #6366f1, #3b82f6);
+  background: #111;
   color: #fff;
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 600;
-  border-radius: 20rpx;
+  border-radius: 48rpx;
   border: none;
-  margin-top: 8rpx;
-  letter-spacing: 2rpx;
+  margin-top: 12rpx;
+  letter-spacing: 1rpx;
 }
 
 .btn-login::after {
@@ -230,13 +242,26 @@
   opacity: 0.5;
 }
 
+/* ── 返回微信快捷登录 ── */
+.back-toggle {
+  display: flex;
+  justify-content: center;
+  padding: 32rpx 0 0;
+}
+
+.back-toggle-text {
+  font-size: 26rpx;
+  color: #999;
+}
+
 /* ── 底部 ── */
 .footer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 32rpx 0 64rpx;
-  gap: 20rpx;
+  padding: 28rpx 0;
+  padding-bottom: calc(28rpx + env(safe-area-inset-bottom));
+  gap: 16rpx;
 }
 
 .skip {
@@ -249,6 +274,6 @@
 }
 
 .agreement {
-  font-size: 22rpx;
-  color: #ccc;
+  font-size: 20rpx;
+  color: #d0d0d0;
 }
