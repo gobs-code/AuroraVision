@@ -178,44 +178,16 @@ def _load_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
-# Style-specific text design presets (Tmall/JD inspired)
-TEXT_STYLE_PRESETS = {
-    "简约": {
-        "text_color": (50, 50, 50),
-        "shadow_color": (255, 255, 255, 120),
-        "accent_color": (230, 57, 70),
-        "bg_style": "pill_light",
-        "position": "bottom-left",
-    },
-    "场景": {
-        "text_color": (255, 255, 255),
-        "shadow_color": (0, 0, 0, 160),
-        "accent_color": (255, 183, 77),
-        "bg_style": "gradient_dark",
-        "position": "bottom-left",
-    },
-    "轻奢": {
-        "text_color": (232, 203, 150),
-        "shadow_color": (0, 0, 0, 180),
-        "accent_color": (212, 175, 55),
-        "bg_style": "luxury_badge",
-        "position": "bottom-center",
-    },
-    "渐变": {
-        "text_color": (255, 255, 255),
-        "shadow_color": (80, 60, 120, 140),
-        "accent_color": (162, 89, 255),
-        "bg_style": "pill_vibrant",
-        "position": "bottom-center",
-    },
-    "自然": {
-        "text_color": (255, 255, 255),
-        "shadow_color": (40, 60, 20, 160),
-        "accent_color": (76, 175, 80),
-        "bg_style": "gradient_dark",
-        "position": "bottom-left",
-    },
-}
+def _detect_region_brightness(image: Image.Image, region: tuple) -> float:
+    """Detect average brightness of a region (0-255)."""
+    x1, y1, x2, y2 = region
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(image.width, x2), min(image.height, y2)
+    if x2 <= x1 or y2 <= y1:
+        return 128.0
+    crop = image.crop((x1, y1, x2, y2)).convert("L")
+    import numpy as np
+    return float(np.mean(np.array(crop)))
 
 
 def add_text_overlay(
@@ -224,14 +196,13 @@ def add_text_overlay(
     style: str = "",
     position: str = "",
 ) -> Image.Image:
-    """Add professional e-commerce promotional text overlay.
+    """Add minimal, professional text overlay — clean typography only.
 
-    Creates Tmall/JD-quality text overlays with:
-    - Bold Chinese typography
-    - Style-specific color schemes
-    - Drop shadows and glow effects
-    - Decorative accent elements
-    - Professional badge/pill backgrounds
+    Design philosophy: Less is more. No colored badges, no borders, no dots,
+    no gradient pills. Just clean bold text with a subtle frosted glass backdrop,
+    like Apple/Nike/MUJI product imagery.
+
+    Auto-detects background brightness to choose white or dark text.
     """
     if not text or not text.strip():
         return image
@@ -239,17 +210,9 @@ def add_text_overlay(
     img = image.copy().convert("RGBA")
     w, h = img.size
 
-    # Get style preset
-    preset = TEXT_STYLE_PRESETS.get(style, TEXT_STYLE_PRESETS.get("简约"))
-    text_color = preset["text_color"]
-    shadow_color = preset["shadow_color"]
-    accent_color = preset["accent_color"]
-    bg_style = preset["bg_style"]
-    pos = position or preset["position"]
-
-    # Calculate font size relative to image (adaptive)
-    base_font_size = max(int(w * 0.045), 28)
-    font = _load_font(base_font_size, bold=True)
+    # Font: clean, bold, proportional to image
+    font_size = max(int(w * 0.05), 32)
+    font = _load_font(font_size, bold=True)
 
     # Measure text
     temp_draw = ImageDraw.Draw(img)
@@ -257,141 +220,65 @@ def add_text_overlay(
     tw = bbox[2] - bbox[0]
     th = bbox[3] - bbox[1]
 
-    # Calculate position
-    pad_x = int(w * 0.04)
-    pad_y = int(h * 0.03)
-    inner_pad_x = int(base_font_size * 0.7)
-    inner_pad_y = int(base_font_size * 0.4)
+    # Position: bottom-left with comfortable margin
+    margin_x = int(w * 0.06)
+    margin_y = int(h * 0.05)
+    pad_x = int(font_size * 0.6)
+    pad_y = int(font_size * 0.35)
 
-    if pos == "bottom-left":
-        tx = pad_x + inner_pad_x
-        ty = h - th - pad_y - inner_pad_y
-    elif pos == "bottom-center":
-        tx = (w - tw) // 2
-        ty = h - th - pad_y - inner_pad_y
-    elif pos == "top-left":
-        tx = pad_x + inner_pad_x
-        ty = pad_y + inner_pad_y
-    elif pos == "top-center":
-        tx = (w - tw) // 2
-        ty = pad_y + inner_pad_y
+    tx = margin_x + pad_x
+    ty = h - th - margin_y - pad_y
+
+    # Detect brightness of the text region to auto-pick colors
+    region = (tx - pad_x, ty - pad_y, tx + tw + pad_x, ty + th + pad_y)
+    brightness = _detect_region_brightness(img, region)
+
+    if brightness > 160:
+        # Light background → dark text, light frosted glass
+        text_color = (30, 30, 35, 245)
+        glass_color = (255, 255, 255, 140)
+    elif brightness > 90:
+        # Medium background → white text, dark frosted glass
+        text_color = (255, 255, 255, 250)
+        glass_color = (0, 0, 0, 100)
     else:
-        tx = (w - tw) // 2
-        ty = h - th - pad_y - inner_pad_y
+        # Dark background → white text, subtle dark glass
+        text_color = (255, 255, 255, 250)
+        glass_color = (0, 0, 0, 80)
 
-    # ── Draw background style ──
+    # ── Frosted glass backdrop (subtle, rounded, no border) ──
     overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     overlay_draw = ImageDraw.Draw(overlay)
 
-    badge_x1 = tx - inner_pad_x
-    badge_y1 = ty - inner_pad_y
-    badge_x2 = tx + tw + inner_pad_x
-    badge_y2 = ty + th + inner_pad_y
-    badge_radius = int(base_font_size * 0.3)
+    badge_x1 = tx - pad_x
+    badge_y1 = ty - pad_y
+    badge_x2 = tx + tw + pad_x
+    badge_y2 = ty + th + pad_y
+    radius = int(font_size * 0.25)
 
-    if bg_style == "pill_light":
-        # Frosted glass effect - light semi-transparent with blur
-        overlay_draw.rounded_rectangle(
-            [badge_x1, badge_y1, badge_x2, badge_y2],
-            radius=badge_radius,
-            fill=(255, 255, 255, 180),
-        )
-        # Accent line on left
-        accent_line_w = max(4, int(base_font_size * 0.1))
-        overlay_draw.rounded_rectangle(
-            [badge_x1, badge_y1, badge_x1 + accent_line_w, badge_y2],
-            radius=accent_line_w // 2,
-            fill=(*accent_color, 240),
-        )
-
-    elif bg_style == "gradient_dark":
-        # Dark gradient badge
-        badge_h = badge_y2 - badge_y1
-        for i in range(badge_h):
-            alpha = int(160 + 40 * (i / badge_h))
-            alpha = min(alpha, 200)
-            overlay_draw.rounded_rectangle(
-                [badge_x1, badge_y1 + i, badge_x2, badge_y1 + i + 1],
-                radius=0,
-                fill=(20, 20, 30, alpha),
-            )
-        # Re-draw rounded corners by masking
-        mask = Image.new("L", img.size, 0)
-        mask_draw = ImageDraw.Draw(mask)
-        mask_draw.rounded_rectangle(
-            [badge_x1, badge_y1, badge_x2, badge_y2],
-            radius=badge_radius,
-            fill=255,
-        )
-        overlay.putalpha(Image.composite(overlay.split()[3], Image.new("L", img.size, 0), mask))
-        # Accent dot
-        dot_r = max(5, int(base_font_size * 0.15))
-        dot_x = badge_x1 + inner_pad_x // 2
-        dot_y = (badge_y1 + badge_y2) // 2
-        overlay_draw = ImageDraw.Draw(overlay)
-        overlay_draw.ellipse(
-            [dot_x - dot_r, dot_y - dot_r, dot_x + dot_r, dot_y + dot_r],
-            fill=(*accent_color, 230),
-        )
-
-    elif bg_style == "luxury_badge":
-        # Gold-bordered luxury badge
-        overlay_draw.rounded_rectangle(
-            [badge_x1, badge_y1, badge_x2, badge_y2],
-            radius=badge_radius,
-            fill=(15, 15, 20, 190),
-        )
-        # Gold border
-        border_w = max(2, int(base_font_size * 0.06))
-        overlay_draw.rounded_rectangle(
-            [badge_x1, badge_y1, badge_x2, badge_y2],
-            radius=badge_radius,
-            outline=(*accent_color, 200),
-            width=border_w,
-        )
-        # Inner glow line
-        overlay_draw.rounded_rectangle(
-            [badge_x1 + border_w + 1, badge_y1 + border_w + 1,
-             badge_x2 - border_w - 1, badge_y2 - border_w - 1],
-            radius=max(1, badge_radius - border_w),
-            outline=(accent_color[0], accent_color[1], accent_color[2], 60),
-            width=1,
-        )
-
-    elif bg_style == "pill_vibrant":
-        # Vibrant gradient pill
-        overlay_draw.rounded_rectangle(
-            [badge_x1, badge_y1, badge_x2, badge_y2],
-            radius=badge_radius,
-            fill=(accent_color[0], accent_color[1], accent_color[2], 160),
-        )
-        # Lighter top edge for 3D effect
-        overlay_draw.rounded_rectangle(
-            [badge_x1, badge_y1, badge_x2, badge_y1 + (badge_y2 - badge_y1) // 3],
-            radius=badge_radius,
-            fill=(255, 255, 255, 30),
-        )
-
+    overlay_draw.rounded_rectangle(
+        [badge_x1, badge_y1, badge_x2, badge_y2],
+        radius=radius,
+        fill=glass_color,
+    )
     img = Image.alpha_composite(img, overlay)
 
-    # ── Draw text with shadow ──
-    text_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-
-    # Shadow (offset + blur)
-    shadow_offset = max(2, int(base_font_size * 0.04))
+    # ── Text with soft shadow for readability ──
+    # Shadow
     shadow_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     shadow_draw = ImageDraw.Draw(shadow_layer)
+    shadow_alpha = 80 if brightness > 160 else 120
     shadow_draw.text(
-        (tx + shadow_offset, ty + shadow_offset),
-        text, font=font,
-        fill=shadow_color,
+        (tx + 1, ty + 2), text, font=font,
+        fill=(0, 0, 0, shadow_alpha),
     )
-    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=max(2, shadow_offset)))
+    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=3))
     img = Image.alpha_composite(img, shadow_layer)
 
     # Main text
+    text_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     text_draw = ImageDraw.Draw(text_layer)
-    text_draw.text((tx, ty), text, font=font, fill=(*text_color, 255))
+    text_draw.text((tx, ty), text, font=font, fill=text_color)
     img = Image.alpha_composite(img, text_layer)
 
     return img.convert("RGB")
