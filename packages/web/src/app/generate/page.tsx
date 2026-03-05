@@ -25,10 +25,10 @@ interface UploadedImage {
 }
 
 /* ─── Tab Config ─── */
-const TOOL_TABS: { key: OutputType; label: string; icon: any; desc: string }[] = [
-  { key: "main_image", label: "商品主图", icon: Image, desc: "AI 一键生成 5 套电商主图" },
+const TOOL_TABS: { key: OutputType; label: string; icon: any; desc: string; badge?: string }[] = [
+  { key: "main_image", label: "商品主图", icon: Image, desc: "AI 一键生成 5 套电商主图", badge: "热门" },
   { key: "detail_page", label: "详情页", icon: FileText, desc: "AI 智能生成详情页模块" },
-  { key: "video", label: "短视频", icon: Film, desc: "AI 生成产品展示视频" },
+  { key: "video", label: "短视频", icon: Film, desc: "AI 生成产品展示视频", badge: "Beta" },
 ];
 
 /* ─── Style Config (matches backend 5 schemes) ─── */
@@ -203,6 +203,14 @@ export default function GeneratePage() {
                 >
                   <Icon className={cn("w-4 h-4 sm:w-[18px] sm:h-[18px]", active ? "text-violet-600" : "")} />
                   <span>{tab.label}</span>
+                  {tab.badge && (
+                    <span className={cn(
+                      "absolute -top-1.5 -right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none",
+                      tab.badge === "热门"
+                        ? "bg-gradient-to-r from-orange-400 to-rose-400 text-white"
+                        : "bg-violet-100 text-violet-600"
+                    )}>{tab.badge}</span>
+                  )}
                 </button>
               );
             })}
