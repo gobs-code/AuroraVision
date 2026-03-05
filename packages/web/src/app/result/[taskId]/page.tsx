@@ -32,6 +32,7 @@ export default function ResultPage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [detailDownloading, setDetailDownloading] = useState(false);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -355,6 +356,54 @@ export default function ResultPage() {
             </div>
           ) : (
             <div className="p-4 sm:p-6 md:p-8">
+              {/* Action buttons - above phone mockup for visibility */}
+              <div className="flex items-center justify-center gap-3 mb-6">
+                <button type="button" disabled={refreshing}
+                  onClick={async () => {
+                    setRefreshing(true);
+                    try { await fetchTask(); toast.success("已刷新"); }
+                    catch { toast.error("刷新失败"); }
+                    finally { setRefreshing(false); }
+                  }}
+                  className="btn-secondary text-sm py-2.5 px-5">
+                  <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? "animate-spin" : ""}`} />
+                  {refreshing ? "刷新中..." : "刷新详情页"}
+                </button>
+                <button type="button" disabled={detailDownloading}
+                  onClick={async () => {
+                    const imageUrls = detailPages
+                      .filter((m: DetailPageModule) => m.image_url)
+                      .map((m: DetailPageModule) => m.image_url!);
+                    if (imageUrls.length === 0) { toast.error("没有可下载的图片"); return; }
+                    setDetailDownloading(true);
+                    try {
+                      for (let i = 0; i < imageUrls.length; i++) {
+                        try {
+                          const resp = await fetch(imageUrls[i]);
+                          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                          const blob = await resp.blob();
+                          const blobUrl = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = blobUrl;
+                          a.download = `detail_${i + 1}.png`;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(blobUrl);
+                          await new Promise(r => setTimeout(r, 600));
+                        } catch (e) { toast.error(`第${i + 1}张下载失败`); }
+                      }
+                      toast.success(`已下载 ${imageUrls.length} 张详情页图片`);
+                    } catch { toast.error("下载出错"); }
+                    finally { setDetailDownloading(false); }
+                  }}
+                  className="btn-primary text-sm py-2.5 px-5">
+                  {detailDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                  {detailDownloading ? "下载中..." : `下载全部图片 (${detailPages.filter((m: DetailPageModule) => m.image_url).length})`}
+                </button>
+              </div>
+
+              {/* Phone mockup */}
               <div className="max-w-2xl mx-auto">
                 <div className="bg-gray-900 rounded-[2.5rem] p-3 sm:p-4 shadow-2xl">
                   <div className="bg-white rounded-[2rem] overflow-hidden">
@@ -397,35 +446,7 @@ export default function ResultPage() {
                   </div>
                 </div>
               </div>
-              <div className="text-center mt-6">
-                <p className="text-xs text-gray-400 mb-3">共 {detailPages.length} 个模块</p>
-                <button type="button" disabled={downloading} onClick={async () => {
-                  const imageUrls = detailPages.filter((m: DetailPageModule) => m.image_url).map((m: DetailPageModule) => m.image_url!);
-                  if (imageUrls.length === 0) { toast.error("没有可下载的图片"); return; }
-                  setDownloading(true);
-                  try {
-                    for (let i = 0; i < imageUrls.length; i++) {
-                      try {
-                        const resp = await fetch(imageUrls[i]);
-                        const blob = await resp.blob();
-                        const blobUrl = URL.createObjectURL(blob);
-                        const a = document.createElement("a");
-                        a.href = blobUrl;
-                        a.download = `detail_${i + 1}.png`;
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                        URL.revokeObjectURL(blobUrl);
-                        await new Promise(r => setTimeout(r, 500));
-                      } catch { toast.error(`第${i + 1}张下载失败`); }
-                    }
-                    toast.success(`已下载 ${imageUrls.length} 张图片`);
-                  } finally { setDownloading(false); }
-                }} className="btn-secondary text-sm">
-                  {downloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-                  {downloading ? "下载中..." : "下载详情页素材"}
-                </button>
-              </div>
+              <p className="text-xs text-gray-400 text-center mt-4">共 {detailPages.length} 个模块</p>
             </div>
           )
         )}
