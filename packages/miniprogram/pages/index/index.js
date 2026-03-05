@@ -22,7 +22,7 @@ Page({
 
   onLoad() {
     if (app.globalData.token) {
-      this.data.isLoggedIn = true;
+      this.setData({ isLoggedIn: true });
       this.goWebview();
     } else {
       this.setData({ showLogin: true });
@@ -45,7 +45,8 @@ Page({
 
   // ── 发送验证码 ──
   sendCode() {
-    const { phone } = this.data;
+    const { phone, codeCooldown } = this.data;
+    if (codeCooldown > 0) return; // 冷却中
     if (!phone || phone.length !== 11) {
       wx.showToast({ title: "请输入正确手机号", icon: "none" });
       return;
@@ -54,6 +55,7 @@ Page({
     wx.request({
       url: `${app.globalData.apiBaseURL}/auth/send-code`,
       method: "POST",
+      header: { "Content-Type": "application/json" },
       data: { phone },
       success: (res) => {
         if (res.statusCode === 200) {
@@ -121,12 +123,13 @@ Page({
     wx.request({
       url: `${app.globalData.apiBaseURL}/auth/wx-phone-login`,
       method: "POST",
+      header: { "Content-Type": "application/json" },
       data: { code },
       success: (res) => {
-        if (res.statusCode === 200 && res.data.token) {
-          app.globalData.token = res.data.token;
+        if (res.statusCode === 200 && res.data.access_token) {
+          app.globalData.token = res.data.access_token;
           app.globalData.userInfo = res.data.user;
-          wx.setStorageSync("token", res.data.token);
+          wx.setStorageSync("token", res.data.access_token);
           wx.setStorageSync("userInfo", res.data.user);
           wx.showToast({ title: "登录成功", icon: "success" });
           setTimeout(() => this.goWebview(), 500);

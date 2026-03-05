@@ -61,12 +61,13 @@ App({
       wx.request({
         url: `${this.globalData.apiBaseURL}/auth/sms-login`,
         method: "POST",
+        header: { "Content-Type": "application/json" },
         data: { phone, code },
         success: (res) => {
-          if (res.statusCode === 200 && res.data.token) {
-            this.globalData.token = res.data.token;
+          if (res.statusCode === 200 && res.data.access_token) {
+            this.globalData.token = res.data.access_token;
             this.globalData.userInfo = res.data.user;
-            wx.setStorageSync("token", res.data.token);
+            wx.setStorageSync("token", res.data.access_token);
             wx.setStorageSync("userInfo", res.data.user);
             resolve(res.data);
           } else {
