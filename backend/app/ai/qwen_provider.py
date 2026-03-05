@@ -1,6 +1,7 @@
 import json
 import logging
 import asyncio
+import base64
 import httpx
 import dashscope
 from dashscope import ImageSynthesis, Generation, MultiModalConversation
@@ -363,6 +364,147 @@ class QwenProvider(AIProvider):
             import traceback
             logger.error(traceback.format_exc())
             return []
+
+    async def generate_product_scene(self, product_image_path: str, bg_prompt: str,
+                                       save_path: str) -> str:
+        """Use Gemini 3.1 Flash Image Preview to generate a product photo with background.
+
+        Sends the product RGBA image + prompt to Gemini, which generates a complete
+        e-commerce product photo with the product naturally placed on the described background.
+
+        Returns: saved file path on success, empty string on failure.
+        """
+        api_url = settings.GEMINI_IMAGE_GEN_API_URL
+        api_key = settings.GEMINI_IMAGE_GEN_API_KEY
+
+        if not api_key or not api_url:
+            logger.warning("[GEMINI-IMG] No API key or URL configured, skipping")
+            return ""
+
+        try:
+            # Read and encode the product image as base64
+            local_path = product_image_path
+            if local_path.startswith("file://"):
+                local_path = local_path[7:]
+
+            with open(local_path, "rb") as f:
+                img_bytes = f.read()
+            img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+
+            prompt_text = (
+                f"You are a professional e-commerce product photographer. "
+                f"Take this product image (transparent background) and create a high-quality "
+                f"e-commerce product photo by placing it naturally on the following background:\n\n"
+                f"{bg_prompt}\n\n"
+                f"Requirements:\n"
+                f"- Keep the product EXACTLY as it appears, do not modify the product itself\n"
+                f"- The product should be centered and properly scaled\n"
+                f"- Add natural shadows and reflections that match the background lighting\n"
+                f"- The result should look like a professional product photo from Tmall or Amazon\n"
+                f"- Output resolution should be high quality, suitable for e-commerce use\n"
+                f"- Do NOT add any text, watermarks, or logos"
+            )
+
+            request_body = {
+                "model": settings.GEMINI_IMAGE_GEN_MODEL,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:image/png;base64,{img_b64}"
+                                }
+                            },
+                            {
+                                "type": "text",
+                                "text": prompt_text
+                            }
+                        ]
+                    }
+                ],
+                "stream": False,
+            }
+
+            headers = {
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            }
+
+            logger.info(f"[GEMINI-IMG] Generating product scene: {bg_prompt[:80]}...")
+
+            async with httpx.AsyncClient(timeout=120) as client:
+                resp = await client.post(api_url, json=request_body, headers=headers)
+
+            if resp.status_code != 200:
+                logger.error(f"[GEMINI-IMG] API error: status={resp.status_code}, body={resp.text[:300]}")
+                return ""
+
+            result = resp.json()
+            choices = result.get("choices", [])
+            if not choices:
+                logger.error(f"[GEMINI-IMG] No choices in response: {json.dumps(result)[:300]}")
+                return ""
+
+            # Extract image from response - could be base64 in content
+            message = choices[0].get("message", {})
+            content = message.get("content", "")
+
+            # The response might contain the image as base64 inline or as parts
+            # Handle different response formats
+            if isinstance(content, list):
+                # Multimodal response with parts
+                for part in content:
+                    if isinstance(part, dict):
+                        if part.get("type") == "image_url":
+                            img_url = part.get("image_url", {}).get("url", "")
+                            if img_url.startswith("data:"):
+                                # base64 inline image
+                                b64_data = img_url.split(",", 1)[1] if "," in img_url else img_url
+                                img_data = base64.b64decode(b64_data)
+                                with open(save_path, "wb") as f:
+                                    f.write(img_data)
+                                logger.info(f"[GEMINI-IMG] ✅ Saved product scene (inline b64): {save_path}")
+                                return save_path
+                            elif img_url.startswith("http"):
+                                # URL - download it
+                                async with httpx.AsyncClient(timeout=60) as dl_client:
+                                    dl_resp = await dl_client.get(img_url)
+                                    if dl_resp.status_code == 200:
+                                        with open(save_path, "wb") as f:
+                                            f.write(dl_resp.content)
+                                        logger.info(f"[GEMINI-IMG] ✅ Saved product scene (URL): {save_path}")
+                                        return save_path
+            elif isinstance(content, str):
+                # Check if it's a base64 image string or contains one
+                if content.startswith("data:image"):
+                    b64_data = content.split(",", 1)[1] if "," in content else content
+                    img_data = base64.b64decode(b64_data)
+                    with open(save_path, "wb") as f:
+                        f.write(img_data)
+                    logger.info(f"[GEMINI-IMG] ✅ Saved product scene (string b64): {save_path}")
+                    return save_path
+
+                # Try to find base64 image data in the text
+                import re
+                b64_match = re.search(r'data:image/[^;]+;base64,([A-Za-z0-9+/=]+)', content)
+                if b64_match:
+                    img_data = base64.b64decode(b64_match.group(1))
+                    with open(save_path, "wb") as f:
+                        f.write(img_data)
+                    logger.info(f"[GEMINI-IMG] ✅ Saved product scene (regex b64): {save_path}")
+                    return save_path
+
+            logger.warning(f"[GEMINI-IMG] Could not extract image from response. Content type: {type(content)}, "
+                          f"preview: {str(content)[:200]}")
+            return ""
+
+        except Exception as e:
+            logger.error(f"[GEMINI-IMG] Generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return ""
 
     async def generate_text(self, prompt: str) -> str:
         """Use Qwen-max to generate text content."""

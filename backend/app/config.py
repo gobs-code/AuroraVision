@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     GEMINI_TEXT_MODEL: str = "gemini-2.5-flash-preview-05-20"
     GEMINI_IMAGE_MODEL: str = "imagen-3.0-generate-002"
 
+    # Gemini Flash Image Generation (OpenAI-compatible proxy)
+    GEMINI_IMAGE_GEN_API_URL: str = "https://api.vectorengine.ai/v1/chat/completions"
+    GEMINI_IMAGE_GEN_API_KEY: str = ""
+    GEMINI_IMAGE_GEN_MODEL: str = "gemini-3.1-flash-image-preview"
+
     # Alibaba Cloud SMS
     ALIYUN_ACCESS_KEY_ID: str = ""
     ALIYUN_ACCESS_KEY_SECRET: str = ""
