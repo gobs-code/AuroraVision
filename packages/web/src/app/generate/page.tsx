@@ -229,7 +229,7 @@ export default function GeneratePage() {
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
 
           {/* ═══ Left Column: Upload + Selling Points (3/5) ═══ */}
-          <div className="lg:col-span-3 space-y-5">
+          <div className="lg:col-span-3 flex flex-col gap-5">
 
             {/* Upload Card */}
             <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-5">
@@ -317,8 +317,8 @@ export default function GeneratePage() {
               )}
             </div>
 
-            {/* Selling Points Card */}
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-5">
+            {/* Selling Points Card - grows to fill remaining height */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-5 flex-1 flex flex-col">
               <SectionHeader
                 icon={Type}
                 title={activeTab === "video" ? "视频文案要点" : "商品卖点"}
@@ -332,7 +332,7 @@ export default function GeneratePage() {
                   ? "描述视频要突出的卖点，如：轻量化设计仅280g，缓震回弹GEL技术..."
                   : "输入商品核心卖点，如：304不锈钢材质，大容量1.5L，12小时保温..."
                 }
-                className="w-full h-28 rounded-xl border border-gray-100 bg-gray-50/50 px-4 py-3.5 text-sm text-gray-700 placeholder:text-gray-300 focus:border-violet-200 focus:ring-2 focus:ring-violet-100 focus:bg-white outline-none resize-none transition-all duration-200"
+                className="w-full flex-1 min-h-[7rem] rounded-xl border border-gray-100 bg-gray-50/50 px-4 py-3.5 text-sm text-gray-700 placeholder:text-gray-300 focus:border-violet-200 focus:ring-2 focus:ring-violet-100 focus:bg-white outline-none resize-none transition-all duration-200"
               />
 
               <div className="flex flex-wrap gap-1.5 mt-3">
@@ -351,7 +351,7 @@ export default function GeneratePage() {
           </div>
 
           {/* ═══ Right Column: Settings (2/5) ═══ */}
-          <div className="lg:col-span-2 space-y-5">
+          <div className="lg:col-span-2 flex flex-col gap-5">
 
             {/* ── Main Image Settings ── */}
             {activeTab === "main_image" && (
@@ -386,8 +386,8 @@ export default function GeneratePage() {
                   </div>
                 </div>
 
-                {/* Platform */}
-                <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-5">
+                {/* Platform - grows to fill remaining height */}
+                <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-5 flex-1">
                   <SectionHeader icon={Monitor} title="投放平台" />
                   <div className="flex flex-wrap gap-2">
                     {PLATFORMS.map((p) => (
