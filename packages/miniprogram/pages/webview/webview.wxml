@@ -1,0 +1,13 @@
+<!--
+  web-view 核心页面
+  全屏加载 Next.js 网站，支持：
+  - URL 参数传递 token
+  - postMessage 双向通信
+  - 原生分享能力
+-->
+<web-view
+  src="{{url}}"
+  bindmessage="onMessage"
+  bindload="onWebviewLoad"
+  binderror="onWebviewError"
+/>

@@ -79,3 +79,12 @@
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* 小程序 web-view 环境：隐藏 web 端 Header（小程序自带导航栏） */
+html.in-miniprogram header,
+html.in-miniprogram nav {
+  display: none !important;
+}
+html.in-miniprogram main {
+  min-height: 100vh !important;
+}
