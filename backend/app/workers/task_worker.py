@@ -100,11 +100,16 @@ async def run_generation(
 
         # Generate video (actual MP4)
         if "video" in output_types:
+            # Prefer clean images (no text overlay) for video generation
+            video_image_urls = [
+                img.get("clean_url", "") or img.get("url", "")
+                for img in results.get("main_images", [])
+            ]
             video_result = await generate_video(
                 provider, task_id, product_info,
-                [img.get("url", "") for img in results.get("main_images", [])],
+                video_image_urls,
                 progress_callback,
-                uploaded_image_urls=image_urls,  # Pass original uploaded images for video
+                uploaded_image_urls=image_urls,  # Fallback: original uploaded images
             )
             results["video"] = video_result
 

@@ -246,20 +246,27 @@ async def generate_main_images(
                 img = Image.open(saved)
                 # Resize to target platform dimensions
                 img = _resize_to_target(img, target_size)
-                # Add text overlay
+
+                # Save a CLEAN version (no text overlay) for video generation
+                clean_filename = f"_clean_{out_filename}"
+                clean_path = os.path.join(save_dir, clean_filename)
+                img.save(clean_path, "PNG", quality=95)
+
+                # Add text overlay to the display version
                 text_overlay = scheme.get("text_overlay", "")
                 scheme_style = scheme.get("style", "")
                 if text_overlay:
                     img = add_text_overlay(img, text_overlay, style=scheme_style)
                 img.save(saved, "PNG", quality=95)
 
-                logger.info(f"[IMAGE_GEN] Scheme {idx+1} Gemini done: {out_filename}")
+                logger.info(f"[IMAGE_GEN] Scheme {idx+1} Gemini done: {out_filename} (clean: {clean_filename})")
                 return {
                     "scheme_name": scheme.get("name", f"方案{idx+1}"),
                     "style": scheme_style,
                     "description": scheme.get("description", ""),
                     "text_overlay": text_overlay,
                     "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+                    "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
                     "original_url": "",
                 }
 
@@ -344,17 +351,33 @@ async def _fallback_composite(
 
         text_overlay = scheme.get("text_overlay", "")
 
-        composite = composite_with_product(
+        # First create clean composite (no text) for video generation
+        clean_composite = composite_with_product(
             product_rgba=product_rgba,
             background_image=bg_image,
-            text_overlay=text_overlay,
+            text_overlay="",
             target_size=target_size,
             position="center",
         )
 
         filename = f"{uuid.uuid4()}.png"
+        clean_filename = f"_clean_{filename}"
         filepath = os.path.join(save_dir, filename)
-        composite.save(filepath, "PNG", quality=95)
+        clean_filepath = os.path.join(save_dir, clean_filename)
+        clean_composite.save(clean_filepath, "PNG", quality=95)
+
+        # Then create display version with text overlay
+        if text_overlay:
+            composite = composite_with_product(
+                product_rgba=product_rgba,
+                background_image=bg_image,
+                text_overlay=text_overlay,
+                target_size=target_size,
+                position="center",
+            )
+            composite.save(filepath, "PNG", quality=95)
+        else:
+            clean_composite.save(filepath, "PNG", quality=95)
 
         return {
             "scheme_name": scheme.get("name", f"方案{idx+1}"),
@@ -362,6 +385,7 @@ async def _fallback_composite(
             "description": scheme.get("description", ""),
             "text_overlay": text_overlay,
             "url": f"/api/generated/{task_id}/main_images/{filename}",
+            "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
             "original_url": bg_url or "",
         }
 
@@ -402,12 +426,14 @@ async def _fallback_text_to_image(
         if url:
             local_file = await download_image(url, save_dir)
             if local_file:
+                img_url = f"/api/generated/{task_id}/main_images/{local_file}"
                 return {
                     "scheme_name": scheme.get("name", f"方案{idx+1}"),
                     "style": scheme.get("style", ""),
                     "description": scheme.get("description", ""),
                     "text_overlay": scheme.get("text_overlay", ""),
-                    "url": f"/api/generated/{task_id}/main_images/{local_file}",
+                    "url": img_url,
+                    "clean_url": img_url,
                     "original_url": url,
                 }
         return None
