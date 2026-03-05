@@ -397,25 +397,24 @@ class QwenProvider(AIProvider):
             img_b64 = base64.b64encode(img_bytes).decode("utf-8")
 
             prompt_text = (
-                f"You are an elite e-commerce creative director. "
-                f"Take this product image (transparent background) and create a STUNNING "
-                f"e-commerce product photo.\n\n"
-                f"Background concept: {bg_prompt}\n\n"
-                f"Requirements:\n"
-                f"- Keep the product EXACTLY as it appears, do not modify the product itself\n"
-                f"- Only use the MAIN product body - if there are separate small parts (like loose soles, "
-                f"caps, or accessories floating separately), ignore them and focus on the complete main product\n"
-                f"- The product should be the HERO, properly centered and naturally placed on the surface\n"
-                f"- Create a rich, layered composition with depth (foreground elements, background blur, "
-                f"atmospheric lighting, decorative props)\n"
-                f"- Use professional photography lighting: rim light, accent light, natural shadows\n"
-                f"- The image should look like a professional product shoot\n"
-                f"- Output high resolution, photorealistic quality\n\n"
-                f"⚠️ ABSOLUTE RULE - NO TEXT IN THE IMAGE:\n"
-                f"- Do NOT render ANY text, characters, letters, numbers, Chinese characters, or words\n"
-                f"- Do NOT add any watermarks, logos, labels, price tags, or promotional text\n"
-                f"- The image must contain ZERO text of any kind - this is the most important rule\n"
-                f"- Generate the image directly, no explanation needed"
+                f"You are a world-class commercial product photographer. "
+                f"Take this product image (transparent background) and create a photorealistic "
+                f"e-commerce product photograph that looks indistinguishable from a real studio shoot.\n\n"
+                f"CREATIVE DIRECTION:\n{bg_prompt}\n\n"
+                f"PHOTOGRAPHY REQUIREMENTS:\n"
+                f"- Preserve the product EXACTLY as shown — same shape, color, texture, proportions. Do NOT alter, redesign, or reimagine the product\n"
+                f"- Focus on the MAIN product body only — ignore any floating separate parts (loose soles, caps, small accessories)\n"
+                f"- Product is the HERO: properly centered, filling 70-85% of the frame, naturally placed with realistic contact shadow\n"
+                f"- Create depth and dimension: foreground elements slightly out of focus, layered background with bokeh, atmospheric haze or light particles\n"
+                f"- Professional three-point lighting setup: soft key light, fill light to reduce harsh shadows, rim/back light for edge separation\n"
+                f"- Natural realistic shadows beneath the product (contact shadow + soft ambient shadow)\n"
+                f"- Color grading should match the mood described above — rich, cinematic, magazine-quality\n"
+                f"- Ultra-high resolution output, photorealistic commercial photography quality, 8K detail\n"
+                f"- The composition should look like it belongs in a premium brand's product catalog or Tmall flagship store\n\n"
+                f"⚠️ ABSOLUTE RULES:\n"
+                f"- ZERO text of any kind in the image — no letters, numbers, Chinese characters, watermarks, logos, labels, price tags, or promotional text\n"
+                f"- Do NOT add any text overlays, brand names, or annotations\n"
+                f"- Generate the image directly without any explanation"
             )
 
             # Build request following the vectorengine.ai API format
@@ -822,72 +821,99 @@ class QwenProvider(AIProvider):
 
         modules_text = "\n".join(module_instructions)
 
-        prompt = f"""基于以下商品信息，规划一个电商详情页结构（参考天猫/京东旗舰店详情页设计）：
+        prompt = f"""你是顶级电商详情页视觉总监。基于以下商品信息，规划一个高转化率的电商详情页（参考天猫/京东超级品牌日级别详情页设计）。
 
-商品品类：{product_info.get('category', '未知')}
-风格分析：{product_info.get('style_analysis', '')}
-商品卖点：{selling_points}
-核心特征：{', '.join(product_info.get('features', []))}
+## 商品信息
+- 品类：{product_info.get('category', '未知')}
+- 风格：{product_info.get('style_analysis', '')}
+- 卖点：{selling_points}
+- 特征：{', '.join(product_info.get('features', []))}
 
-设计风格要求：{style_desc}
+## 设计风格
+{style_desc}
 
-需要包含以下模块：
+## 需要模块
 {modules_text}
 
-⚠️ 极其重要的规则：
-1. 每个模块的prompt必须描述**完全不同的视觉场景和拍摄角度**，禁止千篇一律：
-   - hero首屏：宏大戏剧化场景，产品居中，大气磅礴，有光效粒子
-   - 各个selling_point：必须各不相同！例如：
-     * 微距特写镜头展示材质/纹理细节
-     * 动态使用场景（跑步中/手持中/穿戴中）
-     * 剖面图/爆炸图展示内部结构
-     * 对比图/前后对比效果
-     * 科技感全息投影风格
-   - scene使用场景：真实生活场景（户外、室内、办公室、运动场等）
-2. prompt中要包含具体的**拍摄角度**（俯视/侧面/45度/微距/广角等）
-3. prompt中要包含**光线描述**（自然光/逆光/侧光/霓虹/暖光等）
-4. 每个模块的背景颜色/色调必须有明显区分（明亮/暗调/暖色/冷色/渐变交替）
+## ⚠️ prompt撰写规范（极其重要！）
 
-请输出JSON格式（不要输出其他内容）：
+每个模块的 prompt 必须是**专业摄影级别的英文描述**，严格遵循以下模板结构：
+
+```
+Ultra-realistic [shot type] photograph of the product [action/placement description],
+[background/environment description],
+shot with [lens spec, e.g. 85mm prime lens, f/2.8],
+[lighting setup, e.g. three-point softbox lighting with warm key light from upper left],
+[color tone/mood, e.g. warm golden hour tones],
+[additional atmosphere, e.g. shallow depth of field, bokeh background],
+photorealistic commercial photography, 8K quality
+```
+
+### 各模块prompt风格要求（每个必须截然不同！）：
+
+**hero首屏** — 史诗级商业大片感
+- 广角镜头(24mm wide-angle)，产品居中偏下，大量负空间
+- 戏剧化灯光：rim light + volumetric fog/light rays
+- 宏大背景：大理石台面/无限延伸的抽象空间/渐变色彩背景
+- 色调：深色调或高对比度
+
+**selling_point卖点** — 每个卖点必须用完全不同的视觉手法！从以下手法中选择不同的：
+- 手法A：微距特写(100mm macro, f/4) — 极近距离展示材质纹理/缝线/面料细节，浅景深
+- 手法B：动态抓拍(1/500s shutter) — 产品在使用中的动态瞬间，有运动模糊
+- 手法C：45度俯拍(bird's eye tilted 45°) — 产品搭配精心摆放的配件道具flat lay
+- 手法D：侧面剪影(side profile, backlit) — 逆光轮廓，突出产品线条和形态
+- 手法E：环境肖像(35mm, f/1.8) — 产品融入精心布置的场景中，背景大虚化
+
+**scene场景** — 真实生活方式摄影
+- 纪实风格镜头(35mm or 50mm)，自然光线
+- 真实场景：客厅/咖啡馆/户外草地/办公桌/厨房操作台等
+- 有人物手部或局部入镜（但不露脸），增加使用感
+- 暖色调自然光，有窗户光或golden hour光线
+
+### 色调差异化规则
+模块之间的色调必须交替变化，禁止连续两个模块使用相似色调：
+- 深色系(dark moody) → 浅色系(bright airy) → 暖色系(warm golden) → 冷色系(cool blue) → 中性色(neutral earth tones)
+
+## 输出JSON格式（只输出JSON，不要其他内容）：
 {{
   "modules": [
     {{
       "type": "hero",
-      "title": "8字以内的大标题",
-      "subtitle": "副标题/slogan，15字以内",
-      "prompt": "英文prompt，描述完整的视觉场景（包含拍摄角度、光线、背景、氛围）",
-      "text_content": "2-3句营销文案"
+      "title": "6-8字大标题，有力量感",
+      "subtitle": "12-15字副标题，补充说明",
+      "prompt": "严格按照上述模板写的英文摄影prompt，50-80词，包含镜头参数+灯光+色调+氛围，末尾加 no text no watermark no logo",
+      "text_content": "2-3句精炼营销文案，突出核心价值"
     }},
     {{
       "type": "selling_point",
-      "title": "8字以内的卖点标题",
-      "subtitle": "卖点副标题，15字以内",
-      "prompt": "英文prompt，每个卖点的视觉风格必须完全不同",
-      "text_content": "2-3句卖点描述"
+      "title": "6-8字卖点标题",
+      "subtitle": "卖点副标题",
+      "prompt": "英文摄影prompt，必须与其他模块视觉手法完全不同，末尾加 no text no watermark no logo",
+      "text_content": "2-3句卖点具体描述"
     }},
     {{
       "type": "params",
-      "title": "参数规格",
+      "title": "产品参数",
       "params": [{{"name": "参数名", "value": "参数值"}}]
     }},
     {{
       "type": "scene",
-      "title": "8字以内的场景标题",
+      "title": "6-8字场景标题",
       "subtitle": "场景副标题",
-      "prompt": "英文prompt，真实生活场景，与其他模块视觉风格不同",
-      "text_content": "场景文案"
+      "prompt": "英文生活方式摄影prompt，真实场景+自然光线，末尾加 no text no watermark no logo",
+      "text_content": "场景描述文案"
     }}
   ]
 }}
 
-只生成用户选择的模块类型，总共5-8个模块。"""
+只生成用户选择的模块类型，总共5-8个模块。每个prompt末尾必须包含"no text no watermark no logo"。"""
 
         try:
             response = await asyncio.to_thread(
                 Generation.call,
                 model=settings.QWEN_TEXT_MODEL,
                 messages=[
-                    {"role": "system", "content": "你是一个电商详情页设计专家。请严格输出JSON格式。"},
+                    {"role": "system", "content": "你是顶级电商视觉总监，精通商业摄影和详情页转化设计。你的prompt必须像给专业摄影师的拍摄brief一样精确——包含镜头焦距、光圈、灯光方案、色调情绪。请严格输出JSON格式。"},
                     {"role": "user", "content": prompt},
                 ],
                 result_format="message",
