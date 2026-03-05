@@ -210,17 +210,7 @@ export default function GeneratePage() {
               );
             })}
 
-            {/* Credits - far right */}
-            <div className="ml-auto flex items-center">
-              {user && (
-                <div className="flex items-center gap-2 text-xs font-semibold bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 px-4 py-2 rounded-xl ring-1 ring-amber-200/40">
-                  <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-400 flex items-center justify-center">
-                    <Zap className="w-3 h-3 text-white" />
-                  </div>
-                  {user.credits} 积分
-                </div>
-              )}
-            </div>
+            <div className="ml-auto" />
           </div>
 
           {/* Subtitle */}
