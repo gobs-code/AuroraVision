@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 from typing import Optional, Callable
 from app.services.ai_provider import AIProvider
-from app.services.compositor import remove_background, composite_with_product, add_text_overlay
+from app.services.compositor import remove_background, composite_with_product, add_text_overlay, compose_detail_banner
 from app.config import get_settings
 
 logger = logging.getLogger("image_gen")
@@ -441,20 +441,45 @@ async def generate_detail_pages(
             async with sem:
                 try:
                     bg_prompt = mod["prompt"]
-                    out_filename = f"{uuid.uuid4()}.png"
-                    out_path = os.path.join(save_dir, out_filename)
+                    scene_filename = f"_scene_{uuid.uuid4()}.png"
+                    scene_path = os.path.join(save_dir, scene_filename)
 
                     logger.info(f"[IMAGE_GEN] Detail module {idx+1} → Gemini: {bg_prompt[:80]}...")
                     saved = await provider.generate_product_scene(
                         product_image_path=rgba_path,
                         bg_prompt=bg_prompt,
-                        save_path=out_path,
+                        save_path=scene_path,
                     )
                     if saved and os.path.exists(saved):
-                        mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{out_filename}"
-                        logger.info(f"[IMAGE_GEN] Detail module {idx+1} Gemini done: {out_filename}")
+                        # Compose complete banner: product image + integrated text
+                        scene_img = Image.open(saved)
+                        banner = compose_detail_banner(
+                            product_image=scene_img,
+                            title=mod.get("title", ""),
+                            subtitle=mod.get("subtitle", ""),
+                            text_content=mod.get("text_content", ""),
+                            module_type=mod.get("type", "selling_point"),
+                            banner_width=1024,
+                        )
+                        banner_filename = f"{uuid.uuid4()}.png"
+                        banner_path = os.path.join(save_dir, banner_filename)
+                        banner.save(banner_path, "PNG", quality=95)
+
+                        # Clean up scene temp file
+                        try:
+                            os.remove(scene_path)
+                        except Exception:
+                            pass
+
+                        mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{banner_filename}"
+                        # Clear text fields since they're now in the banner image
+                        mod_result["title"] = ""
+                        mod_result["text_content"] = ""
+                        logger.info(f"[IMAGE_GEN] Detail module {idx+1} banner done: {banner_filename}")
                 except Exception as e:
                     logger.error(f"[IMAGE_GEN] Detail module {idx+1} Gemini failed: {e}")
+                    import traceback
+                    logger.error(traceback.format_exc())
             return mod_result
 
         img_tasks = [gen_detail_image(idx, mod, mr) for idx, mod, mr in image_modules]

@@ -822,7 +822,7 @@ class QwenProvider(AIProvider):
 
         modules_text = "\n".join(module_instructions)
 
-        prompt = f"""基于以下商品信息，规划一个电商详情页结构：
+        prompt = f"""基于以下商品信息，规划一个电商详情页结构（参考天猫/京东旗舰店详情页设计）：
 
 商品品类：{product_info.get('category', '未知')}
 风格分析：{product_info.get('style_analysis', '')}
@@ -834,22 +834,36 @@ class QwenProvider(AIProvider):
 需要包含以下模块：
 {modules_text}
 
+⚠️ 极其重要的规则：
+1. 每个模块的prompt必须描述**完全不同的视觉场景和拍摄角度**，禁止千篇一律：
+   - hero首屏：宏大戏剧化场景，产品居中，大气磅礴，有光效粒子
+   - 各个selling_point：必须各不相同！例如：
+     * 微距特写镜头展示材质/纹理细节
+     * 动态使用场景（跑步中/手持中/穿戴中）
+     * 剖面图/爆炸图展示内部结构
+     * 对比图/前后对比效果
+     * 科技感全息投影风格
+   - scene使用场景：真实生活场景（户外、室内、办公室、运动场等）
+2. prompt中要包含具体的**拍摄角度**（俯视/侧面/45度/微距/广角等）
+3. prompt中要包含**光线描述**（自然光/逆光/侧光/霓虹/暖光等）
+4. 每个模块的背景颜色/色调必须有明显区分（明亮/暗调/暖色/冷色/渐变交替）
+
 请输出JSON格式（不要输出其他内容）：
 {{
   "modules": [
     {{
       "type": "hero",
-      "title": "首屏大图标题",
-      "description": "首屏描述",
-      "prompt": "用于AI生图的英文prompt，风格要{style_desc}",
-      "text_content": "首屏文案"
+      "title": "8字以内的大标题",
+      "subtitle": "副标题/slogan，15字以内",
+      "prompt": "英文prompt，描述完整的视觉场景（包含拍摄角度、光线、背景、氛围）",
+      "text_content": "2-3句营销文案"
     }},
     {{
       "type": "selling_point",
-      "title": "卖点模块标题",
-      "description": "卖点描述",
-      "prompt": "用于AI生图的英文prompt",
-      "text_content": "卖点详细文案"
+      "title": "8字以内的卖点标题",
+      "subtitle": "卖点副标题，15字以内",
+      "prompt": "英文prompt，每个卖点的视觉风格必须完全不同",
+      "text_content": "2-3句卖点描述"
     }},
     {{
       "type": "params",
@@ -858,15 +872,15 @@ class QwenProvider(AIProvider):
     }},
     {{
       "type": "scene",
-      "title": "使用场景",
-      "description": "场景描述",
-      "prompt": "用于AI生图的英文prompt",
+      "title": "8字以内的场景标题",
+      "subtitle": "场景副标题",
+      "prompt": "英文prompt，真实生活场景，与其他模块视觉风格不同",
       "text_content": "场景文案"
     }}
   ]
 }}
 
-只生成用户选择的模块类型，总共5-8个模块。所有AI生图prompt都要体现"{style_desc}"的视觉风格。"""
+只生成用户选择的模块类型，总共5-8个模块。"""
 
         try:
             response = await asyncio.to_thread(

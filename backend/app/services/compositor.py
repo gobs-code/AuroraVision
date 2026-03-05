@@ -397,6 +397,156 @@ def add_text_overlay(
     return img.convert("RGB")
 
 
+def compose_detail_banner(
+    product_image: Image.Image,
+    title: str,
+    subtitle: str = "",
+    text_content: str = "",
+    module_type: str = "selling_point",
+    banner_width: int = 1024,
+) -> Image.Image:
+    """Create a complete detail page banner with product image + integrated text.
+
+    Produces a self-contained banner image where the product photo and text
+    are artistically merged, like professional Tmall/JD detail pages.
+
+    Layout varies by module_type:
+    - hero: product image fills most space, text overlay on image
+    - selling_point: image top (60%), text bottom (40%) with styled background
+    - scene: similar to selling_point but with different text styling
+    """
+    if not title:
+        return product_image
+
+    # Resize product image to banner width
+    img = product_image.copy()
+    aspect = img.height / img.width
+    img_h = int(banner_width * aspect)
+    img = img.resize((banner_width, img_h), Image.LANCZOS)
+
+    # Calculate text area height
+    title_font_size = max(int(banner_width * 0.055), 32)
+    subtitle_font_size = max(int(banner_width * 0.035), 20)
+    body_font_size = max(int(banner_width * 0.028), 16)
+
+    title_font = _load_font(title_font_size, bold=True)
+    subtitle_font = _load_font(subtitle_font_size, bold=True)
+    body_font = _load_font(body_font_size, bold=False)
+
+    # Measure text heights
+    temp_img = Image.new("RGB", (banner_width, 100))
+    temp_draw = ImageDraw.Draw(temp_img)
+
+    pad_x = int(banner_width * 0.06)
+    text_area_w = banner_width - pad_x * 2
+
+    # Calculate wrapped text lines for body
+    body_lines = _wrap_text(text_content, body_font, text_area_w, temp_draw) if text_content else []
+
+    # Text area height calculation
+    line_spacing = int(body_font_size * 0.5)
+    text_block_h = 0
+    text_block_h += title_font_size + int(title_font_size * 0.3)  # title
+    if subtitle:
+        text_block_h += subtitle_font_size + int(subtitle_font_size * 0.4)  # subtitle
+    text_block_h += int(title_font_size * 0.3)  # gap
+    text_block_h += len(body_lines) * (body_font_size + line_spacing)  # body lines
+    text_area_h = text_block_h + int(banner_width * 0.08)  # padding
+
+    # Color schemes per module type
+    COLOR_SCHEMES = {
+        "hero": {
+            "bg_color": (18, 18, 24),
+            "title_color": (255, 255, 255),
+            "subtitle_color": (200, 180, 130),
+            "body_color": (180, 180, 190),
+            "accent_color": (212, 175, 55),
+            "divider": True,
+        },
+        "selling_point": {
+            "bg_color": (252, 252, 254),
+            "title_color": (30, 30, 40),
+            "subtitle_color": (100, 100, 120),
+            "body_color": (80, 80, 95),
+            "accent_color": (66, 103, 178),
+            "divider": True,
+        },
+        "scene": {
+            "bg_color": (245, 243, 238),
+            "title_color": (40, 40, 35),
+            "subtitle_color": (120, 110, 90),
+            "body_color": (90, 85, 70),
+            "accent_color": (76, 145, 80),
+            "divider": True,
+        },
+    }
+    scheme = COLOR_SCHEMES.get(module_type, COLOR_SCHEMES["selling_point"])
+
+    # Create final banner
+    total_h = img_h + text_area_h
+    banner = Image.new("RGB", (banner_width, total_h), scheme["bg_color"])
+
+    # Paste product image at top
+    banner.paste(img, (0, 0))
+
+    # Draw text area
+    draw = ImageDraw.Draw(banner)
+    text_y = img_h + int(banner_width * 0.04)
+
+    # Accent line / divider
+    if scheme["divider"]:
+        accent_w = int(banner_width * 0.08)
+        accent_h = max(3, int(title_font_size * 0.08))
+        draw.rectangle(
+            [pad_x, text_y, pad_x + accent_w, text_y + accent_h],
+            fill=scheme["accent_color"],
+        )
+        text_y += accent_h + int(title_font_size * 0.4)
+
+    # Title
+    draw.text((pad_x, text_y), title, font=title_font, fill=scheme["title_color"])
+    text_y += title_font_size + int(title_font_size * 0.3)
+
+    # Subtitle
+    if subtitle:
+        draw.text((pad_x, text_y), subtitle, font=subtitle_font, fill=scheme["subtitle_color"])
+        text_y += subtitle_font_size + int(subtitle_font_size * 0.5)
+
+    # Body text
+    text_y += int(body_font_size * 0.3)
+    for line in body_lines:
+        draw.text((pad_x, text_y), line, font=body_font, fill=scheme["body_color"])
+        text_y += body_font_size + line_spacing
+
+    return banner
+
+
+def _wrap_text(text: str, font, max_width: int, draw: ImageDraw.Draw) -> list[str]:
+    """Wrap text to fit within max_width pixels."""
+    if not text:
+        return []
+
+    lines = []
+    for paragraph in text.split("\n"):
+        if not paragraph.strip():
+            lines.append("")
+            continue
+
+        current_line = ""
+        for char in paragraph:
+            test_line = current_line + char
+            bbox = draw.textbbox((0, 0), test_line, font=font)
+            if bbox[2] - bbox[0] > max_width and current_line:
+                lines.append(current_line)
+                current_line = char
+            else:
+                current_line = test_line
+        if current_line:
+            lines.append(current_line)
+
+    return lines
+
+
 def composite_with_product(
     product_rgba: Image.Image,
     background_image: Image.Image,
