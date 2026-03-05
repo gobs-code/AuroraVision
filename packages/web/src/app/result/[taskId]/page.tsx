@@ -335,19 +335,19 @@ export default function ResultPage() {
             </div>
           ) : (
             <div className="p-4 sm:p-6 md:p-8">
-              <div className="max-w-sm mx-auto">
-                <div className="bg-gray-900 rounded-[2.5rem] p-3 shadow-2xl">
+              <div className="max-w-2xl mx-auto">
+                <div className="bg-gray-900 rounded-[2.5rem] p-3 sm:p-4 shadow-2xl">
                   <div className="bg-white rounded-[2rem] overflow-hidden">
                     <div className="h-8 bg-gray-900 flex items-center justify-center">
-                      <div className="w-20 h-4 bg-black rounded-full" />
+                      <div className="w-24 h-5 bg-black rounded-full" />
                     </div>
-                    <div className="max-h-[600px] overflow-y-auto">
+                    <div className="max-h-[75vh] overflow-y-auto">
                       {detailPages.map((mod: DetailPageModule, i: number) => (
                         <div key={i} className="border-b border-gray-50 last:border-b-0">
                           {mod.image_url && <img src={mod.image_url} alt={mod.title} className="w-full" />}
-                          <div className="p-4">
+                          <div className="p-4 sm:p-6">
                             <span className={cn(
-                              "text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider",
+                              "text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider",
                               mod.type === "hero" ? "bg-violet-100 text-violet-700" :
                               mod.type === "selling_point" ? "bg-blue-100 text-blue-700" :
                               mod.type === "params" ? "bg-gray-100 text-gray-700" :
@@ -355,12 +355,12 @@ export default function ResultPage() {
                             )}>
                               {mod.type === "hero" ? "首屏" : mod.type === "selling_point" ? "卖点" : mod.type === "params" ? "参数" : "场景"}
                             </span>
-                            <h3 className="font-bold text-sm mt-2">{mod.title}</h3>
-                            {mod.text_content && <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">{mod.text_content}</p>}
+                            <h3 className="font-bold text-base sm:text-lg mt-3">{mod.title}</h3>
+                            {mod.text_content && <p className="text-sm text-gray-500 mt-2 leading-relaxed">{mod.text_content}</p>}
                             {mod.params && (
-                              <div className="mt-2 bg-gray-50 rounded-xl p-3">
+                              <div className="mt-3 bg-gray-50 rounded-xl p-4">
                                 {mod.params.map((p, j) => (
-                                  <div key={j} className="flex justify-between py-1.5 border-b border-gray-100 last:border-0 text-xs">
+                                  <div key={j} className="flex justify-between py-2 border-b border-gray-100 last:border-0 text-sm">
                                     <span className="text-gray-400">{p.name}</span>
                                     <span className="font-medium">{p.value}</span>
                                   </div>
@@ -371,15 +371,27 @@ export default function ResultPage() {
                         </div>
                       ))}
                     </div>
-                    <div className="h-6 flex items-center justify-center">
-                      <div className="w-32 h-1 bg-gray-200 rounded-full" />
+                    <div className="h-7 flex items-center justify-center">
+                      <div className="w-36 h-1.5 bg-gray-200 rounded-full" />
                     </div>
                   </div>
                 </div>
               </div>
               <div className="text-center mt-6">
                 <p className="text-xs text-gray-400 mb-3">共 {detailPages.length} 个模块</p>
-                <button className="btn-secondary text-sm"><Download className="w-4 h-4 mr-2" />下载详情页素材</button>
+                <button onClick={() => {
+                  const imageUrls = detailPages.filter((m: DetailPageModule) => m.image_url).map((m: DetailPageModule) => m.image_url!);
+                  if (imageUrls.length === 0) { toast.error("没有可下载的图片"); return; }
+                  imageUrls.forEach((url, i) => {
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `detail_${i + 1}.png`;
+                    a.target = "_blank";
+                    document.body.appendChild(a);
+                    setTimeout(() => { a.click(); document.body.removeChild(a); }, i * 300);
+                  });
+                  toast.success(`正在下载 ${imageUrls.length} 张图片`);
+                }} className="btn-secondary text-sm"><Download className="w-4 h-4 mr-2" />下载详情页素材</button>
               </div>
             </div>
           )
