@@ -168,85 +168,53 @@ class QwenProvider(AIProvider):
             logger.error(f"[WANX] Generation error: {e}")
             return ""
 
-    def _upload_to_oss(self, local_path: str) -> str:
-        """Upload local file to DashScope OSS to get a temporary URL."""
-        try:
-            # dashscope SDK has built-in upload utility
-            from dashscope.common.upload import Upload
-            oss_url = Upload.upload(
-                file_path=local_path,
-                model="wanx-background-generation-v2",
-            )
-            if oss_url:
-                logger.info(f"[WANX-BG] Uploaded to OSS: {oss_url[:80]}...")
-                return oss_url
-        except Exception as e:
-            logger.error(f"[WANX-BG] OSS upload failed: {e}")
-
-        # Fallback: try base64 data URI
-        try:
-            import base64
-            with open(local_path, "rb") as f:
-                b64 = base64.b64encode(f.read()).decode()
-            data_uri = f"data:image/png;base64,{b64}"
-            logger.info(f"[WANX-BG] Using base64 data URI, length={len(data_uri)}")
-            return data_uri
-        except Exception as e2:
-            logger.error(f"[WANX-BG] Base64 fallback failed: {e2}")
-            return ""
-
     async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1) -> list[str]:
         """Use wanx-background-generation-v2 to generate product image with new background.
-        base_image_url: RGBA image (transparent background product) - supports file:// or https://
+
+        The dashscope SDK (>=1.25) has built-in local file upload support via
+        check_and_upload_local(). When we pass a local file path as base_image_url,
+        the SDK automatically:
+          1. Uploads the file to DashScope OSS
+          2. Sets X-DashScope-OssResourceResolve header
+          3. Replaces the local path with the OSS URL in the API request
+
+        base_image_url: RGBA image path - supports file://, local path, or https://
         ref_prompt: text description of desired background
         Returns: list of generated image URLs
         """
         try:
-            # Convert file:// URL to proper accessible URL
+            # Convert file:// URL to local path (SDK handles upload automatically)
             actual_url = base_image_url
             if base_image_url.startswith("file://"):
-                local_path = base_image_url[7:]
-                # Upload to DashScope OSS to get accessible URL
-                actual_url = await asyncio.to_thread(self._upload_to_oss, local_path)
-                if not actual_url:
-                    logger.error("[WANX-BG] Failed to get accessible URL for image")
-                    return []
+                actual_url = base_image_url[7:]
 
-            logger.info(f"[WANX-BG] Generating background: prompt={ref_prompt[:80]}..., base_url_type={'oss' if 'oss' in actual_url[:20] else 'other'}")
+            logger.info(f"[WANX-BG] Generating background: prompt={ref_prompt[:80]}..., "
+                        f"base_url={'local:' + actual_url[-40:] if not actual_url.startswith('http') else actual_url[:60]}...")
 
             # Use async_call + wait pattern for background generation
-            # Pass input dict explicitly for wanx-background-generation-v2
+            # SDK will auto-upload local files and set OSS headers
+            # Pass ref_prompt as both prompt (required by SDK) and via extra_input
             response = await asyncio.to_thread(
                 ImageSynthesis.async_call,
                 model="wanx-background-generation-v2",
-                input={
-                    "base_image_url": actual_url,
-                    "ref_prompt": ref_prompt,
-                },
-                parameters={
-                    "n": n,
-                },
+                prompt=ref_prompt,
+                base_image_url=actual_url,
+                extra_input={"ref_prompt": ref_prompt},
+                n=n,
             )
 
-            if response is None or not hasattr(response, 'output'):
-                logger.error(f"[WANX-BG] async_call returned invalid response: {response}")
-                # Try alternative call pattern
-                logger.info("[WANX-BG] Retrying with keyword args...")
-                response = await asyncio.to_thread(
-                    ImageSynthesis.async_call,
-                    model="wanx-background-generation-v2",
-                    base_image_url=actual_url,
-                    ref_prompt=ref_prompt,
-                    n=n,
-                )
-                if response is None or not hasattr(response, 'output'):
-                    logger.error(f"[WANX-BG] Retry also failed: {response}")
-                    return []
+            if response is None:
+                logger.error(f"[WANX-BG] async_call returned None")
+                return []
 
             if hasattr(response, 'status_code') and response.status_code != 200:
                 code = getattr(response, 'code', '?')
                 msg = getattr(response, 'message', '?')
                 logger.error(f"[WANX-BG] async_call failed: code={code}, msg={msg}")
+                return []
+
+            if not hasattr(response, 'output') or not hasattr(response.output, 'task_id'):
+                logger.error(f"[WANX-BG] No task_id in response: {response}")
                 return []
 
             task_id = response.output.task_id
@@ -261,7 +229,7 @@ class QwenProvider(AIProvider):
 
             if hasattr(result, 'status_code') and result.status_code == 200 and result.output:
                 urls = [img.url for img in result.output.results if hasattr(img, 'url')]
-                logger.info(f"[WANX-BG] Generated {len(urls)} background images")
+                logger.info(f"[WANX-BG] ✅ Generated {len(urls)} background images successfully")
                 return urls
             else:
                 code = getattr(result, 'code', '?')
