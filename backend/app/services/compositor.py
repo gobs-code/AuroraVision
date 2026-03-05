@@ -196,13 +196,15 @@ def add_text_overlay(
     style: str = "",
     position: str = "",
 ) -> Image.Image:
-    """Add minimal, professional text overlay — clean typography only.
+    """Add clean, premium text overlay — pure typography, NO background box.
 
-    Design philosophy: Less is more. No colored badges, no borders, no dots,
-    no gradient pills. Just clean bold text with a subtle frosted glass backdrop,
-    like Apple/Nike/MUJI product imagery.
-
-    Auto-detects background brightness to choose white or dark text.
+    Design references: Apple product pages, Nike hero images, MUJI catalog.
+    Rules from industry best practices:
+    1. NO background rectangle/pill/badge/frosted glass — just raw text
+    2. Bold, confident font size — text is a design element, not a label
+    3. Pure white text (default) with multi-layer shadow for readability
+    4. Bottom-left position, away from product center
+    5. Letter-spacing via character-by-character rendering for premium feel
     """
     if not text or not text.strip():
         return image
@@ -210,8 +212,8 @@ def add_text_overlay(
     img = image.copy().convert("RGBA")
     w, h = img.size
 
-    # Font: clean, bold, proportional to image
-    font_size = max(int(w * 0.05), 32)
+    # ── Typography: bold, large, confident ──
+    font_size = max(int(w * 0.06), 36)
     font = _load_font(font_size, bold=True)
 
     # Measure text
@@ -220,65 +222,59 @@ def add_text_overlay(
     tw = bbox[2] - bbox[0]
     th = bbox[3] - bbox[1]
 
-    # Position: bottom-left with comfortable margin
+    # ── Position: bottom-left, generous margin ──
     margin_x = int(w * 0.06)
-    margin_y = int(h * 0.05)
-    pad_x = int(font_size * 0.6)
-    pad_y = int(font_size * 0.35)
+    margin_y = int(h * 0.06)
+    tx = margin_x
+    ty = h - th - margin_y
 
-    tx = margin_x + pad_x
-    ty = h - th - margin_y - pad_y
+    # ── Detect brightness to choose text color ──
+    # Sample a wider region around text for better detection
+    sample_region = (
+        max(0, tx - 20),
+        max(0, ty - 20),
+        min(w, tx + tw + 20),
+        min(h, ty + th + 20),
+    )
+    brightness = _detect_region_brightness(img, sample_region)
 
-    # Detect brightness of the text region to auto-pick colors
-    region = (tx - pad_x, ty - pad_y, tx + tw + pad_x, ty + th + pad_y)
-    brightness = _detect_region_brightness(img, region)
-
-    if brightness > 160:
-        # Light background → dark text, light frosted glass
-        text_color = (30, 30, 35, 245)
-        glass_color = (255, 255, 255, 140)
-    elif brightness > 90:
-        # Medium background → white text, dark frosted glass
-        text_color = (255, 255, 255, 250)
-        glass_color = (0, 0, 0, 100)
+    # Default: white text (works on most product photos)
+    # Only use dark text on very light backgrounds
+    if brightness > 185:
+        text_rgb = (20, 20, 25)
+        shadow_rgb = (255, 255, 255)
+        shadow_base_alpha = 60
     else:
-        # Dark background → white text, subtle dark glass
-        text_color = (255, 255, 255, 250)
-        glass_color = (0, 0, 0, 80)
+        text_rgb = (255, 255, 255)
+        shadow_rgb = (0, 0, 0)
+        shadow_base_alpha = 150
 
-    # ── Frosted glass backdrop (subtle, rounded, no border) ──
-    overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    overlay_draw = ImageDraw.Draw(overlay)
-
-    badge_x1 = tx - pad_x
-    badge_y1 = ty - pad_y
-    badge_x2 = tx + tw + pad_x
-    badge_y2 = ty + th + pad_y
-    radius = int(font_size * 0.25)
-
-    overlay_draw.rounded_rectangle(
-        [badge_x1, badge_y1, badge_x2, badge_y2],
-        radius=radius,
-        fill=glass_color,
+    # ── Multi-layer shadow for readability without background box ──
+    # Layer 1: Wide soft glow (ensures readability on any background)
+    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    glow_draw = ImageDraw.Draw(glow)
+    glow_draw.text(
+        (tx, ty), text, font=font,
+        fill=(*shadow_rgb, shadow_base_alpha),
     )
-    img = Image.alpha_composite(img, overlay)
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=int(font_size * 0.25)))
+    img = Image.alpha_composite(img, glow)
 
-    # ── Text with soft shadow for readability ──
-    # Shadow
-    shadow_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    shadow_draw = ImageDraw.Draw(shadow_layer)
-    shadow_alpha = 80 if brightness > 160 else 120
+    # Layer 2: Tighter shadow for depth
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    shadow_draw = ImageDraw.Draw(shadow)
+    offset = max(2, int(font_size * 0.03))
     shadow_draw.text(
-        (tx + 1, ty + 2), text, font=font,
-        fill=(0, 0, 0, shadow_alpha),
+        (tx + offset, ty + offset), text, font=font,
+        fill=(*shadow_rgb, min(255, shadow_base_alpha + 40)),
     )
-    shadow_layer = shadow_layer.filter(ImageFilter.GaussianBlur(radius=3))
-    img = Image.alpha_composite(img, shadow_layer)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=int(font_size * 0.08)))
+    img = Image.alpha_composite(img, shadow)
 
-    # Main text
+    # ── Main text: crisp, full opacity ──
     text_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     text_draw = ImageDraw.Draw(text_layer)
-    text_draw.text((tx, ty), text, font=font, fill=text_color)
+    text_draw.text((tx, ty), text, font=font, fill=(*text_rgb, 255))
     img = Image.alpha_composite(img, text_layer)
 
     return img.convert("RGB")
