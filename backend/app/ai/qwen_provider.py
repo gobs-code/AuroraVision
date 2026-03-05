@@ -58,12 +58,17 @@ class QwenProvider(AIProvider):
   ]
 }}
 
-5套方案的背景风格：
-1. 简约白底：纯白/浅灰渐变背景，柔和阴影，专业产品摄影灯光
-2. 场景化：与商品品类相关的生活场景背景（如运动鞋→跑道/健身房，食品→厨房/餐桌）
-3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围
-4. 渐变色：与商品主色调搭配的渐变色背景，柔和过渡，时尚现代感
-5. 户外/自然：自然光线下的户外场景（如草地/天空/木桌），清新自然"""
+5套方案的背景风格（bg_prompt一定要非常详细，至少50个英文单词，包含灯光、材质、氛围、色彩等细节）：
+1. 简约白底：纯白/浅灰渐变背景，柔和阴影，三点专业摄影灯光，干净高级
+2. 场景化：与商品品类相关的真实生活场景（如运动鞋→跑道/健身房，食品→厨房/餐桌），要有景深虚化
+3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围，暗调光线，金色点缀
+4. 渐变色：与商品主色调搭配的柔和渐变色背景，现代时尚，科技感
+5. 户外/自然：自然光线下的户外场景（如草地/天空/木桌），清新自然，阳光温暖
+
+bg_prompt示例（要求这个级别的详细程度）：
+"Clean pure white studio background with three-point professional photography lighting setup, very soft gradient shadow at bottom, subtle reflection on glossy white surface, ultra minimal, 8K high resolution product photography, commercial advertising quality"
+"Elegant dark marble surface with gold veining, dramatic rim lighting from behind, deep moody atmosphere, dark navy and black tones with warm gold accents, luxury boutique product display, soft bokeh lights in background, ultra premium feel"
+"""
                     },
                 ],
             },
@@ -168,15 +173,18 @@ class QwenProvider(AIProvider):
             logger.error(f"[WANX] Generation error: {e}")
             return ""
 
-    async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1) -> list[str]:
-        """Use wanx-background-generation-v2 to generate product image with new background.
+    async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1,
+                                   noise_level: int = 200, ref_prompt_weight: float = 0.6) -> list[str]:
+        """Use wanx-background-generation-v2 (v3 mode) to generate product image with new background.
+
+        Key improvements for quality:
+          - model_version="v3": Much better quality than default v2
+          - noise_level=200: Lower = more faithful to prompt (range 0-999, default 300)
+          - ref_prompt_weight=0.6: Higher = text prompt has more influence (range 0-1)
 
         The dashscope SDK (>=1.25) has built-in local file upload support via
         check_and_upload_local(). When we pass a local file path as base_image_url,
-        the SDK automatically:
-          1. Uploads the file to DashScope OSS
-          2. Sets X-DashScope-OssResourceResolve header
-          3. Replaces the local path with the OSS URL in the API request
+        the SDK automatically uploads to OSS and sets the proper headers.
 
         base_image_url: RGBA image path - supports file://, local path, or https://
         ref_prompt: text description of desired background
@@ -188,12 +196,13 @@ class QwenProvider(AIProvider):
             if base_image_url.startswith("file://"):
                 actual_url = base_image_url[7:]
 
-            logger.info(f"[WANX-BG] Generating background: prompt={ref_prompt[:80]}..., "
+            logger.info(f"[WANX-BG] Generating background (v3): prompt={ref_prompt[:100]}..., "
+                        f"noise_level={noise_level}, ref_prompt_weight={ref_prompt_weight}, "
                         f"base_url={'local:' + actual_url[-40:] if not actual_url.startswith('http') else actual_url[:60]}...")
 
             # Use async_call + wait pattern for background generation
             # SDK will auto-upload local files and set OSS headers
-            # Pass ref_prompt as both prompt (required by SDK) and via extra_input
+            # Use v3 model_version for much better quality
             response = await asyncio.to_thread(
                 ImageSynthesis.async_call,
                 model="wanx-background-generation-v2",
@@ -201,6 +210,9 @@ class QwenProvider(AIProvider):
                 base_image_url=actual_url,
                 extra_input={"ref_prompt": ref_prompt},
                 n=n,
+                model_version="v3",
+                noise_level=noise_level,
+                ref_prompt_weight=ref_prompt_weight,
             )
 
             if response is None:
@@ -211,7 +223,19 @@ class QwenProvider(AIProvider):
                 code = getattr(response, 'code', '?')
                 msg = getattr(response, 'message', '?')
                 logger.error(f"[WANX-BG] async_call failed: code={code}, msg={msg}")
-                return []
+                # Retry without v3 parameters in case they're not supported
+                logger.info("[WANX-BG] Retrying without v3 parameters...")
+                response = await asyncio.to_thread(
+                    ImageSynthesis.async_call,
+                    model="wanx-background-generation-v2",
+                    prompt=ref_prompt,
+                    base_image_url=actual_url,
+                    extra_input={"ref_prompt": ref_prompt},
+                    n=n,
+                )
+                if response is None or (hasattr(response, 'status_code') and response.status_code != 200):
+                    logger.error(f"[WANX-BG] Retry also failed")
+                    return []
 
             if not hasattr(response, 'output') or not hasattr(response.output, 'task_id'):
                 logger.error(f"[WANX-BG] No task_id in response: {response}")
@@ -229,7 +253,7 @@ class QwenProvider(AIProvider):
 
             if hasattr(result, 'status_code') and result.status_code == 200 and result.output:
                 urls = [img.url for img in result.output.results if hasattr(img, 'url')]
-                logger.info(f"[WANX-BG] ✅ Generated {len(urls)} background images successfully")
+                logger.info(f"[WANX-BG] ✅ Generated {len(urls)} background images (v3) successfully")
                 return urls
             else:
                 code = getattr(result, 'code', '?')
@@ -432,7 +456,7 @@ class QwenProvider(AIProvider):
             return {"total_duration": 15, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
-        """Fallback when VL model fails. Uses background-only prompts for compositing."""
+        """Fallback when VL model fails. Uses high-quality background-only prompts."""
         logger.warning("[QWEN-VL] ⚠️ _fallback_analysis called - using generic backgrounds")
         return {
             "category": "通用商品",
@@ -446,35 +470,35 @@ class QwenProvider(AIProvider):
                     "name": "简约白底",
                     "style": "简约",
                     "description": "纯白背景，突出商品",
-                    "bg_prompt": "Clean pure white studio background with very soft gradient shadow at bottom, professional product photography lighting, minimalist, high resolution",
+                    "bg_prompt": "Clean pure white studio background with three-point professional photography lighting setup, very soft gradient shadow at bottom, subtle reflection on glossy white surface, ultra minimal composition, 8K high resolution product photography, commercial advertising quality, neutral color temperature",
                     "text_overlay": "品质之选",
                 },
                 {
                     "name": "场景化",
                     "style": "场景",
                     "description": "温馨生活场景背景",
-                    "bg_prompt": "Warm cozy lifestyle background, soft bokeh, natural warm daylight, blurred living room interior, pastel tones, product photography backdrop",
+                    "bg_prompt": "Warm cozy modern living room interior background, soft natural daylight streaming through large windows, beautiful bokeh effect, light beige and cream tones, wooden accents, green plants slightly blurred in background, depth of field, lifestyle product photography, editorial quality, inviting atmosphere",
                     "text_overlay": "生活好物",
                 },
                 {
                     "name": "轻奢感",
                     "style": "轻奢",
                     "description": "高端深色质感背景",
-                    "bg_prompt": "Dark elegant marble surface background, golden rim light accents, luxury premium atmosphere, moody dramatic lighting, high-end product photography backdrop",
+                    "bg_prompt": "Elegant dark marble surface with subtle gold veining, dramatic rim lighting from behind creating a halo effect, deep moody atmosphere with dark navy and charcoal black tones, warm gold accent lights, luxury boutique product display setting, soft bokeh pin lights in far background, ultra premium feel, Vogue magazine editorial style",
                     "text_overlay": "匠心品质",
                 },
                 {
                     "name": "渐变色",
                     "style": "渐变",
                     "description": "柔和渐变色背景",
-                    "bg_prompt": "Soft pastel gradient background, smooth color transition from light blue to lavender, modern aesthetic, clean product photography backdrop",
+                    "bg_prompt": "Smooth ethereal gradient background transitioning from soft periwinkle blue to gentle lavender purple to light rose pink, modern minimalist aesthetic, subtle light rays creating depth, clean futuristic product photography backdrop, fashion brand advertising quality, soft diffused studio lighting",
                     "text_overlay": "时尚精选",
                 },
                 {
                     "name": "自然清新",
                     "style": "自然",
                     "description": "户外自然光线背景",
-                    "bg_prompt": "Natural outdoor setting with soft sunlight, green leaves bokeh, wooden surface, fresh and organic feel, product photography with natural lighting",
+                    "bg_prompt": "Beautiful natural outdoor setting with warm golden hour sunlight, lush green leaves with gorgeous bokeh in background, rustic light wooden table surface with natural grain texture, fresh and organic atmosphere, dappled sunlight creating warm shadows, professional lifestyle product photography with shallow depth of field",
                     "text_overlay": "自然之选",
                 },
             ],

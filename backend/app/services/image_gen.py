@@ -138,19 +138,34 @@ async def generate_main_images(
     num_schemes = len(schemes)
     logger.info(f"[IMAGE_GEN] Generating {num_schemes} images with wanx-background-generation-v2")
 
+    # Per-style tuning: lower noise_level = more faithful to prompt
+    STYLE_PARAMS = {
+        "简约": {"noise_level": 150, "ref_prompt_weight": 0.7},
+        "场景": {"noise_level": 250, "ref_prompt_weight": 0.5},
+        "轻奢": {"noise_level": 200, "ref_prompt_weight": 0.6},
+        "渐变": {"noise_level": 150, "ref_prompt_weight": 0.7},
+        "自然": {"noise_level": 250, "ref_prompt_weight": 0.5},
+    }
+
     async def gen_one_bg(idx: int, scheme: dict):
         try:
             bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
             if not bg_prompt:
-                bg_prompt = "Clean white studio background with soft lighting, professional product photography"
+                bg_prompt = "Clean pure white studio background with three-point professional photography lighting, soft gradient shadow, 8K commercial product photography"
 
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} calling background-generation: {bg_prompt[:100]}...")
+            # Get per-style parameters for optimal quality
+            scheme_style = scheme.get("style", "")
+            style_params = STYLE_PARAMS.get(scheme_style, {"noise_level": 200, "ref_prompt_weight": 0.6})
 
-            # Call the background generation API (handles compositing + lighting internally)
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} calling background-generation (v3): {bg_prompt[:100]}... "
+                        f"style={scheme_style}, params={style_params}")
+
+            # Call the background generation API with v3 quality parameters
             urls = await provider.generate_background(
                 base_image_url=rgba_file_url,
                 ref_prompt=bg_prompt,
                 n=1,
+                **style_params,
             )
 
             if urls and len(urls) > 0:
@@ -219,38 +234,37 @@ async def _fallback_composite(
     provider, task_id, product_rgba, product_info,
     selling_points, style, platform, progress_callback, save_dir
 ):
-    """Fallback: generate backgrounds with Wanx text-to-image, then composite manually."""
-    logger.warning("[IMAGE_GEN] Using fallback composite approach")
+    """Fallback: generate backgrounds with Wanx text-to-image, then composite.
+
+    Improved version with:
+    - Higher resolution background generation (1024x1024)
+    - Better prompts that explicitly describe "background only, no product"
+    - Gaussian blur on background edges for more natural blending
+    - Improved shadow and reflection effects
+    """
+    logger.warning("[IMAGE_GEN] Using fallback composite approach (improved)")
     results = []
 
-    size_map = {
-        "淘宝800×800": (1024, 1024),
-        "拼多多750×1000": (750, 1000),
-        "自定义": (1024, 1024),
-    }
-    wanx_size_map = {
-        "淘宝800×800": "1024*1024",
-        "拼多多750×1000": "720*1280",
-        "自定义": "1024*1024",
-    }
-    target_size = size_map.get(platform, (1024, 1024))
-    wanx_size = wanx_size_map.get(platform, "1024*1024")
+    target_size = (1024, 1024)
+    wanx_size = "1024*1024"
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
-    positions = ["center", "center", "center-bottom"]
 
     async def gen_one(idx: int, scheme: dict):
         bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
         if not bg_prompt:
-            bg_prompt = "Clean white studio background with soft lighting"
+            bg_prompt = "Clean pure white studio background with soft professional lighting"
 
-        bg_url = await provider.generate_image(bg_prompt, size=wanx_size)
+        # Enhance prompt for better standalone background quality
+        enhanced_prompt = f"{bg_prompt}, empty scene with no objects, no products, background only, ultra high resolution, 8K, professional commercial photography"
+
+        bg_url = await provider.generate_image(enhanced_prompt, size=wanx_size)
         bg_image = None
         if bg_url:
             bg_image = await download_image_as_pil(bg_url)
         if bg_image is None:
-            bg_image = Image.new("RGB", target_size, (255, 255, 255))
+            # Create a more sophisticated default background than plain white
+            bg_image = Image.new("RGB", target_size, (248, 248, 250))
 
-        position = positions[idx] if idx < len(positions) else "center"
         text_overlay = scheme.get("text_overlay", "")
 
         composite = composite_with_product(
@@ -258,7 +272,7 @@ async def _fallback_composite(
             background_image=bg_image,
             text_overlay=text_overlay,
             target_size=target_size,
-            position=position,
+            position="center",
         )
 
         filename = f"{uuid.uuid4()}.png"

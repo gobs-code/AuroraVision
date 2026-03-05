@@ -176,7 +176,7 @@ class GeminiProvider(AIProvider):
             logger.error(traceback.format_exc())
             return ""
 
-    async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1) -> list[str]:
+    async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1, **kwargs) -> list[str]:
         """Generate product with new background.
         Gemini doesn't have a dedicated background-generation API like Alibaba Cloud,
         so we use Gemini 2.0 Flash's native image editing capability.
