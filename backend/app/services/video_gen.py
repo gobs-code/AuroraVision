@@ -29,58 +29,35 @@ def _resolve_local_path(url_or_path: str) -> Optional[str]:
 
 
 def _build_cinematic_prompt(product_info: dict) -> str:
-    """Build a rich, cinematic video prompt based on product analysis."""
+    """Build a concise, visually focused video prompt for Grok Video.
+
+    Key insight from Grok prompt guides: shorter, more specific prompts
+    with clear camera/motion/style directions produce much better results
+    than long, overly detailed descriptions.
+    """
     category = product_info.get("category", "product")
     product_name = product_info.get("product_name", "")
     features = product_info.get("features", [])
-    style_analysis = product_info.get("style_analysis", "")
     colors = product_info.get("colors", [])
 
-    product_desc = category
-    if product_name:
-        product_desc = f"{product_name} ({category})"
+    product_desc = product_name if product_name else category
 
-    features_text = ", ".join(features[:3]) if features else ""
-    colors_text = " and ".join(colors[:2]) if colors else ""
+    # Pick the most interesting feature for the close-up moment
+    hero_feature = features[0] if features else "craftsmanship details"
+    color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm cinematic tones"
 
     prompt = (
-        f"Create a cinematic, visually stunning 15-second product showcase video "
-        f"for a premium e-commerce brand. This is a {product_desc}.\n\n"
-
-        f"VISUAL STORYTELLING (must follow this sequence):\n"
-        f"- 0-3s: DRAMATIC REVEAL — Start with a tight close-up on an intriguing detail "
-        f"of the product (texture, material, logo), with shallow depth of field and "
-        f"rack focus pulling back to reveal the full product. Atmospheric particles "
-        f"floating in volumetric light.\n"
-        f"- 3-7s: HERO ORBIT — Smooth, slow 180-degree orbit around the product at "
-        f"a slight low angle (making it look powerful/premium). Dynamic lighting shifts "
-        f"as the camera moves — rim light catches edges, creating highlights and "
-        f"revealing surface details. "
-        f"{'Show off: ' + features_text + '. ' if features_text else ''}\n"
-        f"- 7-11s: DETAIL EXPLORATION — Camera glides in for macro-level details: "
-        f"stitching, texture, material quality, mechanical parts. Use extremely shallow "
-        f"depth of field with creamy bokeh. Light plays across surfaces.\n"
-        f"- 11-15s: GRAND FINALE — Pull back to a wide hero shot with the product "
-        f"perfectly centered. Dramatic lighting builds to peak intensity — golden hour "
-        f"rim light, subtle lens flare, floating light particles settle. The product "
-        f"stands majestically in its environment.\n\n"
-
-        f"CINEMATOGRAPHY:\n"
-        f"- Camera: Smooth gimbal or dolly movements, NO handheld shake\n"
-        f"- Lighting: Cinematic three-point setup with dramatic rim light, "
-        f"volumetric god rays, subtle lens flares\n"
-        f"- Atmosphere: Floating dust/light particles, subtle fog/mist for depth\n"
-        f"- Color grading: Premium {'warm tones with ' + colors_text + ' accents' if colors_text else 'cinematic color palette'}\n"
-        f"- {'Style: ' + style_analysis if style_analysis else ''}\n"
-        f"- Background: Rich, layered environment with depth (not plain/flat)\n"
-        f"- Speed: Elegant slow motion feel, smooth easing on all movements\n\n"
-
-        f"ABSOLUTE RULES:\n"
-        f"- Keep the product EXACTLY as shown in the image, do NOT modify it\n"
-        f"- No text, no watermarks, no logos, no UI elements\n"
-        f"- No abrupt cuts or jarring transitions — everything flows smoothly\n"
-        f"- Quality: 4K cinematic, photorealistic, flagship store commercial quality\n"
-        f"- This should look like a ¥100,000+ brand commercial, NOT a simple slideshow"
+        f"Cinematic premium product commercial for {product_desc}. "
+        f"Smooth slow-motion dolly shot orbiting the product on a clean elevated surface, "
+        f"camera starts from a low angle close-up revealing {hero_feature}, "
+        f"then slowly pulls back and orbits 180 degrees to show the full product from all angles. "
+        f"Professional studio three-point lighting with soft key light, warm rim light creating "
+        f"golden edge highlights, and subtle fill light. Shallow depth of field with creamy bokeh background. "
+        f"Rich environment {color_mood}, soft atmospheric haze adds depth. "
+        f"Smooth continuous camera motion, no cuts, no jumps. "
+        f"The product must remain EXACTLY as shown — do not modify, reshape, or distort it. "
+        f"Photorealistic 4K quality, luxury brand commercial aesthetic. "
+        f"No text, no watermarks, no logos, no overlays."
     )
     return prompt
 

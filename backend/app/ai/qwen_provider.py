@@ -959,14 +959,42 @@ photorealistic commercial photography, 8K quality
             return {"modules": []}
 
     async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
-        """Generate video storyboard script."""
-        prompt = f"""基于以下商品信息，生成一个15-30秒的商品短视频分镜脚本：
+        """Generate video storyboard script for Ken Burns fallback rendering."""
+        category = product_info.get('category', '未知')
+        features = ', '.join(product_info.get('features', []))
+        num_images = len(images)
 
-商品品类：{product_info.get('category', '未知')}
-商品特征：{', '.join(product_info.get('features', []))}
-可用素材数量：{len(images)}张图片
+        prompt = f"""你是顶级电商短视频导演。基于以下商品信息，设计一个20秒的商品展示短视频分镜脚本。
+这是一个用Ken Burns效果（缩放+平移）制作的高级感幻灯片视频。
 
-请输出JSON格式（不要输出其他内容）：
+## 商品信息
+- 品类：{category}
+- 特征：{features}
+- 可用素材：{num_images}张图片（编号0到{num_images-1}）
+
+## 分镜设计原则（参考天猫/抖音爆款短视频节奏）
+
+### 节奏要求
+- 开场2-3秒：快速抓住注意力，用最震撼的全景图，慢速zoom_in聚焦产品
+- 中段10-12秒：交替使用不同运镜（zoom_in → pan_left → zoom_out → pan_right），每个分镜2-3秒，节奏感强
+- 收尾3-4秒：回到全景，慢速zoom_out，配合总结性文案
+
+### 文案要求
+- text字段：简短有力的屏幕文字，每条不超过8个中文字
+- voiceover字段：口播文案，自然口语化，每条15-25字
+- 开场文案要有悬念或共鸣（如"你还在穿普通的XX？"）
+- 中段文案突出卖点差异化
+- 结尾文案引导行动（如"点击下方立即体验"）
+
+### 运镜选择策略
+- zoom_in: 从全景到特写，适合展示细节/材质/做工
+- zoom_out: 从特写到全景，适合展示整体造型/全貌
+- pan_left: 水平滑动，适合展示产品全长/多角度
+- pan_right: 水平反向滑动，制造视觉变化
+- fade_in: 淡入，适合开场或转场
+- fade_out: 淡出，适合结尾
+
+请输出JSON格式（只输出JSON，不要其他内容）：
 {{
   "total_duration": 20,
   "scenes": [
@@ -974,14 +1002,14 @@ photorealistic commercial photography, 8K quality
       "scene_id": 1,
       "image_index": 0,
       "effect": "zoom_in",
-      "text": "画面上的文字",
-      "voiceover": "配音文本",
+      "text": "8字以内屏幕文字",
+      "voiceover": "15-25字口播文案",
       "duration": 3
     }}
   ]
 }}
 
-请生成5-8个分镜，动效可选：zoom_in, zoom_out, pan_left, pan_right, fade_in, fade_out"""
+生成6-8个分镜，总时长约20秒。image_index在0到{num_images-1}之间轮换使用。"""
 
         try:
             response = await asyncio.to_thread(
