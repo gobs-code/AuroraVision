@@ -384,8 +384,9 @@ async def generate_detail_pages(
     progress_callback: Optional[Callable] = None,
     detail_modules: list[str] = None,
     detail_style: str = "modern",
+    image_urls: list[str] = None,
 ) -> list[dict]:
-    """Generate detail page modules with parallel image generation."""
+    """Generate detail page modules with Gemini Flash image generation."""
     save_dir = os.path.join("./generated", task_id, "detail_pages")
     os.makedirs(save_dir, exist_ok=True)
 
@@ -404,6 +405,19 @@ async def generate_detail_pages(
     if progress_callback:
         await progress_callback(82, "详情页结构规划完成，开始并行生成图片...")
 
+    # Prepare product RGBA image for Gemini
+    rgba_path = None
+    if image_urls:
+        for url in image_urls:
+            local = _resolve_local_path(url)
+            if local and os.path.exists(local):
+                product_rgba = await remove_background(local)
+                rgba_filename = f"_detail_rgba_{uuid.uuid4()}.png"
+                rgba_path = os.path.join(save_dir, rgba_filename)
+                product_rgba.save(rgba_path, "PNG")
+                logger.info(f"[IMAGE_GEN] Detail RGBA product saved: {rgba_path}")
+                break
+
     image_modules = []
     results = []
     for idx, module in enumerate(modules):
@@ -419,17 +433,42 @@ async def generate_detail_pages(
             image_modules.append((idx, module, module_result))
         results.append(module_result)
 
-    if image_modules:
+    if image_modules and rgba_path:
+        sem = asyncio.Semaphore(2)
+
         async def gen_detail_image(idx: int, mod: dict, mod_result: dict):
-            url = await provider.generate_image(mod["prompt"], size="720*1280")
-            if url:
-                local_file = await download_image(url, save_dir)
-                if local_file:
-                    mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{local_file}"
+            async with sem:
+                try:
+                    bg_prompt = mod["prompt"]
+                    out_filename = f"{uuid.uuid4()}.png"
+                    out_path = os.path.join(save_dir, out_filename)
+
+                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} → Gemini: {bg_prompt[:80]}...")
+                    saved = await provider.generate_product_scene(
+                        product_image_path=rgba_path,
+                        bg_prompt=bg_prompt,
+                        save_path=out_path,
+                    )
+                    if saved and os.path.exists(saved):
+                        mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{out_filename}"
+                        logger.info(f"[IMAGE_GEN] Detail module {idx+1} Gemini done: {out_filename}")
+                except Exception as e:
+                    logger.error(f"[IMAGE_GEN] Detail module {idx+1} Gemini failed: {e}")
             return mod_result
 
         img_tasks = [gen_detail_image(idx, mod, mr) for idx, mod, mr in image_modules]
         await asyncio.gather(*img_tasks, return_exceptions=True)
+
+    elif image_modules:
+        logger.warning("[IMAGE_GEN] No product image available for detail page Gemini generation")
+
+    # Clean up temp RGBA
+    if rgba_path:
+        try:
+            if os.path.exists(rgba_path):
+                os.remove(rgba_path)
+        except Exception:
+            pass
 
     if progress_callback:
         await progress_callback(95, f"详情页 {len(modules)} 个模块生成完成")
@@ -437,5 +476,5 @@ async def generate_detail_pages(
     for r in results:
         r.pop("_idx", None)
 
-    logger.info(f"[IMAGE_GEN] Generated {len(results)} detail page modules")
+    logger.info(f"[IMAGE_GEN] Generated {len(results)} detail page modules via Gemini Flash")
     return results

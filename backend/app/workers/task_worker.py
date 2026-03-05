@@ -94,6 +94,7 @@ async def run_generation(
             detail_pages = await generate_detail_pages(
                 provider, task_id, product_info, selling_points, progress_callback,
                 detail_modules=detail_modules, detail_style=detail_style,
+                image_urls=image_urls,
             )
             results["detail_pages"] = detail_pages
 
