@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     GROK_VIDEO_API_KEY: str = ""
     GROK_VIDEO_MODEL: str = "veo_3_1-fast-components-4K"
 
+    # WeChat Mini Program
+    WX_APPID: str = ""
+    WX_APP_SECRET: str = ""
+
     # Alibaba Cloud SMS
     ALIYUN_ACCESS_KEY_ID: str = ""
     ALIYUN_ACCESS_KEY_SECRET: str = ""
