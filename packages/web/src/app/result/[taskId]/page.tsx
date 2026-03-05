@@ -300,10 +300,28 @@ export default function ResultPage() {
                     ))}
                   </div>
                   <div className="space-y-2 mt-auto">
-                    <a href={mainImages[selectedImage]?.url || mainImages[selectedImage]?.original_url}
-                      download className="btn-secondary w-full text-sm py-2.5">
-                      <Download className="w-4 h-4 mr-2" />下载当前主图
-                    </a>
+                    <button type="button" disabled={downloading} onClick={async () => {
+                      const imgUrl = mainImages[selectedImage]?.url || mainImages[selectedImage]?.original_url;
+                      if (!imgUrl) { toast.error("无可下载图片"); return; }
+                      setDownloading(true);
+                      try {
+                        const resp = await fetch(imgUrl);
+                        const blob = await resp.blob();
+                        const blobUrl = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = blobUrl;
+                        a.download = `main_image_${selectedImage + 1}.png`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(blobUrl);
+                        toast.success("下载成功");
+                      } catch { toast.error("下载失败"); }
+                      finally { setDownloading(false); }
+                    }} className="btn-secondary w-full text-sm py-2.5">
+                      {downloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                      {downloading ? "下载中..." : "下载当前主图"}
+                    </button>
                     <Link href={`/editor/${taskId}?image=${selectedImage}`}
                       className="btn-primary w-full text-sm py-2.5">
                       <Edit3 className="w-4 h-4 mr-2" />在线编辑
