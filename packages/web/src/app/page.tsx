@@ -54,7 +54,7 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
             {[
-              { icon: Image, title: "电商主图生成", desc: "3 套不同风格方案 — 简约白底、场景化、促销风、轻奢感、情感化。支持淘宝、拼多多等平台尺寸。", color: "purple", gradient: "from-purple-500 to-violet-600" },
+              { icon: Image, title: "电商主图生成", desc: "5 套不同风格方案 — 简约白底、场景化、促销风、轻奢感、情感化。支持淘宝、拼多多等平台尺寸。", color: "purple", gradient: "from-purple-500 to-violet-600" },
               { icon: FileText, title: "详情页智能编排", desc: "AI 自动规划结构 — 首屏大图 + 卖点模块 + 参数规格 + 使用场景，一键生成完整详情页。", color: "blue", gradient: "from-blue-500 to-cyan-600" },
               { icon: Video, title: "商品短视频", desc: "基于已生成素材自动合成 15-30 秒商品展示短视频，包含动效、AI 配音和字幕。", color: "cyan", gradient: "from-cyan-500 to-teal-600" },
             ].map((f, i) => (
