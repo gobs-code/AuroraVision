@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     GEMINI_IMAGE_GEN_API_KEY: str = ""
     GEMINI_IMAGE_GEN_MODEL: str = "gemini-3.1-flash-image-preview"
 
+    # Grok Video Generation (OpenAI-compatible proxy)
+    GROK_VIDEO_API_URL: str = "https://api.vectorengine.ai/v1/chat/completions"
+    GROK_VIDEO_API_KEY: str = ""
+    GROK_VIDEO_MODEL: str = "grok-video-3-15s"
+
     # Alibaba Cloud SMS
     ALIYUN_ACCESS_KEY_ID: str = ""
     ALIYUN_ACCESS_KEY_SECRET: str = ""

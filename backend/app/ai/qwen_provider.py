@@ -563,6 +563,202 @@ class QwenProvider(AIProvider):
             logger.error(traceback.format_exc())
             return ""
 
+    async def generate_product_video(self, image_path: str, prompt: str,
+                                       save_path: str) -> str:
+        """Use Grok Video to generate a product short video from image + prompt.
+
+        Sends a product image + text prompt to Grok video model via
+        OpenAI-compatible streaming API. Returns saved MP4 path or empty string.
+        """
+        import re
+
+        api_url = settings.GROK_VIDEO_API_URL
+        api_key = settings.GROK_VIDEO_API_KEY
+
+        if not api_key or not api_url:
+            logger.warning("[GROK-VIDEO] No API key or URL configured, skipping")
+            return ""
+
+        try:
+            local_path = image_path
+            if local_path.startswith("file://"):
+                local_path = local_path[7:]
+
+            with open(local_path, "rb") as f:
+                img_bytes = f.read()
+            img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+
+            # Detect image type
+            img_type = "png"
+            if local_path.lower().endswith((".jpg", ".jpeg")):
+                img_type = "jpeg"
+            elif local_path.lower().endswith(".webp"):
+                img_type = "webp"
+
+            request_body = json.dumps({
+                "model": settings.GROK_VIDEO_MODEL,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:image/{img_type};base64,{img_b64}"
+                                }
+                            },
+                            {
+                                "type": "text",
+                                "text": prompt
+                            }
+                        ]
+                    }
+                ],
+                "stream": True,
+            })
+
+            headers = {
+                "Accept": "text/event-stream",
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            }
+
+            logger.info(f"[GROK-VIDEO] Generating video: {prompt[:80]}...")
+
+            collected_content = []
+            collected_parts = []
+
+            async with httpx.AsyncClient(timeout=300) as client:
+                async with client.stream(
+                    "POST", api_url,
+                    content=request_body,
+                    headers=headers,
+                ) as resp:
+                    if resp.status_code != 200:
+                        body = await resp.aread()
+                        logger.error(f"[GROK-VIDEO] API error: status={resp.status_code}, body={body.decode()[:300]}")
+                        return ""
+
+                    async for line in resp.aiter_lines():
+                        if not line:
+                            continue
+                        line = line.strip()
+                        if not line.startswith("data: "):
+                            continue
+                        data_str = line[6:]
+                        if data_str == "[DONE]":
+                            break
+
+                        try:
+                            data = json.loads(data_str)
+                            if "choices" in data and len(data["choices"]) > 0:
+                                delta = data["choices"][0].get("delta", {})
+                                content = delta.get("content", "")
+
+                                if isinstance(content, str) and content:
+                                    collected_content.append(content)
+                                elif isinstance(content, list):
+                                    collected_parts.extend(content)
+                        except json.JSONDecodeError:
+                            continue
+
+            full_content = "".join(collected_content)
+            logger.info(f"[GROK-VIDEO] Stream complete. Content length={len(full_content)}, "
+                        f"parts={len(collected_parts)}")
+
+            # Try to extract video from multimodal parts
+            for part in collected_parts:
+                if isinstance(part, dict):
+                    # Check for video URL in parts
+                    if part.get("type") == "video_url":
+                        video_url = part.get("video_url", {}).get("url", "")
+                        if video_url.startswith("data:"):
+                            b64_data = video_url.split(",", 1)[1] if "," in video_url else video_url
+                            vid_data = base64.b64decode(b64_data)
+                            with open(save_path, "wb") as f:
+                                f.write(vid_data)
+                            logger.info(f"[GROK-VIDEO] ✅ Saved (part video_url b64): {save_path}")
+                            return save_path
+                        elif video_url.startswith("http"):
+                            async with httpx.AsyncClient(timeout=120) as dl:
+                                dl_resp = await dl.get(video_url)
+                                if dl_resp.status_code == 200:
+                                    with open(save_path, "wb") as f:
+                                        f.write(dl_resp.content)
+                                    logger.info(f"[GROK-VIDEO] ✅ Saved (part URL): {save_path}")
+                                    return save_path
+
+                    # Check inline_data
+                    if "inline_data" in part:
+                        b64_data = part["inline_data"].get("data", "")
+                        if b64_data:
+                            vid_data = base64.b64decode(b64_data)
+                            with open(save_path, "wb") as f:
+                                f.write(vid_data)
+                            logger.info(f"[GROK-VIDEO] ✅ Saved (inline_data): {save_path}")
+                            return save_path
+
+            # Try to extract from text content
+            if full_content:
+                # Check for data URI (video)
+                vid_uri = re.search(r'data:video/[^;]+;base64,([A-Za-z0-9+/=\n]+)', full_content)
+                if vid_uri:
+                    b64_data = vid_uri.group(1).replace("\n", "")
+                    vid_data = base64.b64decode(b64_data)
+                    with open(save_path, "wb") as f:
+                        f.write(vid_data)
+                    logger.info(f"[GROK-VIDEO] ✅ Saved (text data URI): {save_path}")
+                    return save_path
+
+                # Check for markdown video/image link with data URI
+                md_match = re.search(r'\[.*?\]\((data:video/[^)]+)\)', full_content)
+                if md_match:
+                    data_uri = md_match.group(1)
+                    if ";base64," in data_uri:
+                        b64_data = data_uri.split(",", 1)[1]
+                        vid_data = base64.b64decode(b64_data)
+                        with open(save_path, "wb") as f:
+                            f.write(vid_data)
+                        logger.info(f"[GROK-VIDEO] ✅ Saved (markdown data URI): {save_path}")
+                        return save_path
+
+                # Check for HTTP URL to video
+                url_match = re.search(r'(https?://[^\s"\'<>]+\.(?:mp4|webm|mov))', full_content)
+                if url_match:
+                    vid_url = url_match.group(1)
+                    async with httpx.AsyncClient(timeout=120) as dl:
+                        dl_resp = await dl.get(vid_url)
+                        if dl_resp.status_code == 200:
+                            with open(save_path, "wb") as f:
+                                f.write(dl_resp.content)
+                            logger.info(f"[GROK-VIDEO] ✅ Saved (text URL): {save_path}")
+                            return save_path
+
+                # Check for any HTTP URL (might not have extension)
+                any_url = re.search(r'(https?://[^\s"\'<>)]+)', full_content)
+                if any_url:
+                    vid_url = any_url.group(1)
+                    async with httpx.AsyncClient(timeout=120) as dl:
+                        dl_resp = await dl.get(vid_url)
+                        if dl_resp.status_code == 200:
+                            content_type = dl_resp.headers.get("content-type", "")
+                            if "video" in content_type or len(dl_resp.content) > 100000:
+                                with open(save_path, "wb") as f:
+                                    f.write(dl_resp.content)
+                                logger.info(f"[GROK-VIDEO] ✅ Saved (generic URL): {save_path}")
+                                return save_path
+
+            logger.warning(f"[GROK-VIDEO] Could not extract video. "
+                          f"content_len={len(full_content)}, parts={len(collected_parts)}, "
+                          f"content_preview={full_content[:300]}")
+            return ""
+
+        except Exception as e:
+            logger.error(f"[GROK-VIDEO] Generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return ""
+
     async def generate_text(self, prompt: str) -> str:
         """Use Qwen-max to generate text content."""
         try:
