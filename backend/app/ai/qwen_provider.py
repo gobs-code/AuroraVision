@@ -30,7 +30,7 @@ class QwenProvider(AIProvider):
         messages = [
             {
                 "role": "system",
-                "content": [{"text": "你是一个电商视觉设计专家。分析商品图片，为商品主图设计不同风格的背景方案。注意：商品会单独抠图合成到背景上，所以你只需要设计背景即可。"}],
+                "content": [{"text": "你是顶级商业摄影师兼电商视觉总监，精通三点灯光、商业产品摄影和色彩理论。你设计的背景方案要像给专业摄影棚的拍摄brief——包含灯光参数、材质、色温、景深描述。商品会单独抠图合成到背景上，你只需设计背景环境。"}],
             },
             {
                 "role": "user",
@@ -41,55 +41,74 @@ class QwenProvider(AIProvider):
 
 商品卖点：{selling_points}
 
-⚠️ 极其重要的规则：
-- 商品已自动抠图，bg_prompt只描述【背景】，绝对不要描述商品本身
-- bg_prompt中绝对不要包含任何中文、数字、文案、卖点文字（文字由text_overlay单独处理）
-- 背景必须是**真实的、安静的、专业的产品摄影背景**
-- **禁止**使用任何动态元素（速度线、运动模糊、光线拖尾、爆炸效果、粒子特效）
-- **禁止**使用任何抽象艺术元素（几何形状飞溅、霓虹光带、电流效果）
-- 背景应该像**天猫/京东品牌旗舰店**的真实产品照片，简洁、干净、专业
-- 所有背景都必须是**静态的**，适合电商详情页使用
-- bg_prompt必须包含 "no text, no characters, no letters, no numbers, no words" 这句话
+## ⚠️ 核心规则
+- bg_prompt只描述【背景环境】，绝对不要描述商品本身
+- bg_prompt中绝对不要包含任何中文、数字、文案、卖点文字
+- 所有背景必须是**静态**的，禁止动态元素（速度线、运动模糊、爆炸效果、粒子特效）
+- 禁止抽象艺术元素（几何飞溅、霓虹光带、电流效果）
+- 背景要像天猫超级品牌日/京东旗舰店的真实产品照片——专业、高级、有质感
 
-请输出JSON格式（不要输出其他内容）：
+## bg_prompt撰写规范（极其重要！）
+
+每个bg_prompt必须严格遵循以下专业摄影模板结构：
+
+```
+[Surface/environment description],
+[lighting setup: key light position + color temperature + fill light + rim/back light],
+[foreground elements with shallow depth of field],
+[background elements with bokeh/blur],
+[atmosphere: color grading + mood],
+[camera specs: lens focal length, aperture],
+shot as ultra-realistic commercial product photography, 8K quality,
+no text no characters no words no watermark no logo
+```
+
+## 5套方案要求
+
+每套方案的bg_prompt必须50-80个英文单词，包含完整的灯光方案和层次感。
+
+### 方案1: 纯净白底（name=纯净白底, style=简约）
+拍摄brief: 纯白无限背景影棚，高反光亚克力台面，三点softbox灯光(5600K key + 4000K fill + rim)
+参考: "Pristine white infinity cove studio setup, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K color temperature with soft key light from upper left at 45 degrees and gentle fill from right, delicate rim light creating luminous edge glow, faint volumetric light rays, ultra-clean f/8 sharp focus commercial photography, 8K resolution, no text no characters no words no watermark no logo"
+
+### 方案2: 生活场景（name=生活场景, style=场景）
+拍摄brief: 真实生活空间(根据商品品类选择客厅/厨房/浴室/书桌等)，golden hour窗光，层次丰富
+参考: "Elegant modern living room setting, warm walnut wood console table surface, soft golden hour window light streaming from left with visible light rays, ceramic vase with dried eucalyptus in foreground slightly out of focus, cozy textured linen runner beneath, blurred warm-toned interior with soft bokeh in background, shot with 85mm f/2.8 shallow depth of field, editorial lifestyle photography, no text no characters no words no watermark no logo"
+注意: 根据商品品类选择最合理的生活场景
+
+### 方案3: 轻奢质感（name=轻奢质感, style=轻奢）
+拍摄brief: 深色系大理石/绒布台面，戏剧化灯光，暖色rim light，moody色调
+参考: "Dark emperador marble surface with dramatic gold veining, plush charcoal velvet fabric draped artfully to one side, warm amber rim lighting from behind creating soft product halo glow, deep moody atmosphere with dark teal undertones, small brass decorative object in far corner out of focus, shot with 100mm f/4 lens, cinematic three-point lighting with low key ratio, premium luxury boutique aesthetic, no text no characters no words no watermark no logo"
+
+### 方案4: 渐变梦幻（name=渐变梦幻, style=渐变）
+拍摄brief: 柔和渐变色背景(根据商品配色选择互补色渐变)，光圈散景，梦幻氛围
+参考: "Seamless smooth gradient backdrop transitioning from soft periwinkle blue through gentle lavender to pale blush pink, ethereal volumetric mist floating at base level, delicate circular bokeh light orbs in warm gold scattered across middle ground, soft single-point diffused key light from above, dreamy f/1.8 shallow focus creating romantic atmospheric depth, clean modern studio aesthetic with magical quality, no text no characters no words no watermark no logo"
+注意: 渐变色要根据商品主色调选择和谐的互补色
+
+### 方案5: 自然清新（name=自然清新, style=自然）
+拍摄brief: 自然材质台面(木/石/亚麻)，真实绿植，golden hour侧光，生机感
+参考: "Sun-drenched natural oak wood table with visible grain texture, fresh green monstera leaf in soft focus foreground, small cluster of dried lavender sprigs nearby, warm golden hour sunlight streaming from right side with gentle lens flare, lush blurred garden greenery with dreamy bokeh in background, rustic raw linen cloth partially visible, shot with 50mm f/2.0, organic lifestyle photography with vibrant warmth and natural color grading, no text no characters no words no watermark no logo"
+
+请输出JSON格式（只输出JSON，不要输出其他内容）：
 {{
   "category": "商品具体品类",
   "product_name": "商品名称或品牌（如果可见）",
-  "appearance": "商品外观描述",
+  "appearance": "商品外观简述",
   "style_analysis": "整体风格分析",
   "colors": ["主色调1", "主色调2"],
   "features": ["核心特征1", "核心特征2", "核心特征3"],
   "schemes": [
     {{
       "name": "方案名称",
-      "style": "风格描述",
-      "description": "方案详细描述",
-      "bg_prompt": "英文prompt，只描述静态背景场景，末尾必须加上 no text no characters no words。参考下面的示例",
-      "text_overlay": "图片上的中文促销文案，4-6字，简洁有力"
+      "style": "简约/场景/轻奢/渐变/自然",
+      "description": "方案一句话描述",
+      "bg_prompt": "50-80词英文专业摄影prompt，严格按上述模板结构，末尾必须加 no text no characters no words no watermark no logo",
+      "text_overlay": "4-6字中文促销文案"
     }}
   ]
 }}
 
-5套方案的背景风格和对应的bg_prompt参考（注意：prompt要丰富有层次，包含前景、背景、光效、装饰道具等元素，不要只是简单背景）：
-
-1. 简约白底（name=简约白底, style=简约）：
-参考prompt: "Premium white studio environment with layered depth: glossy reflective floor surface, soft volumetric light rays from upper right, subtle rainbow light prism effect, three-point professional photography lighting with rim light accent, ultra-clean commercial product photography with depth and atmosphere, no text no characters no words"
-
-2. 场景化（name=场景化, style=场景）：
-参考prompt: "Elegant modern living room vignette: warm wooden shelf with curated decor objects, lush green plant in ceramic pot, soft golden hour window light with visible light rays, blurred cozy interior with warm bokeh lights in far background, fabric texture detail nearby, editorial lifestyle photography with cinematic depth of field, no text no characters no words"
-注意：场景要有层次感，前景+中景+背景
-
-3. 轻奢感（name=轻奢感, style=轻奢）：
-参考prompt: "Opulent dark marble surface with dramatic gold veining, soft warm rim lighting from behind creating product halo, deep moody atmosphere with dark charcoal tones, scattered luxury fabric or velvet draping, warm bokeh light orbs in background, premium boutique display with cinematic lighting, no text no characters no words"
-注意：奢华有质感，光影要戏剧化
-
-4. 渐变色（name=渐变色, style=渐变）：
-参考prompt: "Dreamy smooth gradient from soft periwinkle blue to gentle lavender to pale pink, floating translucent soap bubbles catching light, delicate sparkle particles, soft lens flare accent, ethereal volumetric mist, modern and clean aesthetic with magical atmosphere, studio product photography with depth, no text no characters no words"
-注意：渐变基础上要有梦幻的装饰元素
-
-5. 自然清新（name=自然清新, style=自然）：
-参考prompt: "Sunlit natural wooden table with rich grain texture, fresh green leaves and small wildflowers in foreground, golden hour sunlight streaming through with visible warm light rays, soft green foliage with dreamy bokeh blur in background, rustic linen fabric nearby, organic lifestyle photography with vibrant natural atmosphere, no text no characters no words"
-注意：自然生动，要有生命力和层次
+⚠️ 最终检查：每个bg_prompt必须包含镜头参数(焦距+光圈)、灯光方案(key+fill/rim)、前景元素、背景元素、色调情绪，以及末尾的 "no text no characters no words no watermark no logo"。
 """
                     },
                 ],
@@ -996,7 +1015,7 @@ photorealistic commercial photography, 8K quality
             return {"total_duration": 15, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
-        """Fallback when VL model fails. Uses high-quality background-only prompts."""
+        """Fallback when VL model fails. Uses professional photography prompts."""
         logger.warning("[QWEN-VL] ⚠️ _fallback_analysis called - using generic backgrounds")
         return {
             "category": "通用商品",
@@ -1007,38 +1026,38 @@ photorealistic commercial photography, 8K quality
             "features": selling_points.split("，")[:3] if selling_points else ["品质优良"],
             "schemes": [
                 {
-                    "name": "简约白底",
+                    "name": "纯净白底",
                     "style": "简约",
-                    "description": "纯白背景，精致光效",
-                    "bg_prompt": "Premium white studio environment with layered depth: glossy reflective floor surface, floating translucent geometric crystal shapes in mid-air, soft volumetric light rays from upper right, subtle rainbow light prism effect, scattered micro light particles, three-point professional photography lighting with rim light accent, ultra-clean commercial product photography with depth and atmosphere",
+                    "description": "纯白影棚，专业三点灯光",
+                    "bg_prompt": "Pristine white infinity cove studio setup, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K color temperature with soft key light from upper left at 45 degrees and gentle fill from right, delicate rim light creating luminous edge glow, faint volumetric light rays, ultra-clean f/8 sharp focus commercial photography, 8K resolution, no text no characters no words no watermark no logo",
                     "text_overlay": "品质之选",
                 },
                 {
-                    "name": "场景化",
+                    "name": "生活场景",
                     "style": "场景",
-                    "description": "温馨生活场景，层次丰富",
-                    "bg_prompt": "Elegant modern living room vignette with rich layering: warm wooden shelf with curated decor objects, lush green plant in ceramic pot, soft golden hour window light with visible light rays, scattered flower petals in foreground, blurred cozy interior with warm bokeh lights in far background, fabric texture detail nearby, editorial lifestyle photography with cinematic depth of field",
+                    "description": "温馨生活空间，golden hour光线",
+                    "bg_prompt": "Elegant modern living room setting, warm walnut wood console table surface, soft golden hour window light streaming from left with visible light rays, ceramic vase with dried eucalyptus in foreground slightly out of focus, cozy textured linen runner beneath, blurred warm-toned interior with soft bokeh in background, shot with 85mm f/2.8 shallow depth of field, editorial lifestyle photography, no text no characters no words no watermark no logo",
                     "text_overlay": "生活好物",
                 },
                 {
-                    "name": "轻奢感",
+                    "name": "轻奢质感",
                     "style": "轻奢",
-                    "description": "高端深色质感，金色点缀",
-                    "bg_prompt": "Opulent dark marble surface with dramatic gold veining, floating gold dust particles catching light, soft warm rim lighting from behind creating product halo, crystal glass prism refracting rainbow light nearby, deep moody atmosphere with dark charcoal tones, scattered luxury fabric or velvet draping, warm bokeh light orbs in background, premium boutique display with cinematic lighting",
+                    "description": "深色大理石，戏剧化灯光",
+                    "bg_prompt": "Dark emperador marble surface with dramatic gold veining, plush charcoal velvet fabric draped artfully to one side, warm amber rim lighting from behind creating soft product halo glow, deep moody atmosphere with dark teal undertones, small brass decorative object in far corner out of focus, shot with 100mm f/4 lens, cinematic three-point lighting with low key ratio, premium luxury boutique aesthetic, no text no characters no words no watermark no logo",
                     "text_overlay": "匠心品质",
                 },
                 {
-                    "name": "渐变色",
+                    "name": "渐变梦幻",
                     "style": "渐变",
-                    "description": "梦幻渐变，气泡光效",
-                    "bg_prompt": "Dreamy smooth gradient from soft periwinkle blue to gentle lavender to pale pink, floating translucent soap bubbles or glass spheres catching light, delicate sparkle particles scattered throughout, soft lens flare accent, ethereal volumetric mist, subtle iridescent light reflections, modern and clean aesthetic with magical atmosphere, studio product photography with depth",
+                    "description": "柔和渐变色，梦幻散景",
+                    "bg_prompt": "Seamless smooth gradient backdrop transitioning from soft periwinkle blue through gentle lavender to pale blush pink, ethereal volumetric mist floating at base level, delicate circular bokeh light orbs in warm gold scattered across middle ground, soft single-point diffused key light from above, dreamy f/1.8 shallow focus creating romantic atmospheric depth, clean modern studio aesthetic with magical quality, no text no characters no words no watermark no logo",
                     "text_overlay": "时尚精选",
                 },
                 {
                     "name": "自然清新",
                     "style": "自然",
-                    "description": "自然光线，生机盎然",
-                    "bg_prompt": "Sunlit natural wooden table with rich grain texture, fresh green leaves and small wildflowers scattered in foreground, golden hour sunlight streaming through with visible warm light rays, water droplets on leaf surface, soft green foliage with dreamy bokeh blur in background, floating dandelion seeds, rustic linen fabric nearby, organic lifestyle photography with vibrant natural atmosphere",
+                    "description": "自然材质台面，golden hour侧光",
+                    "bg_prompt": "Sun-drenched natural oak wood table with visible grain texture, fresh green monstera leaf in soft focus foreground, small cluster of dried lavender sprigs nearby, warm golden hour sunlight streaming from right side with gentle lens flare, lush blurred garden greenery with dreamy bokeh in background, rustic raw linen cloth partially visible, shot with 50mm f/2.0, organic lifestyle photography with vibrant warmth and natural color grading, no text no characters no words no watermark no logo",
                     "text_overlay": "自然之选",
                 },
             ],
