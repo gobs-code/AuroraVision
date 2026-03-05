@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     # Grok Video Generation (OpenAI-compatible proxy)
     GROK_VIDEO_API_URL: str = "https://api.vectorengine.ai/v1/chat/completions"
     GROK_VIDEO_API_KEY: str = ""
-    GROK_VIDEO_MODEL: str = "grok-video-3-15s"
+    GROK_VIDEO_MODEL: str = "veo_3_1-fast-components-4K"
 
     # Alibaba Cloud SMS
     ALIYUN_ACCESS_KEY_ID: str = ""
