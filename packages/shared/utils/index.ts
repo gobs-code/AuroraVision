@@ -36,7 +36,7 @@ export function getStatusColor(status: TaskStatus): string {
   return map[status] || "text-gray-600 bg-gray-50";
 }
 
-export const STYLES = ["简约白底", "场景化", "促销风", "轻奢感"] as const;
+export const STYLES = ["简约白底", "场景化", "轻奢感", "渐变色", "自然清新"] as const;
 
 export const PLATFORMS = [
   "淘宝800×800",

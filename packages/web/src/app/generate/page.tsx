@@ -31,12 +31,13 @@ const TOOL_TABS: { key: OutputType; label: string; icon: any; desc: string; badg
   { key: "video", label: "短视频", icon: Film, desc: "AI 生成产品展示视频", badge: "Beta" },
 ];
 
-/* ─── Style Config ─── */
+/* ─── Style Config (matches backend 5 schemes) ─── */
 const STYLE_PRESETS = [
-  { name: "简约白底", icon: "🤍", desc: "干净专业", gradient: "from-slate-50 via-gray-50 to-white", ring: "ring-gray-200/60" },
-  { name: "场景化", icon: "🌿", desc: "生活氛围", gradient: "from-amber-50 via-orange-50 to-yellow-50", ring: "ring-amber-200/60" },
-  { name: "促销风", icon: "🔥", desc: "醒目吸睛", gradient: "from-rose-50 via-red-50 to-pink-50", ring: "ring-red-200/60" },
-  { name: "轻奢感", icon: "✨", desc: "高端质感", gradient: "from-violet-950 via-indigo-950 to-slate-900", ring: "ring-violet-400/40", dark: true },
+  { name: "简约白底", icon: "🤍", desc: "干净专业", gradient: "from-gray-100 via-white to-gray-50" },
+  { name: "场景化", icon: "🌿", desc: "生活氛围", gradient: "from-amber-100 via-orange-50 to-yellow-100" },
+  { name: "轻奢感", icon: "✨", desc: "高端质感", gradient: "from-slate-800 via-gray-900 to-slate-900", dark: true },
+  { name: "渐变色", icon: "🎨", desc: "时尚现代", gradient: "from-violet-200 via-pink-100 to-sky-200" },
+  { name: "自然清新", icon: "🍃", desc: "户外自然", gradient: "from-emerald-100 via-green-50 to-lime-100" },
 ];
 
 const DETAIL_MODULES = [
