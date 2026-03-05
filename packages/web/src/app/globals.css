@@ -11,15 +11,16 @@
 @layer components {
   .btn-primary {
     @apply inline-flex items-center justify-center px-6 py-3 rounded-xl font-medium text-white
-           bg-gradient-to-r from-purple-600 via-blue-500 to-cyan-500
+           bg-gradient-to-r from-purple-600 via-blue-500 to-cyan-500 cursor-pointer select-none
            hover:from-purple-700 hover:via-blue-600 hover:to-cyan-600
            transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30
-           hover:-translate-y-0.5 active:translate-y-0;
+           hover:-translate-y-0.5 active:translate-y-0 active:scale-95;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center px-6 py-3 rounded-xl font-medium
-           bg-white text-gray-700 border border-gray-200
-           hover:bg-gray-50 hover:border-gray-300 hover:shadow-sm transition-all duration-200;
+           bg-white text-gray-700 border border-gray-200 cursor-pointer select-none
+           hover:bg-gray-50 hover:border-gray-300 hover:shadow-sm transition-all duration-200
+           active:scale-95;
   }
   .card {
     @apply bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-300;
