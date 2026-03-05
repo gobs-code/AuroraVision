@@ -43,11 +43,13 @@ class QwenProvider(AIProvider):
 
 ⚠️ 极其重要的规则：
 - 商品已自动抠图，bg_prompt只描述【背景】，绝对不要描述商品本身
+- bg_prompt中绝对不要包含任何中文、数字、文案、卖点文字（文字由text_overlay单独处理）
 - 背景必须是**真实的、安静的、专业的产品摄影背景**
 - **禁止**使用任何动态元素（速度线、运动模糊、光线拖尾、爆炸效果、粒子特效）
 - **禁止**使用任何抽象艺术元素（几何形状飞溅、霓虹光带、电流效果）
 - 背景应该像**天猫/京东品牌旗舰店**的真实产品照片，简洁、干净、专业
 - 所有背景都必须是**静态的**，适合电商详情页使用
+- bg_prompt必须包含 "no text, no characters, no letters, no numbers, no words" 这句话
 
 请输出JSON格式（不要输出其他内容）：
 {{
@@ -62,8 +64,8 @@ class QwenProvider(AIProvider):
       "name": "方案名称",
       "style": "风格描述",
       "description": "方案详细描述",
-      "bg_prompt": "英文prompt，只描述静态背景，参考下面的示例",
-      "text_overlay": "图片上的中文促销文案，10字以内"
+      "bg_prompt": "英文prompt，只描述静态背景场景，末尾必须加上 no text no characters no words。参考下面的示例",
+      "text_overlay": "图片上的中文促销文案，4-6字，简洁有力"
     }}
   ]
 }}
@@ -71,22 +73,22 @@ class QwenProvider(AIProvider):
 5套方案的背景风格和对应的bg_prompt参考（注意：prompt要丰富有层次，包含前景、背景、光效、装饰道具等元素，不要只是简单背景）：
 
 1. 简约白底（name=简约白底, style=简约）：
-参考prompt: "Premium white studio environment with layered depth: glossy reflective floor surface, floating translucent geometric crystal shapes in mid-air, soft volumetric light rays from upper right, subtle rainbow light prism effect, scattered micro light particles, three-point professional photography lighting with rim light accent, ultra-clean commercial product photography with depth and atmosphere"
+参考prompt: "Premium white studio environment with layered depth: glossy reflective floor surface, soft volumetric light rays from upper right, subtle rainbow light prism effect, three-point professional photography lighting with rim light accent, ultra-clean commercial product photography with depth and atmosphere, no text no characters no words"
 
 2. 场景化（name=场景化, style=场景）：
-参考prompt: "Elegant modern living room vignette with rich layering: warm wooden shelf with curated decor objects, lush green plant in ceramic pot, soft golden hour window light with visible light rays, scattered rose petals or autumn leaves in foreground, blurred cozy interior with warm bokeh lights in far background, fabric texture detail nearby, editorial lifestyle photography with cinematic depth of field"
+参考prompt: "Elegant modern living room vignette: warm wooden shelf with curated decor objects, lush green plant in ceramic pot, soft golden hour window light with visible light rays, blurred cozy interior with warm bokeh lights in far background, fabric texture detail nearby, editorial lifestyle photography with cinematic depth of field, no text no characters no words"
 注意：场景要有层次感，前景+中景+背景
 
 3. 轻奢感（name=轻奢感, style=轻奢）：
-参考prompt: "Opulent dark marble surface with dramatic gold veining, floating gold dust particles catching light, soft warm rim lighting from behind creating product halo, crystal glass prism refracting rainbow light nearby, deep moody atmosphere with dark charcoal tones, scattered luxury fabric or velvet draping, warm bokeh light orbs in background, premium boutique display with cinematic lighting"
+参考prompt: "Opulent dark marble surface with dramatic gold veining, soft warm rim lighting from behind creating product halo, deep moody atmosphere with dark charcoal tones, scattered luxury fabric or velvet draping, warm bokeh light orbs in background, premium boutique display with cinematic lighting, no text no characters no words"
 注意：奢华有质感，光影要戏剧化
 
 4. 渐变色（name=渐变色, style=渐变）：
-参考prompt: "Dreamy smooth gradient from soft periwinkle blue to gentle lavender to pale pink, floating translucent soap bubbles or glass spheres catching light, delicate sparkle particles scattered throughout, soft lens flare accent, ethereal volumetric mist, subtle iridescent light reflections, modern and clean aesthetic with magical atmosphere, studio product photography with depth"
+参考prompt: "Dreamy smooth gradient from soft periwinkle blue to gentle lavender to pale pink, floating translucent soap bubbles catching light, delicate sparkle particles, soft lens flare accent, ethereal volumetric mist, modern and clean aesthetic with magical atmosphere, studio product photography with depth, no text no characters no words"
 注意：渐变基础上要有梦幻的装饰元素
 
 5. 自然清新（name=自然清新, style=自然）：
-参考prompt: "Sunlit natural wooden table with rich grain texture, fresh green leaves and small wildflowers scattered in foreground, golden hour sunlight streaming through with visible warm light rays, water droplets on leaf surface, soft green foliage with dreamy bokeh blur in background, butterfly or floating dandelion seeds, rustic linen fabric nearby, organic lifestyle photography with vibrant natural atmosphere"
+参考prompt: "Sunlit natural wooden table with rich grain texture, fresh green leaves and small wildflowers in foreground, golden hour sunlight streaming through with visible warm light rays, soft green foliage with dreamy bokeh blur in background, rustic linen fabric nearby, organic lifestyle photography with vibrant natural atmosphere, no text no characters no words"
 注意：自然生动，要有生命力和层次
 """
                     },
@@ -395,26 +397,24 @@ class QwenProvider(AIProvider):
             img_b64 = base64.b64encode(img_bytes).decode("utf-8")
 
             prompt_text = (
-                f"You are an elite e-commerce creative director at a top Tmall/JD flagship store. "
-                f"Take this product image (transparent background) and create a STUNNING, visually rich "
-                f"e-commerce hero banner that would appear on a Tmall or JD flagship store homepage.\n\n"
+                f"You are an elite e-commerce creative director. "
+                f"Take this product image (transparent background) and create a STUNNING "
+                f"e-commerce product photo.\n\n"
                 f"Background concept: {bg_prompt}\n\n"
-                f"CRITICAL Requirements:\n"
+                f"Requirements:\n"
                 f"- Keep the product EXACTLY as it appears, do not modify the product itself\n"
-                f"- The product should be the HERO of the image, properly centered and scaled\n"
-                f"- Create a RICH, layered composition - NOT just a simple flat background:\n"
-                f"  * Add depth with foreground and background elements (e.g. floating petals, "
-                f"light particles, bokeh lights, decorative props)\n"
-                f"  * Include atmospheric effects: volumetric light rays, lens flares, gradient overlays, "
-                f"subtle light streaks\n"
-                f"  * Add complementary props or decorative elements that enhance the product story "
-                f"(e.g. fabric swatches, material samples, lifestyle accessories)\n"
-                f"  * Use professional lighting: rim light, accent light, environment reflections\n"
-                f"- Add natural shadows and reflections that ground the product in the scene\n"
-                f"- The image should look like a ¥50,000+ professional product shoot, NOT a simple cutout\n"
-                f"- Make it visually exciting and scroll-stopping, suitable for a flagship store banner\n"
-                f"- Output high resolution, photorealistic quality\n"
-                f"- Do NOT add any text, watermarks, or logos\n"
+                f"- Only use the MAIN product body - if there are separate small parts (like loose soles, "
+                f"caps, or accessories floating separately), ignore them and focus on the complete main product\n"
+                f"- The product should be the HERO, properly centered and naturally placed on the surface\n"
+                f"- Create a rich, layered composition with depth (foreground elements, background blur, "
+                f"atmospheric lighting, decorative props)\n"
+                f"- Use professional photography lighting: rim light, accent light, natural shadows\n"
+                f"- The image should look like a professional product shoot\n"
+                f"- Output high resolution, photorealistic quality\n\n"
+                f"⚠️ ABSOLUTE RULE - NO TEXT IN THE IMAGE:\n"
+                f"- Do NOT render ANY text, characters, letters, numbers, Chinese characters, or words\n"
+                f"- Do NOT add any watermarks, logos, labels, price tags, or promotional text\n"
+                f"- The image must contain ZERO text of any kind - this is the most important rule\n"
                 f"- Generate the image directly, no explanation needed"
             )
 

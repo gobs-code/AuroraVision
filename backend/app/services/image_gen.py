@@ -17,6 +17,48 @@ settings = get_settings()
 MAX_MAIN_IMAGES = 5
 
 
+def _parse_target_size(platform: str) -> tuple[int, int]:
+    """Parse target image dimensions from platform string."""
+    size_map = {
+        "淘宝800×800": (800, 800),
+        "天猫800×800": (800, 800),
+        "京东800×800": (800, 800),
+        "拼多多750×1000": (750, 1000),
+        "抖音800×800": (800, 800),
+        "小红书1242×1660": (1242, 1660),
+        "快手800×800": (800, 800),
+        "1688 750×1000": (750, 1000),
+        "亚马逊1600×1600": (1600, 1600),
+    }
+    if platform in size_map:
+        return size_map[platform]
+    # Custom format: "自定义800×800"
+    import re
+    m = re.search(r"(\d+)[×xX](\d+)", platform)
+    if m:
+        return (int(m.group(1)), int(m.group(2)))
+    return (800, 800)
+
+
+def _resize_to_target(image: Image.Image, target_size: tuple[int, int]) -> Image.Image:
+    """Resize and center-crop image to exact target dimensions."""
+    tw, th = target_size
+    img = image.copy()
+    iw, ih = img.size
+
+    # Scale to cover target area
+    scale = max(tw / iw, th / ih)
+    new_w = int(iw * scale)
+    new_h = int(ih * scale)
+    img = img.resize((new_w, new_h), Image.LANCZOS)
+
+    # Center crop
+    left = (new_w - tw) // 2
+    top = (new_h - th) // 2
+    img = img.crop((left, top, left + tw, top + th))
+    return img
+
+
 def _generate_foreground_edge(rgba_image: Image.Image, save_path: str) -> str:
     """Generate a foreground edge image from RGBA product image.
 
@@ -175,6 +217,9 @@ async def generate_main_images(
         await progress_callback(25, "抠图完成，正在 AI 生成背景...")
 
     # ── Step 3: Generate product scenes with Gemini Flash ──
+    target_size = _parse_target_size(platform)
+    logger.info(f"[IMAGE_GEN] Target size: {target_size} (platform={platform})")
+
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
     num_schemes = len(schemes)
     logger.info(f"[IMAGE_GEN] Generating {num_schemes} images with Gemini Flash")
@@ -198,12 +243,15 @@ async def generate_main_images(
             )
 
             if saved and os.path.exists(saved):
+                img = Image.open(saved)
+                # Resize to target platform dimensions
+                img = _resize_to_target(img, target_size)
+                # Add text overlay
                 text_overlay = scheme.get("text_overlay", "")
                 scheme_style = scheme.get("style", "")
                 if text_overlay:
-                    img = Image.open(saved)
                     img = add_text_overlay(img, text_overlay, style=scheme_style)
-                    img.save(saved, "PNG", quality=95)
+                img.save(saved, "PNG", quality=95)
 
                 logger.info(f"[IMAGE_GEN] Scheme {idx+1} Gemini done: {out_filename}")
                 return {
