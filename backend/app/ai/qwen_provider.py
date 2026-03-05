@@ -40,10 +40,13 @@ class QwenProvider(AIProvider):
 
 商品卖点：{selling_points}
 
-⚠️ 重要说明：
-- 商品图片会自动抠图（去除背景），然后合成到AI生成的背景上
-- 所以每个scheme的 bg_prompt 只需要描述【背景场景】，不要描述商品本身！
-- 背景要和商品品类搭配（如运动鞋配运动场景、化妆品配优雅背景）
+⚠️ 极其重要的规则：
+- 商品已自动抠图，bg_prompt只描述【背景】，绝对不要描述商品本身
+- 背景必须是**真实的、安静的、专业的产品摄影背景**
+- **禁止**使用任何动态元素（速度线、运动模糊、光线拖尾、爆炸效果、粒子特效）
+- **禁止**使用任何抽象艺术元素（几何形状飞溅、霓虹光带、电流效果）
+- 背景应该像**天猫/京东品牌旗舰店**的真实产品照片，简洁、干净、专业
+- 所有背景都必须是**静态的**，适合电商详情页使用
 
 请输出JSON格式（不要输出其他内容）：
 {{
@@ -58,22 +61,32 @@ class QwenProvider(AIProvider):
       "name": "方案名称",
       "style": "风格描述",
       "description": "方案详细描述",
-      "bg_prompt": "英文prompt，只描述背景场景，不要包含商品！例如 'Clean pure white studio background with soft gradient shadow, professional product photography lighting, minimalist'",
+      "bg_prompt": "英文prompt，只描述静态背景，参考下面的示例",
       "text_overlay": "图片上的中文促销文案，10字以内"
     }}
   ]
 }}
 
-5套方案的背景风格（bg_prompt一定要非常详细，至少50个英文单词，包含灯光、材质、氛围、色彩等细节）：
-1. 简约白底：纯白/浅灰渐变背景，柔和阴影，三点专业摄影灯光，干净高级
-2. 场景化：与商品品类相关的真实生活场景（如运动鞋→跑道/健身房，食品→厨房/餐桌），要有景深虚化
-3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围，暗调光线，金色点缀
-4. 渐变色：与商品主色调搭配的柔和渐变色背景，现代时尚，科技感
-5. 户外/自然：自然光线下的户外场景（如草地/天空/木桌），清新自然，阳光温暖
+5套方案的背景风格和对应的bg_prompt参考：
 
-bg_prompt示例（要求这个级别的详细程度）：
-"Clean pure white studio background with three-point professional photography lighting setup, very soft gradient shadow at bottom, subtle reflection on glossy white surface, ultra minimal, 8K high resolution product photography, commercial advertising quality"
-"Elegant dark marble surface with gold veining, dramatic rim lighting from behind, deep moody atmosphere, dark navy and black tones with warm gold accents, luxury boutique product display, soft bokeh lights in background, ultra premium feel"
+1. 简约白底（name=简约白底, style=简约）：
+参考prompt: "Clean pure white studio background, three-point professional photography lighting, very soft gradient shadow on floor, subtle reflection on glossy white surface, ultra minimal, commercial product photography, neutral color temperature, studio backdrop"
+
+2. 场景化（name=场景化, style=场景）：
+参考prompt: "Cozy modern living room corner, light beige wall, wooden shelf with green plant, soft natural window light, shallow depth of field, warm tones, lifestyle product photography, editorial quality, calm and inviting atmosphere"
+注意：场景要真实、安静，像宜家样板间，不要夸张
+
+3. 轻奢感（name=轻奢感, style=轻奢）：
+参考prompt: "Dark grey marble countertop with subtle gold veining, soft rim lighting from behind, deep moody atmosphere, dark charcoal and black tones, blurred warm bokeh lights in far background, luxury boutique display, still life photography"
+注意：沉稳优雅，不要太亮或太戏剧化
+
+4. 渐变色（name=渐变色, style=渐变）：
+参考prompt: "Smooth soft gradient background from light periwinkle blue to gentle lavender, clean and minimal, no patterns or textures, simple studio backdrop, professional product photography, pastel color scheme, modern and clean"
+注意：只是纯色/柔和渐变，不要任何线条、光效、运动感
+
+5. 自然清新（name=自然清新, style=自然）：
+参考prompt: "Natural outdoor wooden table surface, soft golden hour sunlight, green leaves with bokeh blur in background, fresh organic atmosphere, warm gentle shadows, rustic and natural setting, product lifestyle photography"
+注意：自然温暖，像户外野餐桌上拍的照片
 """
                     },
                 ],
@@ -553,35 +566,35 @@ bg_prompt示例（要求这个级别的详细程度）：
                     "name": "简约白底",
                     "style": "简约",
                     "description": "纯白背景，突出商品",
-                    "bg_prompt": "Clean pure white studio background with three-point professional photography lighting setup, very soft gradient shadow at bottom, subtle reflection on glossy white surface, ultra minimal composition, 8K high resolution product photography, commercial advertising quality, neutral color temperature",
+                    "bg_prompt": "Clean pure white studio background, three-point professional photography lighting, very soft gradient shadow on floor, subtle reflection on glossy white surface, ultra minimal, commercial product photography, neutral color temperature, studio backdrop",
                     "text_overlay": "品质之选",
                 },
                 {
                     "name": "场景化",
                     "style": "场景",
                     "description": "温馨生活场景背景",
-                    "bg_prompt": "Warm cozy modern living room interior background, soft natural daylight streaming through large windows, beautiful bokeh effect, light beige and cream tones, wooden accents, green plants slightly blurred in background, depth of field, lifestyle product photography, editorial quality, inviting atmosphere",
+                    "bg_prompt": "Cozy modern living room corner, light beige wall, wooden shelf with small green plant, soft natural window light from left side, shallow depth of field, warm tones, calm lifestyle product photography, clean and inviting atmosphere",
                     "text_overlay": "生活好物",
                 },
                 {
                     "name": "轻奢感",
                     "style": "轻奢",
                     "description": "高端深色质感背景",
-                    "bg_prompt": "Elegant dark marble surface with subtle gold veining, dramatic rim lighting from behind creating a halo effect, deep moody atmosphere with dark navy and charcoal black tones, warm gold accent lights, luxury boutique product display setting, soft bokeh pin lights in far background, ultra premium feel, Vogue magazine editorial style",
+                    "bg_prompt": "Dark grey marble countertop with subtle gold veining, soft rim lighting from behind, deep moody still atmosphere, dark charcoal and black tones, a few blurred warm bokeh lights in far background, luxury boutique display, calm premium product photography",
                     "text_overlay": "匠心品质",
                 },
                 {
                     "name": "渐变色",
                     "style": "渐变",
                     "description": "柔和渐变色背景",
-                    "bg_prompt": "Smooth ethereal gradient background transitioning from soft periwinkle blue to gentle lavender purple to light rose pink, modern minimalist aesthetic, subtle light rays creating depth, clean futuristic product photography backdrop, fashion brand advertising quality, soft diffused studio lighting",
+                    "bg_prompt": "Smooth soft gradient background from light periwinkle blue to gentle lavender, clean and minimal, no patterns no textures no lines, simple studio backdrop, professional product photography, pastel color scheme, modern and clean, still and calm",
                     "text_overlay": "时尚精选",
                 },
                 {
                     "name": "自然清新",
                     "style": "自然",
                     "description": "户外自然光线背景",
-                    "bg_prompt": "Beautiful natural outdoor setting with warm golden hour sunlight, lush green leaves with gorgeous bokeh in background, rustic light wooden table surface with natural grain texture, fresh and organic atmosphere, dappled sunlight creating warm shadows, professional lifestyle product photography with shallow depth of field",
+                    "bg_prompt": "Natural outdoor light wooden table surface, soft golden hour sunlight, green leaves with gentle bokeh blur in background, fresh organic atmosphere, warm gentle shadows on table, rustic and natural setting, calm lifestyle product photography",
                     "text_overlay": "自然之选",
                 },
             ],

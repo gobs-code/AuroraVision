@@ -132,48 +132,35 @@ export default function GeneratePage() {
 
   const actualPlatform = platform === "自定义" ? `自定义${customWidth}×${customHeight}` : platform;
 
-  /* ─── Click → create task via API, then redirect to result page ─── */
+  /* ─── Click → immediately redirect, fire API in background ─── */
   const [generating, setGenerating] = useState(false);
-  const handleGenerate = async () => {
+  const handleGenerate = () => {
     if (!user) { router.push("/login"); return; }
     if (images.length === 0) { toast.error("请先上传商品图片"); return; }
     if (images.some((img) => img.uploading)) { toast.error("请等待图片上传完成"); return; }
     setGenerating(true);
 
-    try {
-      // Race the API call against a 10s timeout
-      const taskPromise = api.createTask({
-        images: images.map((i) => i.url),
-        selling_points: sellingPoints, style,
-        platform: actualPlatform,
-        output_types: [activeTab],
-        ...(activeTab === "detail_page" && {
-          detail_modules: detailModules,
-          detail_style: detailStyle,
-        }),
-        ...(activeTab === "video" && {
-          video_duration: videoDuration,
-          video_style: videoStyle,
-          voice_option: voiceOption,
-          scene_count: sceneCount,
-        }),
-      });
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("timeout")), 10000)
-      );
-      const resp = await Promise.race([taskPromise, timeoutPromise]);
-      // Task created successfully, now redirect
-      updateCredits(user.credits - GENERATE_COST);
-      router.push(`/result/${resp.task_id}`);
-    } catch (err: any) {
-      setGenerating(false);
-      if (err?.message === "timeout") {
-        toast.error("服务器响应超时，请检查网络或稍后重试");
-      } else {
-        const msg = err?.response?.data?.detail || err?.message || "创建任务失败";
-        toast.error(msg);
-      }
-    }
+    const clientTaskId = crypto.randomUUID();
+    updateCredits(user.credits - GENERATE_COST);
+    router.push(`/result/${clientTaskId}`);
+
+    api.createTask({
+      task_id: clientTaskId,
+      images: images.map((i) => i.url),
+      selling_points: sellingPoints, style,
+      platform: actualPlatform,
+      output_types: [activeTab],
+      ...(activeTab === "detail_page" && {
+        detail_modules: detailModules,
+        detail_style: detailStyle,
+      }),
+      ...(activeTab === "video" && {
+        video_duration: videoDuration,
+        video_style: videoStyle,
+        voice_option: voiceOption,
+        scene_count: sceneCount,
+      }),
+    }).catch(() => {});
   };
 
   const canGenerate = images.length > 0 && !images.some(i => i.uploading);
@@ -616,7 +603,7 @@ export default function GeneratePage() {
             )}
             <span className="relative flex items-center gap-2.5">
               {generating ? (
-                <><Loader2 className="w-5 h-5 animate-spin" />正在创建任务，请稍候...</>
+                <><Loader2 className="w-5 h-5 animate-spin" />正在跳转...</>
               ) : (
                 <><Wand2 className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>
               )}

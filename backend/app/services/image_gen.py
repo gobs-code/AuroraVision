@@ -185,13 +185,14 @@ async def generate_main_images(
     num_schemes = len(schemes)
     logger.info(f"[IMAGE_GEN] Generating {num_schemes} images with wanx-background-generation-v2")
 
-    # Per-style tuning: lower noise_level = more faithful to prompt
+    # Per-style tuning: lower noise_level = cleaner/more faithful background
+    # ref_prompt_weight: higher = prompt controls more of the result
     STYLE_PARAMS = {
-        "简约": {"noise_level": 150, "ref_prompt_weight": 0.7},
-        "场景": {"noise_level": 250, "ref_prompt_weight": 0.5},
-        "轻奢": {"noise_level": 200, "ref_prompt_weight": 0.6},
-        "渐变": {"noise_level": 150, "ref_prompt_weight": 0.7},
-        "自然": {"noise_level": 250, "ref_prompt_weight": 0.5},
+        "简约": {"noise_level": 100, "ref_prompt_weight": 0.8},
+        "场景": {"noise_level": 150, "ref_prompt_weight": 0.7},
+        "轻奢": {"noise_level": 120, "ref_prompt_weight": 0.75},
+        "渐变": {"noise_level": 80, "ref_prompt_weight": 0.85},
+        "自然": {"noise_level": 150, "ref_prompt_weight": 0.7},
     }
 
     async def gen_one_bg(idx: int, scheme: dict):
