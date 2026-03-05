@@ -195,7 +195,7 @@ export default function GeneratePage() {
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    "relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-medium transition-all duration-300 flex-shrink-0 whitespace-nowrap",
+                    "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-medium transition-all duration-300 flex-shrink-0 whitespace-nowrap",
                     active
                       ? "bg-white text-gray-900 shadow-lg shadow-violet-500/8 ring-1 ring-black/[0.04]"
                       : "text-gray-400 hover:text-gray-600 hover:bg-white/50"
@@ -204,12 +204,7 @@ export default function GeneratePage() {
                   <Icon className={cn("w-4 h-4 sm:w-[18px] sm:h-[18px]", active ? "text-violet-600" : "")} />
                   <span>{tab.label}</span>
                   {tab.badge && (
-                    <span className={cn(
-                      "absolute -top-1.5 -right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none",
-                      tab.badge === "热门"
-                        ? "bg-gradient-to-r from-orange-400 to-rose-400 text-white"
-                        : "bg-violet-100 text-violet-600"
-                    )}>{tab.badge}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gradient-to-r from-orange-400 to-rose-400 text-white">{tab.badge}</span>
                   )}
                 </button>
               );
