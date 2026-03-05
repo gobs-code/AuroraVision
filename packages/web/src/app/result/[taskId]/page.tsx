@@ -89,17 +89,7 @@ export default function ResultPage() {
     }, 3000);
   };
 
-  if (loading) return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-      <div className="relative">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 animate-pulse" />
-        <Loader2 className="w-8 h-8 animate-spin text-white absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-      </div>
-      <p className="text-sm text-gray-400 animate-pulse">正在获取任务信息...</p>
-    </div>
-  );
-
-  if (!task) return (
+  if (!loading && !task) return (
     <div className="max-w-4xl mx-auto px-4 py-16 text-center">
       <div className="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
         <XCircle className="w-10 h-10 text-gray-300" />
@@ -115,11 +105,12 @@ export default function ResultPage() {
     </div>
   );
 
-  const mainImages = task.results?.main_images || [];
-  const detailPages = task.results?.detail_pages || [];
-  const videoResult = task.results?.video;
+  const isProcessing = loading || task?.status === "processing";
+  const mainImages = task?.results?.main_images || [];
+  const detailPages = task?.results?.detail_pages || [];
+  const videoResult = task?.results?.video;
 
-  const outputTypes: string[] = task.output_types || [];
+  const outputTypes: string[] = task?.output_types || [];
 
   const ALL_TABS = [
     { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length, type: "main_image" as string },
@@ -156,17 +147,17 @@ export default function ResultPage() {
             </h1>
             <p className="text-xs text-gray-400 mt-0.5">任务 ID: {taskId.slice(0, 8)}...</p>
           </div>
-          {task.status === "processing" && (
+          {isProcessing && (
             <div className="flex items-center gap-2 text-blue-600 text-xs sm:text-sm bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-full animate-pulse">
-              <Loader2 className="w-4 h-4 animate-spin" />{task.progress}%
+              <Loader2 className="w-4 h-4 animate-spin" />{task?.progress ?? 0}%
             </div>
           )}
-          {task.status === "success" && (
+          {task?.status === "success" && (
             <div className="flex items-center gap-1.5 text-emerald-600 text-xs sm:text-sm bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-full">
               <CheckCircle className="w-4 h-4" />完成
             </div>
           )}
-          {task.status === "failed" && (
+          {task?.status === "failed" && (
             <div className="flex items-center gap-1.5 text-red-600 text-xs sm:text-sm bg-red-50 border border-red-100 px-3 py-1.5 rounded-full">
               <XCircle className="w-4 h-4" />失败
             </div>
@@ -178,15 +169,15 @@ export default function ResultPage() {
       </div>
 
       {/* Progress bar */}
-      {task.status === "processing" && (
+      {isProcessing && (
         <div className="mb-6 sm:mb-8 bg-white rounded-2xl p-4 border border-gray-100">
           <div className="flex items-center justify-between text-sm mb-2">
             <span className="text-gray-500">生成进度</span>
-            <span className="font-semibold text-blue-600">{task.progress}%</span>
+            <span className="font-semibold text-blue-600">{task?.progress ?? 0}%</span>
           </div>
           <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
             <div className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-500 rounded-full transition-all duration-700 ease-out relative"
-              style={{ width: `${task.progress}%` }}>
+              style={{ width: `${task?.progress ?? 0}%` }}>
               <div className="absolute inset-0 animate-shimmer" />
             </div>
           </div>
@@ -225,7 +216,7 @@ export default function ResultPage() {
         {activeTab === "main_image" && (
           mainImages.length === 0 ? (
             <div className="text-center py-16 sm:py-24">
-              {task.status === "processing" ? (
+              {isProcessing ? (
                 <div className="flex flex-col items-center gap-4">
                   <div className="w-20 h-20 rounded-2xl bg-blue-50 flex items-center justify-center">
                     <Loader2 className="w-10 h-10 animate-spin text-blue-400" />
@@ -326,7 +317,7 @@ export default function ResultPage() {
         {activeTab === "detail_page" && (
           detailPages.length === 0 ? (
             <div className="text-center py-16 sm:py-24">
-              {task.status === "processing" ? (
+              {isProcessing ? (
                 <div className="flex flex-col items-center gap-4">
                   <div className="w-20 h-20 rounded-2xl bg-violet-50 flex items-center justify-center">
                     <Loader2 className="w-10 h-10 animate-spin text-violet-400" />
@@ -443,7 +434,7 @@ export default function ResultPage() {
               </div>
             ) : (
               <div className="text-center py-16 sm:py-24">
-                {task.status === "processing" ? (
+                {isProcessing ? (
                   <div className="flex flex-col items-center gap-4">
                     <div className="w-20 h-20 rounded-2xl bg-orange-50 flex items-center justify-center">
                       <Loader2 className="w-10 h-10 animate-spin text-orange-400" />
