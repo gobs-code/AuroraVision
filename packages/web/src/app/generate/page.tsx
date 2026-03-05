@@ -226,7 +226,7 @@ export default function GeneratePage() {
 
       {/* ─── Main Content ─── */}
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-5">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
 
           {/* ═══ Left Column: Upload + Selling Points (3/5) ═══ */}
           <div className="lg:col-span-3 space-y-5">
@@ -348,39 +348,6 @@ export default function GeneratePage() {
               </div>
             </div>
 
-            {/* ═══ Generate Button (in left column) ═══ */}
-            <div>
-              <button
-                onClick={handleGenerate}
-                disabled={generating || !canGenerate}
-                className={cn(
-                  "w-full py-4 rounded-2xl text-[15px] font-bold transition-all duration-300 flex items-center justify-center gap-2.5 relative overflow-hidden",
-                  generating || !canGenerate
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 text-white shadow-xl shadow-violet-500/25 hover:shadow-violet-500/40 hover:brightness-110 active:scale-[0.98]"
-                )}
-              >
-                {!generating && canGenerate && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_3s_infinite] -skew-x-12" />
-                )}
-                <span className="relative flex items-center gap-2.5">
-                  {generating ? (
-                    <><Loader2 className="w-5 h-5 animate-spin" />正在创建任务...</>
-                  ) : (
-                    <><Wand2 className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>
-                  )}
-                </span>
-              </button>
-              <div className="flex items-center justify-center gap-3 mt-3">
-                <p className="text-xs text-gray-400 flex items-center gap-1">
-                  <Zap className="w-3 h-3" />消耗 {GENERATE_COST} 积分
-                </p>
-                <span className="text-gray-200">|</span>
-                <p className="text-xs text-gray-400 flex items-center gap-1">
-                  <Clock className="w-3 h-3" />约 30 秒出结果
-                </p>
-              </div>
-            </div>
           </div>
 
           {/* ═══ Right Column: Settings (2/5) ═══ */}
@@ -620,6 +587,40 @@ export default function GeneratePage() {
               </>
             )}
 
+          </div>
+        </div>
+
+        {/* ═══ Generate Button (full width below grid) ═══ */}
+        <div>
+          <button
+            onClick={handleGenerate}
+            disabled={generating || !canGenerate}
+            className={cn(
+              "w-full py-4 rounded-2xl text-[15px] font-bold transition-all duration-300 flex items-center justify-center gap-2.5 relative overflow-hidden",
+              generating || !canGenerate
+                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                : "bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 text-white shadow-xl shadow-violet-500/25 hover:shadow-violet-500/40 hover:brightness-110 active:scale-[0.98]"
+            )}
+          >
+            {!generating && canGenerate && (
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_3s_infinite] -skew-x-12" />
+            )}
+            <span className="relative flex items-center gap-2.5">
+              {generating ? (
+                <><Loader2 className="w-5 h-5 animate-spin" />正在创建任务...</>
+              ) : (
+                <><Wand2 className="w-5 h-5" />立即生成<ArrowRight className="w-4 h-4" /></>
+              )}
+            </span>
+          </button>
+          <div className="flex items-center justify-center gap-3 mt-3">
+            <p className="text-xs text-gray-400 flex items-center gap-1">
+              <Zap className="w-3 h-3" />消耗 {GENERATE_COST} 积分
+            </p>
+            <span className="text-gray-200">|</span>
+            <p className="text-xs text-gray-400 flex items-center gap-1">
+              <Clock className="w-3 h-3" />约 30 秒出结果
+            </p>
           </div>
         </div>
       </div>
