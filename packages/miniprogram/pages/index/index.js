@@ -2,10 +2,11 @@
  * 启动页 / 登录页
  *
  * 流程：
- * 1. 检查本地缓存 token
- * 2. 有 token → 直接跳 webview
- * 3. 无 token → 显示登录界面（手机号验证码 / 微信手机号快捷登录）
- * 4. 登录成功 → 跳 webview，URL 带上 token
+ * 1. 检查缓存 token → 验证有效性
+ * 2. 有效 → reLaunch 到 webview（清掉登录页栈）
+ * 3. 无效/无 token → 显示登录界面
+ * 4. 登录成功 → reLaunch 到 webview
+ * 5. 支持 ?action=logout 参数触发退出登录
  */
 const app = getApp();
 
@@ -20,21 +21,77 @@ Page({
     logging: false,
   },
 
-  onLoad() {
+  onLoad(options) {
+    // 从 web 端退出登录时带 action=logout
+    if (options.action === "logout") {
+      app.clearAuth();
+      this.setData({ showLogin: true, isLoggedIn: false });
+      return;
+    }
+
     if (app.globalData.token) {
       this.setData({ isLoggedIn: true });
-      this.goWebview();
+      this._validateAndGo();
     } else {
       this.setData({ showLogin: true });
     }
   },
 
-  // ── 展开手机号表单 ──
+  // 从其他页面返回时检查状态
+  onShow() {
+    if (!app.globalData.token && this.data.isLoggedIn) {
+      this.setData({ isLoggedIn: false, showLogin: true });
+    }
+  },
+
+  /**
+   * 验证 token 后跳转，带 3s 超时兜底
+   */
+  _validateAndGo() {
+    let done = false;
+
+    const timer = setTimeout(() => {
+      if (!done) {
+        done = true;
+        if (app.globalData.token) {
+          this._goWebview();
+        } else {
+          this.setData({ isLoggedIn: false, showLogin: true });
+        }
+      }
+    }, 3000);
+
+    wx.request({
+      url: `${app.globalData.apiBaseURL}/auth/me`,
+      header: { Authorization: `Bearer ${app.globalData.token}` },
+      success: (res) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (res.statusCode === 200) {
+          app.globalData.userInfo = res.data;
+          wx.setStorageSync("userInfo", res.data);
+          this._goWebview();
+        } else {
+          app.clearAuth();
+          this.setData({ isLoggedIn: false, showLogin: true });
+        }
+      },
+      fail: () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        // 网络失败，带旧 token 先跳
+        this._goWebview();
+      },
+    });
+  },
+
+  // ── 展开/收起手机号表单 ──
   toggleSmsForm() {
     this.setData({ showSmsForm: !this.data.showSmsForm });
   },
 
-  // ── 输入处理 ──
   onPhoneInput(e) {
     this.setData({ phone: e.detail.value });
   },
@@ -46,7 +103,7 @@ Page({
   // ── 发送验证码 ──
   sendCode() {
     const { phone, codeCooldown } = this.data;
-    if (codeCooldown > 0) return; // 冷却中
+    if (codeCooldown > 0) return;
     if (!phone || phone.length !== 11) {
       wx.showToast({ title: "请输入正确手机号", icon: "none" });
       return;
@@ -102,7 +159,7 @@ Page({
     try {
       await app.login({ phone, code });
       wx.showToast({ title: "登录成功", icon: "success" });
-      setTimeout(() => this.goWebview(), 500);
+      setTimeout(() => this._goWebview(), 500);
     } catch (err) {
       wx.showToast({ title: err.message || "登录失败", icon: "none" });
     } finally {
@@ -113,13 +170,12 @@ Page({
   // ── 微信手机号快捷登录 ──
   onGetPhoneNumber(e) {
     if (e.detail.errMsg !== "getPhoneNumber:ok") {
-      return; // 用户拒绝
+      return;
     }
 
     const { code } = e.detail;
     this.setData({ logging: true });
 
-    // 将微信手机号 code 发给后端，后端调用微信 API 获取真实手机号
     wx.request({
       url: `${app.globalData.apiBaseURL}/auth/wx-phone-login`,
       method: "POST",
@@ -132,7 +188,7 @@ Page({
           wx.setStorageSync("token", res.data.access_token);
           wx.setStorageSync("userInfo", res.data.user);
           wx.showToast({ title: "登录成功", icon: "success" });
-          setTimeout(() => this.goWebview(), 500);
+          setTimeout(() => this._goWebview(), 500);
         } else {
           wx.showToast({
             title: res.data?.detail || "登录失败",
@@ -151,13 +207,13 @@ Page({
 
   // ── 跳过登录 ──
   skipLogin() {
-    this.goWebview();
+    this._goWebview();
   },
 
-  // ── 跳转 webview ──
-  goWebview(path = "/generate") {
+  // ── 跳转 webview（reLaunch 清掉页面栈） ──
+  _goWebview(path = "/generate") {
     const url = app.getWebURL(path);
-    wx.navigateTo({
+    wx.reLaunch({
       url: `/pages/webview/webview?url=${encodeURIComponent(url)}`,
     });
   },

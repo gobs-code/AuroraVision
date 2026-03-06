@@ -5,6 +5,7 @@ import { useAuthStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { Sparkles, User, LogOut, History, Coins, Wand2, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { isMiniProgram, mpLogout } from "@/lib/miniprogram";
 
 export function Header() {
   const { user, logout } = useAuthStore();
@@ -13,8 +14,13 @@ export function Header() {
 
   const handleLogout = () => {
     logout();
-    router.push("/");
     setMobileMenuOpen(false);
+    // 小程序环境：reLaunch 回登录页
+    if (isMiniProgram()) {
+      mpLogout();
+    } else {
+      router.push("/");
+    }
   };
 
   return (

@@ -67,7 +67,13 @@ Page({
 
       case "login":
         // Web 端请求登录（token 过期等场景）
-        wx.navigateTo({ url: "/pages/index/index" });
+        wx.reLaunch({ url: "/pages/index/index" });
+        break;
+
+      case "logout":
+        // Web 端退出登录
+        app.clearAuth();
+        wx.reLaunch({ url: "/pages/index/index?action=logout" });
         break;
 
       case "downloadImage":

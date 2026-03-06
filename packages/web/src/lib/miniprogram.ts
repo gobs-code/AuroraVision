@@ -94,6 +94,21 @@ export function requestLogin(): void {
 }
 
 /**
+ * 退出登录（小程序环境）
+ * 直接调用 reLaunch 跳回登录页，不依赖 postMessage 时机
+ */
+export function mpLogout(): void {
+  if (!isMiniProgram()) return;
+  try {
+    (window as any).wx?.miniProgram?.reLaunch?.({
+      url: "/pages/index/index?action=logout",
+    });
+  } catch (e) {
+    console.warn("[MP Bridge] reLaunch failed:", e);
+  }
+}
+
+/**
  * 导航到小程序原生页面
  */
 export function navigateToMiniPage(url: string): void {

@@ -3,6 +3,7 @@
  * Uses localStorage for token persistence.
  */
 import { createAPIClient } from "@auroravision/shared/api";
+import { isMiniProgram, mpLogout } from "@/lib/miniprogram";
 
 export const api = createAPIClient({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "",
@@ -14,7 +15,11 @@ export const api = createAPIClient({
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      if (isMiniProgram()) {
+        mpLogout();
+      } else {
+        window.location.href = "/login";
+      }
     }
   },
 });
