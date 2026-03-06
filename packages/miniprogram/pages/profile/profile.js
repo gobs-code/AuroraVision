@@ -120,7 +120,8 @@ Page({
     if (!taskId) return;
     this.setData({ show: false });
     setTimeout(() => {
-      wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}` });
+      // 用 redirectTo 替换当前 profile 页，这样返回直接回到 generate
+      wx.redirectTo({ url: `/pages/result/result?taskId=${taskId}` });
     }, 300);
   },
 

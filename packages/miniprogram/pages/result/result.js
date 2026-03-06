@@ -58,14 +58,14 @@ Page({
             progress: Math.min(p, 95),
             progressText: task.progress_text || "AI 正在生成...",
           });
-        } else if (status === "success") {
+        } else if (status === "success" || status === "completed" || status === "done") {
           this._stopPolling();
           this._handleSuccess(task);
-        } else if (status === "failed") {
+        } else if (status === "failed" || status === "error") {
           this._stopPolling();
           this.setData({
             status: "failed",
-            errorMsg: task.error || "生成失败，请重试",
+            errorMsg: task.error || task.message || "生成失败，请重试",
           });
         }
         // pending: keep polling
@@ -175,6 +175,12 @@ Page({
   },
 
   goBack() {
-    wx.navigateBack();
+    // 优先返回上一页，如果栈为空则跳转到生成页
+    const pages = getCurrentPages();
+    if (pages.length > 1) {
+      wx.navigateBack();
+    } else {
+      wx.reLaunch({ url: "/pages/generate/generate" });
+    }
   },
 });
