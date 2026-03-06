@@ -74,7 +74,8 @@ Page({
   },
 
   _handleSuccess(task) {
-    const results = task.results || {};
+    // 兼容多种 API 返回格式
+    const results = task.results || task.result || task.data || task || {};
     const baseURL = app.globalData.apiBaseURL.replace("/api", "");
 
     const fixURL = (url) => {
@@ -82,15 +83,31 @@ Page({
       return url.startsWith("http") ? url : `${baseURL}${url}`;
     };
 
-    const mainImages = (results.main_images || []).map((img) => ({
-      url: fixURL(img.url),
-    }));
+    // 解析图片：兼容 [{url:...}] 或 ["url"] 格式
+    const parseImages = (arr) => {
+      if (!Array.isArray(arr)) return [];
+      return arr.map((item) => ({
+        url: fixURL(typeof item === "string" ? item : item.url || item.src || ""),
+      })).filter((i) => i.url);
+    };
 
-    const detailImages = (results.detail_images || []).map((img) => ({
-      url: fixURL(img.url),
-    }));
+    // 尝试多种字段名
+    const mainImages = parseImages(
+      results.main_images || results.mainImages || results.images || task.main_images || task.images || []
+    );
 
-    const videoUrl = results.video?.url ? fixURL(results.video.url) : "";
+    const detailImages = parseImages(
+      results.detail_images || results.detailImages || task.detail_images || []
+    );
+
+    // 视频 URL 兼容多种格式
+    const videoObj = results.video || task.video || {};
+    const videoUrl = fixURL(
+      typeof videoObj === "string" ? videoObj : (videoObj.url || videoObj.src || results.video_url || task.video_url || "")
+    );
+
+    console.log("[Result] task data:", JSON.stringify(task));
+    console.log("[Result] parsed mainImages:", mainImages.length, "detailImages:", detailImages.length, "videoUrl:", videoUrl);
 
     this.setData({
       status: "success",
@@ -98,6 +115,7 @@ Page({
       mainImages,
       detailImages,
       videoUrl,
+      noResults: mainImages.length === 0 && detailImages.length === 0 && !videoUrl,
     });
 
     // 刷新用户积分

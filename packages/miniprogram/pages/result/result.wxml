@@ -22,6 +22,14 @@
 
   <!-- 成功 -->
   <view wx:elif="{{status === 'success'}}">
+
+    <!-- 空结果提示 -->
+    <view wx:if="{{noResults}}" class="empty-result">
+      <text class="empty-result-icon">✦</text>
+      <text class="empty-result-title">暂无生成内容</text>
+      <text class="empty-result-desc">该任务可能仍在处理中或结果已过期</text>
+    </view>
+
     <!-- 主图结果 -->
     <view wx:if="{{mainImages.length > 0}}" class="section">
       <text class="section-title">生成主图 ({{mainImages.length}}张)</text>
@@ -48,8 +56,8 @@
 
     <!-- 操作按钮 -->
     <view class="actions">
-      <button class="btn-save" bindtap="saveImages">保存到相册</button>
-      <button class="btn-back" bindtap="goBack">继续生成</button>
+      <button wx:if="{{!noResults}}" class="btn-save" bindtap="saveImages">保存到相册</button>
+      <button class="btn-back" bindtap="goBack">{{noResults ? '返回重新生成' : '继续生成'}}</button>
     </view>
   </view>
 

@@ -94,6 +94,33 @@
   border: none;
 }
 
+/* ── 空结果 ── */
+.empty-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 200rpx;
+}
+
+.empty-result-icon {
+  font-size: 80rpx;
+  color: #d4d0e8;
+}
+
+.empty-result-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #666;
+  margin-top: 32rpx;
+}
+
+.empty-result-desc {
+  font-size: 24rpx;
+  color: #999;
+  margin-top: 12rpx;
+}
+
 /* ── 成功 ── */
 .section {
   padding: 24rpx;
@@ -154,7 +181,7 @@
   height: 80rpx;
   line-height: 80rpx;
   text-align: center;
-  background: linear-gradient(135deg, #7c3aed, #6366f1);
+  background: linear-gradient(135deg, #6366f1, #818cf8);
   color: #fff;
   font-size: 28rpx;
   font-weight: 600;
