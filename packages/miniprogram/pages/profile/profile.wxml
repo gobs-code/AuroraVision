@@ -78,19 +78,8 @@
 
   <!-- 底部操作区 -->
   <view class="bottom-section">
-    <view class="bottom-actions">
-      <view class="action-item" bindtap="openAbout">
-        <view class="action-icon-wrap icon-about">
-          <text class="action-icon">ℹ</text>
-        </view>
-        <text class="action-label">关于</text>
-      </view>
-      <view wx:if="{{userInfo}}" class="action-item" bindtap="handleLogout">
-        <view class="action-icon-wrap icon-logout">
-          <text class="action-icon">⏻</text>
-        </view>
-        <text class="action-label label-logout">退出</text>
-      </view>
-    </view>
+    <text class="bottom-link" bindtap="openAbout">关于</text>
+    <text class="bottom-dot">·</text>
+    <text wx:if="{{userInfo}}" class="bottom-link link-logout" bindtap="handleLogout">退出登录</text>
   </view>
 </view>
