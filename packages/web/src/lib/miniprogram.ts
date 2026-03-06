@@ -1,21 +1,36 @@
 /**
  * 微信小程序 web-view 桥接工具
  *
- * 在小程序 web-view 中运行时：
- * - 自动从 URL 提取 _mp_token 并设置到 localStorage
- * - 提供与小程序原生能力通信的 API
- * - 检测是否在小程序环境中
+ * 检测方式（三重保险）：
+ * 1. UA 检测 micromessenger + miniprogram
+ * 2. __wxjs_environment 全局变量
+ * 3. localStorage _is_mp flag（URL 带 _mp_token 时种下）
  */
+
+const MP_FLAG_KEY = "_is_mp";
 
 /** 检测当前是否在微信小程序 web-view 中 */
 export function isMiniProgram(): boolean {
   if (typeof window === "undefined") return false;
+
+  // 方式1: localStorage flag（最可靠，由 handleMiniProgramToken 种下）
+  try {
+    if (localStorage.getItem(MP_FLAG_KEY) === "1") return true;
+  } catch {}
+
+  // 方式2: 全局变量
+  if ((window as any).__wxjs_environment === "miniprogram") return true;
+
+  // 方式3: UA 检测
   const ua = window.navigator.userAgent.toLowerCase();
-  // 微信环境 + miniProgram 标识
-  return ua.includes("micromessenger") && (
-    ua.includes("miniprogram") ||
-    (window as any).__wxjs_environment === "miniprogram"
-  );
+  if (ua.includes("micromessenger") && ua.includes("miniprogram")) return true;
+
+  // 方式4: URL 中有 _mp_token 参数
+  try {
+    if (new URLSearchParams(window.location.search).has("_mp_token")) return true;
+  } catch {}
+
+  return false;
 }
 
 /**
@@ -29,6 +44,9 @@ export function handleMiniProgramToken(): string | null {
   const mpToken = params.get("_mp_token");
 
   if (mpToken) {
+    // 种下小程序标记
+    try { localStorage.setItem(MP_FLAG_KEY, "1"); } catch {}
+
     // 存入 localStorage（与 web 端登录态共用）
     localStorage.setItem("token", mpToken);
 
@@ -76,7 +94,6 @@ export function setShareInfo(options: {
 
 /**
  * 请求小程序保存图片到相册
- * 比 web 端 fetch+blob 更可靠，调用原生能力
  */
 export function saveImageToAlbum(imageUrl: string): void {
   if (isMiniProgram()) {
