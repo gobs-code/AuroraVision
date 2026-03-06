@@ -129,7 +129,7 @@ Page({
   openUserInfo() {
     this.setData({ show: false });
     setTimeout(() => {
-      wx.navigateTo({ url: "/pages/userinfo/userinfo" });
+      wx.redirectTo({ url: "/pages/userinfo/userinfo" });
     }, 300);
   },
 

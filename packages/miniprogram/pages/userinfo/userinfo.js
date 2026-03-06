@@ -29,7 +29,12 @@ Page({
 
   // 返回
   goBack() {
-    wx.navigateBack();
+    const pages = getCurrentPages();
+    if (pages.length > 1) {
+      wx.navigateBack();
+    } else {
+      wx.reLaunch({ url: "/pages/generate/generate" });
+    }
   },
 
   // 修改头像
@@ -88,7 +93,7 @@ Page({
       return;
     }
     wx.request({
-      url: `${app.globalData.apiBaseURL}/auth/profile`,
+      url: `${app.globalData.apiBaseURL}/auth/me`,
       method: "PUT",
       header: {
         "Content-Type": "application/json",
