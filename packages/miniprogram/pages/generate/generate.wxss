@@ -278,11 +278,11 @@
 /* ── 文本域 ── */
 .textarea {
   width: 100%;
-  min-height: 100rpx;
-  padding: 20rpx;
+  min-height: 180rpx;
+  padding: 24rpx;
   background: #f6f7f9;
-  border-radius: 12rpx;
-  font-size: 26rpx;
+  border-radius: 16rpx;
+  font-size: 28rpx;
   color: #333;
   line-height: 1.6;
   box-sizing: border-box;
