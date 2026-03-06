@@ -12,14 +12,12 @@
   position: relative;
   display: flex;
   align-items: center;
-  padding: 0 24rpx;
   background: #fff;
-  box-sizing: border-box;
 }
 
 .menu-btn {
-  width: 64rpx;
-  height: 64rpx;
+  width: 88rpx;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;

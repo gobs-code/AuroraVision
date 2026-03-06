@@ -86,9 +86,10 @@ Page({
     const sysInfo = wx.getSystemInfoSync();
     const menuBtn = wx.getMenuButtonBoundingClientRect();
     const statusBarHeight = sysInfo.statusBarHeight;
-    // 导航栏高度 = 胶囊按钮高度 + 上下间距
-    const navBarTop = menuBtn.top;
-    const navBarHeight = menuBtn.height + (menuBtn.top - statusBarHeight) * 2 + 12;
+    // 胶囊按钮与状态栏的间距
+    const menuBtnMarginTop = menuBtn.top - statusBarHeight;
+    // 导航栏高度 = 胶囊按钮高度 + 上下等距
+    const navBarHeight = menuBtnMarginTop + menuBtn.height + menuBtnMarginTop;
     // 胶囊按钮右侧留出空间
     const navBarPaddingRight = sysInfo.windowWidth - menuBtn.left;
 
