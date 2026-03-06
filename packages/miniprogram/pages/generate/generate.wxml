@@ -1,0 +1,158 @@
+<!-- 生成页 - 原生实现 -->
+<view class="page">
+
+  <!-- 顶栏：☰ 侧边栏 -->
+  <view class="topbar">
+    <view class="menu-btn" bindtap="openSidebar">
+      <view class="menu-line"></view>
+      <view class="menu-line"></view>
+      <view class="menu-line"></view>
+    </view>
+    <text class="topbar-title">AuroraVision</text>
+    <view class="credits-badge" wx:if="{{userInfo}}">
+      <text class="credits-icon">⚡</text>
+      <text class="credits-num">{{userInfo.credits || 0}}</text>
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="main-scroll">
+
+    <!-- Tab 切换 -->
+    <view class="tabs">
+      <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="tab {{activeTab === item.key ? 'tab-active' : ''}}"
+        bindtap="switchTab"
+        data-key="{{item.key}}"
+      >
+        <text class="tab-label">{{item.label}}</text>
+        <text wx:if="{{item.badge}}" class="tab-badge">{{item.badge}}</text>
+      </view>
+    </view>
+    <text class="tab-desc">{{currentDesc}}</text>
+
+    <!-- 商品图片上传 -->
+    <view class="card">
+      <view class="card-header">
+        <text class="card-title">📷 商品图片</text>
+        <text class="card-extra">{{images.length}} / 5</text>
+      </view>
+
+      <!-- 无图片时：上传区 -->
+      <view wx:if="{{images.length === 0}}" class="upload-area" bindtap="chooseImage">
+        <text class="upload-icon">⬆</text>
+        <text class="upload-text">点击上传商品图片</text>
+        <text class="upload-hint">最多 5 张，建议高清白底图</text>
+      </view>
+
+      <!-- 有图片时：缩略图网格 -->
+      <view wx:else class="image-grid">
+        <view wx:for="{{images}}" wx:key="index" class="image-item">
+          <image src="{{item.path}}" mode="aspectFill" class="image-thumb" />
+          <view wx:if="{{item.uploading}}" class="image-loading">
+            <text class="loading-text">...</text>
+          </view>
+          <view wx:elif="{{item.url}}" class="image-ok">✓</view>
+          <view class="image-del" catchtap="removeImage" data-index="{{index}}">×</view>
+        </view>
+        <view wx:if="{{images.length < 5}}" class="image-add" bindtap="chooseImage">
+          <text class="add-icon">+</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 商品卖点 -->
+    <view class="card">
+      <view class="card-header">
+        <text class="card-title">✏️ {{activeTab === 'video' ? '视频文案' : '商品卖点'}}</text>
+        <text class="card-hint">选填</text>
+      </view>
+      <textarea
+        class="textarea"
+        value="{{sellingPoints}}"
+        bindinput="onSellingInput"
+        placeholder="{{activeTab === 'video' ? '描述视频要突出的卖点...' : '输入商品核心卖点，如：304不锈钢，大容量1.5L...'}}"
+        maxlength="500"
+        auto-height
+      />
+      <view class="quick-tags">
+        <view wx:for="{{quickTags}}" wx:key="label" class="quick-tag" bindtap="addTag" data-label="{{item.label}}">
+          <text>{{item.emoji}} {{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 主图风格（仅 main_image） -->
+    <view class="card" wx:if="{{activeTab === 'main_image'}}">
+      <view class="card-header">
+        <text class="card-title">🎨 主图风格</text>
+      </view>
+      <view class="style-grid">
+        <view
+          wx:for="{{styles}}"
+          wx:key="name"
+          class="style-item {{style === item.name ? 'style-active' : ''}}"
+          bindtap="selectStyle"
+          data-name="{{item.name}}"
+        >
+          <view class="style-color" style="background: {{item.color}}"></view>
+          <text class="style-name">{{item.icon}} {{item.name}}</text>
+          <text class="style-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 投放平台（仅 main_image） -->
+    <view class="card" wx:if="{{activeTab === 'main_image'}}">
+      <view class="card-header">
+        <text class="card-title">📱 投放平台</text>
+      </view>
+      <view class="platform-wrap">
+        <view
+          wx:for="{{platforms}}"
+          wx:key="*this"
+          class="platform-tag {{platform === item ? 'platform-active' : ''}}"
+          bindtap="selectPlatform"
+          data-name="{{item}}"
+        >{{item}}</view>
+      </view>
+    </view>
+
+    <!-- 视频设置（仅 video） -->
+    <view class="card" wx:if="{{activeTab === 'video'}}">
+      <view class="card-header">
+        <text class="card-title">⏱ 视频时长</text>
+      </view>
+      <view class="duration-row">
+        <view
+          wx:for="{{durations}}"
+          wx:key="value"
+          class="duration-item {{videoDuration === item.value ? 'duration-active' : ''}}"
+          bindtap="selectDuration"
+          data-value="{{item.value}}"
+        >
+          <text class="duration-num">{{item.label}}</text>
+          <text class="duration-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部留白 -->
+    <view style="height: 160rpx"></view>
+  </scroll-view>
+
+  <!-- 生成按钮（固定底部） -->
+  <view class="footer">
+    <button
+      class="btn-generate {{canGenerate ? '' : 'btn-disabled'}}"
+      bindtap="handleGenerate"
+      disabled="{{!canGenerate || generating}}"
+    >
+      <text wx:if="{{generating}}">生成中...</text>
+      <text wx:else>✨ 立即生成</text>
+    </button>
+    <text class="footer-hint">消耗 5 积分 · 约 30 秒出结果</text>
+  </view>
+
+</view>

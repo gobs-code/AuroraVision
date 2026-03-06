@@ -1,14 +1,15 @@
 {
   "pages": [
-    "pages/webview/webview",
+    "pages/generate/generate",
     "pages/index/index",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/result/result"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarBackgroundColor": "#f7f7f8",
     "navigationBarTitleText": "",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f8f9fa",
+    "backgroundColor": "#f7f7f8",
     "backgroundTextStyle": "dark"
   },
   "style": "v2",

@@ -210,9 +210,8 @@ Page({
     this._goWebview();
   },
 
-  // ── 跳转 webview（reLaunch 清掉页面栈） ──
-  _goWebview(path = "/generate") {
-    app.globalData.webviewPath = path;
-    wx.reLaunch({ url: "/pages/webview/webview" });
+  // ── 跳转生成页 ──
+  _goWebview() {
+    wx.reLaunch({ url: "/pages/generate/generate" });
   },
 });

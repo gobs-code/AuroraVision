@@ -118,9 +118,10 @@ Page({
   openTask(e) {
     const taskId = e.currentTarget.dataset.id;
     if (!taskId) return;
-    // 设置待加载路径，关闭侧边栏回到 webview 后自动加载
-    app.globalData.webviewPath = `/result/${taskId}`;
-    this.closeSidebar();
+    this.setData({ show: false });
+    setTimeout(() => {
+      wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}` });
+    }, 300);
   },
 
   // ── 关于 ──

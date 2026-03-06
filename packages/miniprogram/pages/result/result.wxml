@@ -1,0 +1,56 @@
+<!-- 结果页 -->
+<view class="page">
+
+  <!-- 加载中 -->
+  <view wx:if="{{status === 'pending' || status === 'processing'}}" class="loading-wrap">
+    <view class="spinner"></view>
+    <text class="loading-title">{{status === 'pending' ? '排队中...' : 'AI 正在生成...'}}</text>
+    <text class="loading-hint">{{progressText}}</text>
+    <!-- 进度条 -->
+    <view class="progress-bar">
+      <view class="progress-fill" style="width: {{progress}}%"></view>
+    </view>
+  </view>
+
+  <!-- 失败 -->
+  <view wx:elif="{{status === 'failed'}}" class="error-wrap">
+    <text class="error-icon">❌</text>
+    <text class="error-title">生成失败</text>
+    <text class="error-msg">{{errorMsg || '请稍后重试'}}</text>
+    <button class="btn-retry" bindtap="goBack">返回重试</button>
+  </view>
+
+  <!-- 成功 -->
+  <view wx:elif="{{status === 'success'}}">
+    <!-- 主图结果 -->
+    <view wx:if="{{mainImages.length > 0}}" class="section">
+      <text class="section-title">生成主图 ({{mainImages.length}}张)</text>
+      <view class="result-grid">
+        <view wx:for="{{mainImages}}" wx:key="index" class="result-item" bindtap="previewImage" data-url="{{item.url}}">
+          <image src="{{item.url}}" mode="aspectFit" class="result-img" />
+        </view>
+      </view>
+    </view>
+
+    <!-- 详情页结果 -->
+    <view wx:if="{{detailImages.length > 0}}" class="section">
+      <text class="section-title">详情页</text>
+      <view wx:for="{{detailImages}}" wx:key="index" class="detail-item" bindtap="previewImage" data-url="{{item.url}}">
+        <image src="{{item.url}}" mode="widthFix" class="detail-img" />
+      </view>
+    </view>
+
+    <!-- 视频结果 -->
+    <view wx:if="{{videoUrl}}" class="section">
+      <text class="section-title">生成视频</text>
+      <video src="{{videoUrl}}" class="result-video" controls show-center-play-btn />
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="actions">
+      <button class="btn-save" bindtap="saveImages">保存到相册</button>
+      <button class="btn-back" bindtap="goBack">继续生成</button>
+    </view>
+  </view>
+
+</view>
