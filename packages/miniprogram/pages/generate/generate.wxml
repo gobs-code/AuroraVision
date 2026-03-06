@@ -152,11 +152,11 @@
       >
         <text wx:if="{{generating}}">生成中...</text>
         <text wx:else>立即生成</text>
+        <text class="btn-sub">5 积分 · 约 30s</text>
       </button>
-      <text class="generate-hint">消耗 5 积分 · 约 30 秒出结果</text>
     </view>
 
-    <view style="height: calc(24rpx + env(safe-area-inset-bottom))"></view>
+    <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
   </scroll-view>
 
 </view>

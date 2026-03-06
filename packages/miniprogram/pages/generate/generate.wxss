@@ -431,15 +431,17 @@
 
 /* ── 生成按钮 ── */
 .generate-section {
-  padding: 32rpx 24rpx 8rpx;
+  padding: 20rpx 24rpx 0;
 }
 
 .btn-generate {
   width: 100%;
-  height: 92rpx;
-  line-height: 92rpx;
-  text-align: center;
-  border-radius: 46rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 96rpx;
+  border-radius: 48rpx;
   background: linear-gradient(135deg, #7c3aed, #5b21b6);
   color: #fff;
   font-size: 30rpx;
@@ -447,11 +449,20 @@
   border: none;
   letter-spacing: 2rpx;
   box-shadow: 0 8rpx 24rpx rgba(124, 58, 237, 0.3);
+  padding: 0;
+  line-height: 1;
 }
 
 .btn-generate:active {
   opacity: 0.9;
-  box-shadow: 0 4rpx 12rpx rgba(124, 58, 237, 0.2);
+}
+
+.btn-sub {
+  font-size: 20rpx;
+  font-weight: 400;
+  opacity: 0.65;
+  margin-top: 2rpx;
+  letter-spacing: 0;
 }
 
 .btn-disabled {
@@ -460,10 +471,6 @@
   box-shadow: none !important;
 }
 
-.generate-hint {
-  display: block;
-  text-align: center;
-  font-size: 22rpx;
-  color: #bbb;
-  margin-top: 12rpx;
+.btn-disabled .btn-sub {
+  opacity: 0.5;
 }
