@@ -1,9 +1,6 @@
 <!--
-  侧边栏页面
-  布局参考 HomeSeek AI：
-  - 顶部：个人信息（头像 + 昵称 + 个人信息入口）
-  - 中部：历史记录列表
-  - 底部：设置 + 退出
+  AuroraVision 个人中心侧边栏
+  设计：品牌紫色头部 + 功能卡片 + 历史记录
 -->
 <view class="sidebar-mask" bindtap="closeSidebar" style="opacity: {{show ? 1 : 0}}"></view>
 
@@ -16,8 +13,8 @@
     <text class="close-icon">×</text>
   </view>
 
-  <!-- 个人信息区 -->
-  <view class="user-section" bindtap="{{userInfo ? 'openUserInfo' : 'goLogin'}}">
+  <!-- ═══ 品牌色用户头部 ═══ -->
+  <view class="user-header" bindtap="{{userInfo ? 'openUserInfo' : 'goLogin'}}">
     <view class="user-row">
       <view class="avatar-wrap">
         <image wx:if="{{userInfo.avatar}}" class="avatar" src="{{userInfo.avatar}}" mode="aspectFill" />
@@ -30,17 +27,37 @@
         <text class="sub-text">{{userInfo ? '个人信息 ›' : '点击登录 ›'}}</text>
       </view>
     </view>
-    <!-- 积分 -->
-    <view wx:if="{{userInfo}}" class="credits-row">
-      <text class="credits-label">积分余额</text>
+  </view>
+
+  <!-- ═══ 功能卡片区 ═══ -->
+  <view class="cards-area">
+    <!-- 积分卡片 -->
+    <view wx:if="{{userInfo}}" class="credits-card">
+      <view class="credits-left">
+        <text class="credits-icon">✦</text>
+        <text class="credits-label">积分余额</text>
+      </view>
       <text class="credits-value">{{userInfo.credits || 0}}</text>
+    </view>
+
+    <!-- 快捷功能 -->
+    <view wx:if="{{userInfo}}" class="quick-actions">
+      <view class="action-item" bindtap="openUserInfo">
+        <view class="action-icon-wrap">
+          <text class="action-icon">👤</text>
+        </view>
+        <text class="action-label">个人信息</text>
+      </view>
+      <view class="action-item" bindtap="openAbout">
+        <view class="action-icon-wrap">
+          <text class="action-icon">💡</text>
+        </view>
+        <text class="action-label">关于</text>
+      </view>
     </view>
   </view>
 
-  <!-- 分割线 -->
-  <view class="divider"></view>
-
-  <!-- 历史记录 -->
+  <!-- ═══ 历史记录 ═══ -->
   <view class="history-section">
     <view class="section-header">
       <text class="section-title">历史记录</text>
@@ -49,6 +66,7 @@
 
     <!-- 空状态 -->
     <view wx:if="{{historyList.length === 0}}" class="empty-state">
+      <text class="empty-icon">✦</text>
       <text class="empty-text">{{userInfo ? '暂无生成记录' : '登录后查看历史记录'}}</text>
     </view>
 
@@ -71,15 +89,20 @@
           <text class="history-title">{{item.selling_points || '商品生成'}}</text>
           <text class="history-time">{{item.timeAgo}}</text>
         </view>
-        <view class="status-dot status-{{item.status}}"></view>
+        <view class="status-tag status-{{item.status}}">
+          <text class="status-text">{{item.status === 'completed' ? '完成' : item.status === 'failed' ? '失败' : '进行中'}}</text>
+        </view>
       </view>
     </scroll-view>
   </view>
 
-  <!-- 底部操作区 -->
+  <!-- ═══ 底部 ═══ -->
   <view class="bottom-section">
-    <text class="bottom-link" bindtap="openAbout">关于</text>
-    <text class="bottom-dot">·</text>
-    <text wx:if="{{userInfo}}" class="bottom-link link-logout" bindtap="handleLogout">退出登录</text>
+    <view wx:if="{{userInfo}}" class="logout-btn" bindtap="handleLogout">
+      <text class="logout-text">退出登录</text>
+    </view>
+    <view wx:else class="login-btn" bindtap="goLogin">
+      <text class="login-text">去登录</text>
+    </view>
   </view>
 </view>
