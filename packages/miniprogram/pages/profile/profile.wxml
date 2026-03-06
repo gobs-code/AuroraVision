@@ -1,0 +1,94 @@
+<!--
+  个人中心页
+  布局参考：个人信息卡片 + 历史记录列表 + 设置项
+-->
+<view class="page">
+  <!-- 顶部安全区 -->
+  <view class="status-bar" style="height: {{statusBarHeight}}px"></view>
+
+  <!-- 用户信息卡片 -->
+  <view class="user-card">
+    <view class="user-info">
+      <view class="avatar-wrap">
+        <image wx:if="{{userInfo.avatar}}" class="avatar" src="{{userInfo.avatar}}" mode="aspectFill" />
+        <view wx:else class="avatar avatar-placeholder">
+          <text class="avatar-text">{{userInfo.nickname ? userInfo.nickname[0] : '?'}}</text>
+        </view>
+      </view>
+      <view class="user-detail">
+        <text class="nickname">{{userInfo.nickname || '未登录'}}</text>
+        <text class="phone">{{userInfo.phone || '点击登录'}}</text>
+      </view>
+    </view>
+    <view class="user-meta" wx:if="{{userInfo}}">
+      <view class="meta-item">
+        <text class="meta-value">{{userInfo.credits || 0}}</text>
+        <text class="meta-label">积分</text>
+      </view>
+      <view class="meta-divider"></view>
+      <view class="meta-item">
+        <text class="meta-value">{{historyCount}}</text>
+        <text class="meta-label">生成记录</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 历史记录 -->
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">历史记录</text>
+      <view class="section-action" bindtap="viewAllHistory">
+        <text class="section-action-text">查看全部</text>
+        <text class="section-arrow">›</text>
+      </view>
+    </view>
+
+    <view wx:if="{{historyList.length === 0}}" class="empty">
+      <text class="empty-text">暂无生成记录</text>
+    </view>
+
+    <view wx:for="{{historyList}}" wx:key="id" class="history-item" bindtap="openTask" data-id="{{item.id}}">
+      <view class="history-thumb-wrap">
+        <image wx:if="{{item.thumbnail}}" class="history-thumb" src="{{item.thumbnail}}" mode="aspectFill" />
+        <view wx:else class="history-thumb history-thumb-empty">
+          <text class="thumb-icon">✦</text>
+        </view>
+      </view>
+      <view class="history-content">
+        <text class="history-title">{{item.selling_points || '商品生成'}}</text>
+        <view class="history-tags">
+          <text class="history-tag">{{item.style}}</text>
+          <text class="history-tag tag-type" wx:for="{{item.output_types}}" wx:for-item="ot" wx:key="*this">{{ot === 'main_image' ? '主图' : ot === 'detail_page' ? '详情页' : '视频'}}</text>
+        </view>
+        <text class="history-time">{{item.timeAgo}}</text>
+      </view>
+      <view class="history-status {{item.status}}">
+        <text class="status-dot"></text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 设置项 -->
+  <view class="section">
+    <view class="menu-item" bindtap="openAbout">
+      <text class="menu-icon">ℹ️</text>
+      <text class="menu-text">关于 AuroraVision</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="clearCache">
+      <text class="menu-icon">🗑️</text>
+      <text class="menu-text">清除缓存</text>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 退出登录 -->
+  <view wx:if="{{userInfo}}" class="logout-section">
+    <button class="btn-logout" bindtap="handleLogout">退出登录</button>
+  </view>
+
+  <!-- 未登录 -->
+  <view wx:if="{{!userInfo}}" class="login-prompt">
+    <button class="btn-login" bindtap="goLogin">登录 / 注册</button>
+  </view>
+</view>

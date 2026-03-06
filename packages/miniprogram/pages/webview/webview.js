@@ -1,11 +1,14 @@
 /**
- * web-view 核心页面
+ * web-view 核心页面（tabBar 页）
  *
  * 功能：
  * 1. 全屏加载 web 端页面
  * 2. 接收 web 端 postMessage（分享、导航等）
  * 3. 支持原生转发分享
  * 4. 错误兜底处理
+ *
+ * 注意：作为 tabBar 页面，onLoad 只执行一次，
+ * 每次切回通过 onShow 读取 globalData.webviewPath 刷新 URL。
  */
 const app = getApp();
 
@@ -16,15 +19,30 @@ Page({
     shareInfo: null,
   },
 
-  onLoad(options) {
-    let url = options.url ? decodeURIComponent(options.url) : "";
+  onLoad() {
+    // tabBar 页 onLoad 只执行一次，初始加载
+    this._refreshURL();
+  },
 
-    if (!url) {
-      // 默认加载生成页
-      url = app.getWebURL("/generate");
+  onShow() {
+    // 每次切回 tab 时检查是否需要更新 URL
+    this._refreshURL();
+  },
+
+  /**
+   * 根据 globalData.webviewPath 刷新 webview URL
+   */
+  _refreshURL() {
+    const path = app.globalData.webviewPath || "/generate";
+    const newURL = app.getWebURL(path);
+
+    // 仅当 URL 变化时才刷新（避免不必要重载）
+    if (newURL !== this.data.url) {
+      this.setData({ url: newURL });
     }
 
-    this.setData({ url });
+    // 重置 webviewPath，避免重复加载
+    app.globalData.webviewPath = "/generate";
   },
 
   /**

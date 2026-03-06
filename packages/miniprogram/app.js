@@ -16,6 +16,8 @@ App({
     token: "",
     // 用户信息
     userInfo: null,
+    // webview 待加载路径（switchTab 不支持参数，用 globalData 传递）
+    webviewPath: "/generate",
   },
 
   onLaunch() {
