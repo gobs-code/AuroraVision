@@ -1,11 +1,15 @@
 <scroll-view scroll-y class="page">
-  <!-- 顶部 header -->
+  <!-- 品牌色顶部 -->
   <view class="header">
-    <text class="title">用户服务协议</text>
-    <view class="meta">
-      <text class="meta-item">更新日期：2026.03.01</text>
-      <text class="meta-dot">·</text>
-      <text class="meta-item">生效日期：2026.03.01</text>
+    <view class="header-bg"></view>
+    <view class="header-content">
+      <text class="header-icon">✦</text>
+      <text class="title">用户服务协议</text>
+      <view class="meta">
+        <text class="meta-item">更新日期 2026.03.01</text>
+        <text class="meta-dot">·</text>
+        <text class="meta-item">生效日期 2026.03.01</text>
+      </view>
     </view>
   </view>
 
