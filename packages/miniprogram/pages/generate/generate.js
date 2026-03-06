@@ -96,10 +96,6 @@ Page({
   },
 
   onLoad() {
-    if (!app.globalData.token) {
-      wx.reLaunch({ url: "/pages/index/index" });
-      return;
-    }
     const sysInfo = wx.getSystemInfoSync();
     const menuBtn = wx.getMenuButtonBoundingClientRect();
     const statusBarHeight = sysInfo.statusBarHeight;
