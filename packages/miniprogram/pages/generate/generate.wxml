@@ -12,10 +12,8 @@
       <view class="menu-line"></view>
     </view>
     <text class="topbar-title">AuroraVision</text>
-    <view class="credits-badge">
-      <text class="credits-icon">⚡</text>
-      <text class="credits-num">{{userInfo.credits || 0}}</text>
-    </view>
+    <!-- 右侧占位，与左侧 menu-btn 等宽，保证标题居中 -->
+    <view class="menu-btn" style="visibility: hidden;"></view>
   </view>
 
   <!-- 可滚动内容区 -->

@@ -38,27 +38,7 @@
   font-size: 32rpx;
   font-weight: 700;
   color: #1a1a1a;
-  margin-left: 8rpx;
-}
-
-.credits-badge {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  background: linear-gradient(135deg, #fffbeb, #fef3c7);
-  border: 1rpx solid #fde68a;
-  padding: 8rpx 18rpx;
-  border-radius: 32rpx;
-}
-
-.credits-icon {
-  font-size: 24rpx;
-}
-
-.credits-num {
-  font-size: 26rpx;
-  font-weight: 700;
-  color: #b45309;
+  text-align: center;
 }
 
 /* ── 滚动区 ── */

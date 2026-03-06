@@ -88,7 +88,7 @@ Page({
     const statusBarHeight = sysInfo.statusBarHeight;
     // 导航栏高度 = 胶囊按钮高度 + 上下间距
     const navBarTop = menuBtn.top;
-    const navBarHeight = menuBtn.height + (menuBtn.top - statusBarHeight) * 2;
+    const navBarHeight = menuBtn.height + (menuBtn.top - statusBarHeight) * 2 + 12;
     // 胶囊按钮右侧留出空间
     const navBarPaddingRight = sysInfo.windowWidth - menuBtn.left;
 
