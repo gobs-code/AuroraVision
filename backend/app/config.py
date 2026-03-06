@@ -51,8 +51,8 @@ class Settings(BaseSettings):
     # Alibaba Cloud SMS
     ALIYUN_ACCESS_KEY_ID: str = ""
     ALIYUN_ACCESS_KEY_SECRET: str = ""
-    SMS_SIGN_NAME: str = "极光视界"
-    SMS_TEMPLATE_CODE: str = "SMS_501925815"
+    SMS_SIGN_NAME: str = "杭州巨量星耀信息科技"
+    SMS_TEMPLATE_CODE: str = "SMS_501925917"
 
     # Upload
     UPLOAD_DIR: str = "./uploads"

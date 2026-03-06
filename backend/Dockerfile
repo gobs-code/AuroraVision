@@ -22,7 +22,8 @@ RUN mkdir -p /usr/share/fonts/custom && \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     -i https://mirrors.aliyun.com/pypi/simple/ \
-    --trusted-host mirrors.aliyun.com
+    --trusted-host mirrors.aliyun.com \
+    --timeout 120 --retries 3
 
 # Pre-download rembg u2net model during build (not at runtime)
 RUN python -c "from rembg import new_session; new_session('u2net')"
