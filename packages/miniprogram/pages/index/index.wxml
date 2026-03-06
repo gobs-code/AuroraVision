@@ -28,7 +28,7 @@
         class="btn-wx"
         open-type="getPhoneNumber"
         bindgetphonenumber="onGetPhoneNumber"
-        disabled="{{logging || !agreed}}"
+        disabled="{{logging}}"
       >
         <view class="btn-inner">
           <text class="btn-text">{{logging ? '登录中...' : '手机号快捷登录'}}</text>
@@ -79,7 +79,7 @@
           </view>
         </view>
       </view>
-      <button class="btn-login" bindtap="handleLogin" disabled="{{logging || !agreed}}">
+      <button class="btn-login" bindtap="handleLogin" disabled="{{logging}}">
         <view class="btn-inner">
           <text class="btn-text">{{logging ? '登录中...' : '登录'}}</text>
         </view>

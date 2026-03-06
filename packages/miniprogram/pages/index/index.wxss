@@ -15,11 +15,11 @@
 
 /* ── 品牌区 ── */
 .hero {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 120rpx;
-  padding-bottom: 60rpx;
+  justify-content: center;
 }
 
 .logo-box {
@@ -177,19 +177,19 @@
 }
 
 .field {
-  margin-bottom: 20rpx;
+  margin-bottom: 16rpx;
 }
 
 .field-label {
   font-size: 26rpx;
   font-weight: 600;
   color: #333;
-  margin-bottom: 14rpx;
+  margin-bottom: 10rpx;
 }
 
 .field-input {
   width: 100%;
-  height: 96rpx;
+  height: 88rpx;
   background: #f5f5f7;
   border-radius: 16rpx;
   padding: 0 28rpx;
@@ -216,7 +216,7 @@
 }
 
 .send-btn {
-  height: 96rpx;
+  height: 88rpx;
   min-width: 188rpx;
   display: flex;
   align-items: center;
@@ -283,13 +283,11 @@
 
 /* ── 底部 ── */
 .footer {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  padding: 20rpx 0;
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  padding: 28rpx 0;
+  padding-bottom: calc(28rpx + env(safe-area-inset-bottom));
   gap: 16rpx;
 }
 
