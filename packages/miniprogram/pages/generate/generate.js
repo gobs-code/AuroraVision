@@ -69,9 +69,8 @@ Page({
 
     generating: false,
     canGenerate: false,
-
-    // 页面滚动区高度
     scrollHeight: 0,
+
   },
 
   onLoad() {
@@ -92,9 +91,8 @@ Page({
     // 胶囊按钮右侧留出空间
     const navBarPaddingRight = sysInfo.windowWidth - menuBtn.left;
 
-    // 滚动区高度 = 屏幕高度 - 状态栏 - 导航栏 - 底部按钮区(约120px)
-    const totalNavH = statusBarHeight + navBarHeight;
-    const scrollHeight = sysInfo.windowHeight - totalNavH - 120;
+    // 滚动区高度 = 屏幕高度 - 状态栏 - 导航栏
+    const scrollHeight = sysInfo.windowHeight - statusBarHeight - navBarHeight;
 
     this.setData({
       statusBarHeight,

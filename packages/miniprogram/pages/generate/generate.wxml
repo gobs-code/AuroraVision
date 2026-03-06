@@ -139,21 +139,21 @@
       </view>
     </view>
 
-    <!-- 底部留白（给固定按钮让位） -->
-    <view style="height: 200rpx"></view>
-  </scroll-view>
+    <!-- 生成按钮（跟随内容滚动） -->
+    <view class="generate-section">
+      <button
+        class="btn-generate {{canGenerate ? '' : 'btn-disabled'}}"
+        bindtap="handleGenerate"
+        disabled="{{!canGenerate || generating}}"
+      >
+        <text wx:if="{{generating}}">生成中...</text>
+        <text wx:else>✨ 立即生成</text>
+      </button>
+      <text class="generate-hint">消耗 5 积分 · 约 30 秒出结果</text>
+    </view>
 
-  <!-- 生成按钮（固定底部） -->
-  <view class="footer">
-    <button
-      class="btn-generate {{canGenerate ? '' : 'btn-disabled'}}"
-      bindtap="handleGenerate"
-      disabled="{{!canGenerate || generating}}"
-    >
-      <text wx:if="{{generating}}">生成中...</text>
-      <text wx:else>✨ 立即生成</text>
-    </button>
-    <text class="footer-hint">消耗 5 积分 · 约 30 秒出结果</text>
-  </view>
+    <!-- 底部安全区 -->
+    <view style="height: calc(24rpx + env(safe-area-inset-bottom))"></view>
+  </scroll-view>
 
 </view>

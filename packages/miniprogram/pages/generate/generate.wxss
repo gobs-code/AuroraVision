@@ -383,16 +383,9 @@
   margin-top: 4rpx;
 }
 
-/* ── 底部按钮 ── */
-.footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 16rpx 24rpx;
-  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-  background: #fff;
-  box-shadow: 0 -2rpx 20rpx rgba(0, 0, 0, 0.04);
+/* ── 生成按钮（跟随内容） ── */
+.generate-section {
+  padding: 24rpx 24rpx 0;
 }
 
 .btn-generate {
@@ -418,7 +411,7 @@
   color: #bbb !important;
 }
 
-.footer-hint {
+.generate-hint {
   display: block;
   text-align: center;
   font-size: 22rpx;
