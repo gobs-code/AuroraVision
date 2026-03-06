@@ -28,31 +28,37 @@ export function Header() {
     }
   };
 
+  // 小程序环境：极简 Header（只有 ☰ 按钮）
+  if (inMP) {
+    return (
+      <header className="h-10 bg-white sticky top-0 z-50">
+        <div className="h-full px-3 flex items-center">
+          <button
+            onClick={mpOpenSidebar}
+            className="flex items-center gap-1.5 p-1.5 -ml-1 active:bg-gray-100 rounded-lg transition-colors"
+            aria-label="打开侧边栏"
+          >
+            <Menu className="w-[18px] h-[18px] text-gray-500" />
+          </button>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header className="h-16 border-b border-gray-100/50 bg-white/80 backdrop-blur-xl sticky top-0 z-50">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
-        {inMP ? (
-          <button
-            onClick={mpOpenSidebar}
-            className="flex items-center gap-2 p-2 -ml-2 hover:bg-gray-100 rounded-lg transition-colors"
-            aria-label="打开侧边栏"
-          >
-            <Menu className="w-5 h-5 text-gray-700" />
-            <span className="text-sm font-semibold text-gray-800">AuroraVision</span>
-          </button>
-        ) : (
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-aurora-gradient flex items-center justify-center shadow-lg shadow-purple-500/20 group-hover:shadow-purple-500/30 transition-shadow">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <span className="hidden sm:inline text-xl font-bold bg-clip-text text-transparent bg-aurora-gradient">
-              AuroraVision
-            </span>
-          </Link>
-        )}
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="w-9 h-9 rounded-xl bg-aurora-gradient flex items-center justify-center shadow-lg shadow-purple-500/20 group-hover:shadow-purple-500/30 transition-shadow">
+            <Sparkles className="w-5 h-5 text-white" />
+          </div>
+          <span className="hidden sm:inline text-xl font-bold bg-clip-text text-transparent bg-aurora-gradient">
+            AuroraVision
+          </span>
+        </Link>
 
-        {/* Desktop Navigation — 小程序里隐藏（用原生侧边栏） */}
-        <nav className={`hidden ${inMP ? "" : "md:flex"} items-center gap-2 sm:gap-4`}>
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex items-center gap-2 sm:gap-4">
           {user ? (
             <>
               <Link href="/generate" className="flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors px-3 py-2 rounded-lg hover:bg-gray-50">
@@ -103,8 +109,8 @@ export function Header() {
           )}
         </nav>
 
-        {/* Mobile Menu Button — 小程序里隐藏 */}
-        <div className={`${inMP ? "hidden" : "md:hidden"} flex items-center gap-3`}>
+        {/* Mobile Menu Button */}
+        <div className="md:hidden flex items-center gap-3">
           {user && (
             <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 text-xs font-semibold border border-amber-100">
               <Coins className="w-3 h-3" />

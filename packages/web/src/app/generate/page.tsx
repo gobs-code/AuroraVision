@@ -175,18 +175,11 @@ export default function GeneratePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50/80 to-violet-50/30">
 
-      {/* ─── Hero Header ─── */}
-      <div className="relative overflow-hidden">
-        {/* Background decorations */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-gradient-to-br from-violet-200/30 to-indigo-200/20 blur-3xl" />
-          <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full bg-gradient-to-br from-blue-200/20 to-cyan-200/10 blur-3xl" />
-          <div className="absolute top-10 left-1/2 w-60 h-60 rounded-full bg-gradient-to-br from-pink-200/10 to-rose-200/10 blur-3xl" />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-2">
-          {/* Tabs */}
-          <div className="flex items-center gap-1.5 sm:gap-3 overflow-x-auto no-scrollbar">
+      {/* ─── Tab Header ─── */}
+      <div className="bg-gradient-to-b from-violet-50/40 to-transparent">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-3 sm:pt-8 pb-1 sm:pb-2">
+          {/* Tabs - 更紧凑 */}
+          <div className="flex items-center gap-0.5 sm:gap-3 overflow-x-auto no-scrollbar">
             {TOOL_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.key;
@@ -195,13 +188,13 @@ export default function GeneratePage() {
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-medium transition-all duration-300 flex-shrink-0 whitespace-nowrap",
+                    "flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium transition-all duration-200 flex-shrink-0 whitespace-nowrap",
                     active
-                      ? "bg-white text-gray-900 shadow-lg shadow-violet-500/8 ring-1 ring-black/[0.04]"
+                      ? "bg-white text-gray-900 shadow-md ring-1 ring-black/[0.04]"
                       : "text-gray-400 hover:text-gray-600 hover:bg-white/50"
                   )}
                 >
-                  <Icon className={cn("w-4 h-4 sm:w-[18px] sm:h-[18px]", active ? "text-violet-600" : "")} />
+                  <Icon className={cn("w-3.5 h-3.5 sm:w-[18px] sm:h-[18px]", active ? "text-violet-600" : "")} />
                   <span>{tab.label}</span>
                   {tab.badge && (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gradient-to-r from-orange-400 to-rose-400 text-white">{tab.badge}</span>
@@ -212,21 +205,21 @@ export default function GeneratePage() {
           </div>
 
           {/* Subtitle */}
-          <p className="text-xs text-gray-400 mt-3 ml-2">
+          <p className="text-[11px] sm:text-xs text-gray-400 mt-1.5 sm:mt-3 ml-1">
             {TOOL_TABS.find(t => t.key === activeTab)?.desc}
           </p>
         </div>
       </div>
 
       {/* ─── Main Content ─── */}
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 space-y-5">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
 
           {/* ═══ Left Column: Upload + Selling Points (3/5) ═══ */}
           <div className="lg:col-span-3 flex flex-col gap-5">
 
             {/* Upload Card */}
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-5">
+            <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-4 sm:p-5">
               <SectionHeader
                 icon={Camera}
                 title="商品图片"
@@ -247,7 +240,7 @@ export default function GeneratePage() {
                   {...getRootProps()}
                   className={cn(
                     "relative border-2 border-dashed rounded-2xl cursor-pointer transition-all duration-300 group overflow-hidden",
-                    "py-14 flex flex-col items-center justify-center",
+                    "py-10 sm:py-14 flex flex-col items-center justify-center",
                     isDragActive
                       ? "border-violet-400 bg-violet-50/50"
                       : "border-gray-200/80 hover:border-violet-300 hover:bg-violet-50/20"
@@ -312,7 +305,7 @@ export default function GeneratePage() {
             </div>
 
             {/* Selling Points Card - grows to fill remaining height */}
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-5 flex-1 flex flex-col">
+            <div className="bg-white/80 backdrop-blur-sm rounded-2xl ring-1 ring-black/[0.03] shadow-sm shadow-violet-500/[0.02] p-4 sm:p-5 flex-1 flex flex-col">
               <SectionHeader
                 icon={Type}
                 title={activeTab === "video" ? "视频文案要点" : "商品卖点"}
