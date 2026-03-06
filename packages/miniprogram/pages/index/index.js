@@ -210,11 +210,9 @@ Page({
     this._goWebview();
   },
 
-  // ── 跳转 webview（switchTab 到首页 tab） ──
+  // ── 跳转 webview（reLaunch 清掉页面栈） ──
   _goWebview(path = "/generate") {
     app.globalData.webviewPath = path;
-    wx.switchTab({
-      url: "/pages/webview/webview",
-    });
+    wx.reLaunch({ url: "/pages/webview/webview" });
   },
 });

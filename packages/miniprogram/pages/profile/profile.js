@@ -1,16 +1,20 @@
 /**
- * 个人中心页
+ * 侧边栏页面
  *
  * 功能：
- * 1. 显示用户信息（头像、昵称、手机号、积分）
- * 2. 显示最近生成记录（最新 10 条）
- * 3. 退出登录
+ * 1. 个人信息展示（头像、昵称、积分）
+ * 2. 历史生成记录列表
+ * 3. 点击记录 → 回到 webview 打开对应结果
+ * 4. 退出登录
+ *
+ * 从 webview 页 navigateTo 进入，滑入动画在 onReady 中触发。
  */
 const app = getApp();
 
 Page({
   data: {
     statusBarHeight: 0,
+    show: false,
     userInfo: null,
     historyList: [],
     historyCount: 0,
@@ -21,16 +25,27 @@ Page({
     this.setData({ statusBarHeight: sysInfo.statusBarHeight || 44 });
   },
 
+  onReady() {
+    // 延迟一帧触发入场动画
+    setTimeout(() => this.setData({ show: true }), 50);
+  },
+
   onShow() {
     this._loadUserInfo();
     this._loadHistory();
   },
 
+  // ── 关闭侧边栏 ──
+  closeSidebar() {
+    this.setData({ show: false });
+    setTimeout(() => wx.navigateBack(), 300);
+  },
+
+  // ── 加载用户信息 ──
   _loadUserInfo() {
     const userInfo = app.globalData.userInfo || wx.getStorageSync("userInfo");
     this.setData({ userInfo: userInfo || null });
 
-    // 如果有 token，刷新用户信息
     if (app.globalData.token) {
       wx.request({
         url: `${app.globalData.apiBaseURL}/auth/me`,
@@ -46,6 +61,7 @@ Page({
     }
   },
 
+  // ── 加载历史记录 ──
   _loadHistory() {
     if (!app.globalData.token) {
       this.setData({ historyList: [], historyCount: 0 });
@@ -58,17 +74,17 @@ Page({
         Authorization: `Bearer ${app.globalData.token}`,
         "Content-Type": "application/json",
       },
-      data: { page: 1, page_size: 10 },
+      data: { page: 1, page_size: 20 },
       success: (res) => {
         if (res.statusCode === 200 && res.data.items) {
           const baseURL = app.globalData.webBaseURL;
           const items = res.data.items.map((item) => ({
             ...item,
             timeAgo: this._formatTime(item.created_at),
-            // 后端返回相对路径如 /api/generated/...，小程序 image 组件需要完整 URL
-            thumbnail: item.thumbnail && !item.thumbnail.startsWith("http")
-              ? `${baseURL}${item.thumbnail}`
-              : item.thumbnail,
+            thumbnail:
+              item.thumbnail && !item.thumbnail.startsWith("http")
+                ? `${baseURL}${item.thumbnail}`
+                : item.thumbnail,
           }));
           this.setData({
             historyList: items,
@@ -102,14 +118,9 @@ Page({
   openTask(e) {
     const taskId = e.currentTarget.dataset.id;
     if (!taskId) return;
+    // 设置待加载路径，关闭侧边栏回到 webview 后自动加载
     app.globalData.webviewPath = `/result/${taskId}`;
-    wx.switchTab({ url: "/pages/webview/webview" });
-  },
-
-  // ── 查看全部历史 ──
-  viewAllHistory() {
-    app.globalData.webviewPath = "/dashboard/history";
-    wx.switchTab({ url: "/pages/webview/webview" });
+    this.closeSidebar();
   },
 
   // ── 关于 ──
@@ -122,25 +133,6 @@ Page({
     });
   },
 
-  // ── 清除缓存 ──
-  clearCache() {
-    wx.showModal({
-      title: "清除缓存",
-      content: "确定要清除本地缓存吗？",
-      success: (res) => {
-        if (res.confirm) {
-          wx.clearStorageSync();
-          // 保留登录态
-          if (app.globalData.token) {
-            wx.setStorageSync("token", app.globalData.token);
-            wx.setStorageSync("userInfo", app.globalData.userInfo);
-          }
-          wx.showToast({ title: "已清除", icon: "success" });
-        }
-      },
-    });
-  },
-
   // ── 退出登录 ──
   handleLogout() {
     wx.showModal({
@@ -150,8 +142,10 @@ Page({
       success: (res) => {
         if (res.confirm) {
           app.clearAuth();
-          this.setData({ userInfo: null, historyList: [], historyCount: 0 });
-          wx.showToast({ title: "已退出", icon: "success" });
+          this.setData({ show: false });
+          setTimeout(() => {
+            wx.reLaunch({ url: "/pages/index/index?action=logout" });
+          }, 300);
         }
       },
     });
@@ -159,6 +153,9 @@ Page({
 
   // ── 去登录 ──
   goLogin() {
-    wx.navigateTo({ url: "/pages/index/index" });
+    this.setData({ show: false });
+    setTimeout(() => {
+      wx.reLaunch({ url: "/pages/index/index" });
+    }, 300);
   },
 });

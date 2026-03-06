@@ -1,29 +1,9 @@
 {
   "pages": [
-    "pages/index/index",
     "pages/webview/webview",
+    "pages/index/index",
     "pages/profile/profile"
   ],
-  "tabBar": {
-    "color": "#999999",
-    "selectedColor": "#7c3aed",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "white",
-    "list": [
-      {
-        "pagePath": "pages/webview/webview",
-        "text": "首页",
-        "iconPath": "assets/tabbar/home.png",
-        "selectedIconPath": "assets/tabbar/home-active.png"
-      },
-      {
-        "pagePath": "pages/profile/profile",
-        "text": "我的",
-        "iconPath": "assets/tabbar/profile.png",
-        "selectedIconPath": "assets/tabbar/profile-active.png"
-      }
-    ]
-  },
   "window": {
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTitleText": "AuroraVision",
