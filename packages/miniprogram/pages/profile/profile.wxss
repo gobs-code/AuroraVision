@@ -23,13 +23,21 @@
   bottom: 0;
   width: 85%;
   max-width: 680rpx;
-  overflow-x: hidden;
+  overflow: hidden;
   background: #f0eef8;
   z-index: 200;
   display: flex;
   flex-direction: column;
   transform: translateX(-100%);
   transition: transform 0.3s ease;
+}
+
+/* 所有子元素 border-box 防溢出 */
+.sidebar view,
+.sidebar text,
+.sidebar image,
+.sidebar scroll-view {
+  box-sizing: border-box;
 }
 
 .sidebar-show {
@@ -57,6 +65,7 @@
 
 /* ═══ 品牌色用户头部 ═══ */
 .user-header {
+  width: 100%;
   background: linear-gradient(145deg, #6366f1, #818cf8);
   padding: 32rpx 32rpx 40rpx;
 }
@@ -113,9 +122,9 @@
 
 /* ═══ 功能卡片区 ═══ */
 .cards-area {
+  width: 100%;
   padding: 20rpx 16rpx 0;
   margin-top: -16rpx;
-  box-sizing: border-box;
 }
 
 /* ── 积分卡片 ── */
@@ -199,6 +208,7 @@
 /* ═══ 历史记录区 ═══ */
 .history-section {
   flex: 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -362,6 +372,7 @@
 
 /* ═══ 底部操作区 ═══ */
 .bottom-section {
+  width: 100%;
   padding: 16rpx 16rpx;
   padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 }
