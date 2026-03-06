@@ -6,6 +6,7 @@ from sqlalchemy import select, desc
 from app.database import get_db
 from app.models import User, Task
 from app.auth import get_current_user
+from app.config import get_settings
 
 router = APIRouter(prefix="/api", tags=["history"])
 
@@ -53,13 +54,21 @@ async def get_history(
     )
     tasks = result.scalars().all()
 
+    settings = get_settings()
+    site_url = settings.SITE_URL.rstrip("/")
+
     items = []
     for t in tasks:
         thumbnail = None
         if t.results and isinstance(t.results, dict):
             main_images = t.results.get("main_images", [])
             if main_images:
-                thumbnail = main_images[0].get("url", "")
+                url = main_images[0].get("url", "")
+                # 确保返回完整 URL（小程序原生 image 需要）
+                if url and not url.startswith("http"):
+                    thumbnail = f"{site_url}{url}"
+                else:
+                    thumbnail = url
 
         items.append(HistoryItem(
             id=t.id,

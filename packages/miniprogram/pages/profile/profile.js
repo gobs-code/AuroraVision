@@ -61,9 +61,14 @@ Page({
       data: { page: 1, page_size: 10 },
       success: (res) => {
         if (res.statusCode === 200 && res.data.items) {
+          const baseURL = app.globalData.webBaseURL;
           const items = res.data.items.map((item) => ({
             ...item,
             timeAgo: this._formatTime(item.created_at),
+            // 后端返回相对路径如 /api/generated/...，小程序 image 组件需要完整 URL
+            thumbnail: item.thumbnail && !item.thumbnail.startsWith("http")
+              ? `${baseURL}${item.thumbnail}`
+              : item.thumbnail,
           }));
           this.setData({
             historyList: items,
