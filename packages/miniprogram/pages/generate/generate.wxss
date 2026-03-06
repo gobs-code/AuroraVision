@@ -9,6 +9,7 @@
 
 /* ── 自定义导航栏 ── */
 .topbar {
+  position: relative;
   display: flex;
   align-items: center;
   padding: 0 24rpx;
@@ -24,6 +25,8 @@
   align-items: center;
   justify-content: center;
   gap: 7rpx;
+  position: relative;
+  z-index: 2;
 }
 
 .menu-line {
@@ -34,11 +37,15 @@
 }
 
 .topbar-title {
-  flex: 1;
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
   font-size: 32rpx;
   font-weight: 700;
   color: #1a1a1a;
-  text-align: center;
+  z-index: 1;
+  pointer-events: none;
 }
 
 /* ── 滚动区 ── */

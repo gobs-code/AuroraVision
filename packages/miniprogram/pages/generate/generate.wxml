@@ -5,15 +5,14 @@
   <view style="height: {{statusBarHeight}}px; background: #fff;"></view>
 
   <!-- 自定义导航栏（与微信胶囊按钮对齐） -->
-  <view class="topbar" style="height: {{navBarHeight}}px; padding-right: {{navBarPaddingRight}}px;">
+  <view class="topbar" style="height: {{navBarHeight}}px;">
     <view class="menu-btn" bindtap="openSidebar">
       <view class="menu-line"></view>
       <view class="menu-line"></view>
       <view class="menu-line"></view>
     </view>
+    <!-- 绝对定位，相对整个屏幕宽度居中 -->
     <text class="topbar-title">AuroraVision</text>
-    <!-- 右侧占位，与左侧 menu-btn 等宽，保证标题居中 -->
-    <view class="menu-btn" style="visibility: hidden;"></view>
   </view>
 
   <!-- 可滚动内容区 -->
