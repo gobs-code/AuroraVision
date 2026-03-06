@@ -1,8 +1,7 @@
 <scroll-view scroll-y class="page">
-  <!-- 品牌色顶部 -->
-  <view class="header">
-    <view class="header-bg"></view>
-    <view class="header-content">
+  <view class="container">
+    <!-- 品牌色头卡 -->
+    <view class="header-card">
       <text class="header-icon">✦</text>
       <text class="title">隐私政策</text>
       <view class="meta">
@@ -10,12 +9,6 @@
         <text class="meta-dot">·</text>
         <text class="meta-item">生效日期 2026.03.01</text>
       </view>
-    </view>
-  </view>
-
-  <view class="container">
-    <!-- 导言 -->
-    <view class="intro">
       <text class="intro-text">AuroraVision 团队（以下简称"我们"）深知个人信息对您的重要性，我们将按照法律法规的规定，采取相应的安全保护措施，保护您的个人信息安全。请您在使用本产品前，仔细阅读并理解本隐私政策。</text>
     </view>
 
