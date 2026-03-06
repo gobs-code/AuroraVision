@@ -17,7 +17,7 @@
   </view>
 
   <!-- 个人信息区 -->
-  <view class="user-section" bindtap="{{userInfo ? '' : 'goLogin'}}">
+  <view class="user-section" bindtap="{{userInfo ? 'openUserInfo' : 'goLogin'}}">
     <view class="user-row">
       <view class="avatar-wrap">
         <image wx:if="{{userInfo.avatar}}" class="avatar" src="{{userInfo.avatar}}" mode="aspectFill" />
@@ -76,14 +76,21 @@
     </scroll-view>
   </view>
 
-  <!-- 底部操作 -->
+  <!-- 底部操作区 -->
   <view class="bottom-section">
-    <view class="divider"></view>
-    <view class="menu-item" bindtap="openAbout">
-      <text class="menu-text">关于</text>
-    </view>
-    <view wx:if="{{userInfo}}" class="menu-item menu-logout" bindtap="handleLogout">
-      <text class="menu-text logout-text">退出登录</text>
+    <view class="bottom-actions">
+      <view class="action-item" bindtap="openAbout">
+        <view class="action-icon-wrap icon-about">
+          <text class="action-icon">ℹ</text>
+        </view>
+        <text class="action-label">关于</text>
+      </view>
+      <view wx:if="{{userInfo}}" class="action-item" bindtap="handleLogout">
+        <view class="action-icon-wrap icon-logout">
+          <text class="action-icon">⏻</text>
+        </view>
+        <text class="action-label label-logout">退出</text>
+      </view>
     </view>
   </view>
 </view>

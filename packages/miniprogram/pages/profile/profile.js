@@ -77,7 +77,7 @@ Page({
       data: { page: 1, page_size: 20 },
       success: (res) => {
         if (res.statusCode === 200 && res.data.items) {
-          const baseURL = app.globalData.webBaseURL;
+          const baseURL = app.globalData.apiBaseURL.replace("/api", "");
           const items = res.data.items.map((item) => ({
             ...item,
             timeAgo: this._formatTime(item.created_at),
@@ -121,6 +121,14 @@ Page({
     this.setData({ show: false });
     setTimeout(() => {
       wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}` });
+    }, 300);
+  },
+
+  // ── 打开个人信息页 ──
+  openUserInfo() {
+    this.setData({ show: false });
+    setTimeout(() => {
+      wx.navigateTo({ url: "/pages/userinfo/userinfo" });
     }, 300);
   },
 

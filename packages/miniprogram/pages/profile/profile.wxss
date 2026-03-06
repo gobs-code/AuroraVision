@@ -262,26 +262,62 @@
   background: #ff4d4f;
 }
 
-/* ── 底部操作 ── */
+/* ── 底部操作区（重新设计） ── */
 .bottom-section {
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 16rpx 32rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #f0f0f0;
 }
 
-.menu-item {
+.bottom-actions {
   display: flex;
-  align-items: center;
-  padding: 24rpx 32rpx;
+  gap: 20rpx;
 }
 
-.menu-item:active {
+.action-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 16rpx 24rpx;
+  border-radius: 16rpx;
+}
+
+.action-item:active {
   background: #f5f5f5;
 }
 
-.menu-text {
+.action-icon-wrap {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-about {
+  background: #f0f0f5;
+}
+
+.icon-logout {
+  background: #fff0f0;
+}
+
+.action-icon {
   font-size: 28rpx;
   color: #666;
 }
 
-.logout-text {
+.icon-logout .action-icon {
+  color: #ff4d4f;
+}
+
+.action-label {
+  font-size: 22rpx;
+  color: #666;
+}
+
+.label-logout {
   color: #ff4d4f;
 }

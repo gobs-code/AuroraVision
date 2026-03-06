@@ -3,7 +3,8 @@
     "pages/generate/generate",
     "pages/index/index",
     "pages/profile/profile",
-    "pages/result/result"
+    "pages/result/result",
+    "pages/userinfo/userinfo"
   ],
   "window": {
     "navigationBarBackgroundColor": "#f7f7f8",
