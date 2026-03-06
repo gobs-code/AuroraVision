@@ -370,8 +370,8 @@
 
 /* ── 平台选择 ── */
 .platform-wrap {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12rpx;
 }
 
@@ -379,13 +379,17 @@
   font-size: 22rpx;
   color: #555;
   background: #f2f3f7;
-  padding: 14rpx 24rpx;
-  border-radius: 20rpx;
+  padding: 16rpx 0;
+  border-radius: 12rpx;
   border: 2rpx solid transparent;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .platform-active {
-  background: #f8f5ff;
+  background: #f0eef8;
   color: #6366f1;
   border-color: #6366f1;
   font-weight: 600;
@@ -589,7 +593,7 @@
 
 /* ── 生成按钮 ── */
 .generate-section {
-  padding: 20rpx 24rpx 0;
+  padding: 32rpx 24rpx 0;
 }
 
 .btn-generate {
@@ -598,15 +602,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 96rpx;
-  border-radius: 48rpx;
+  height: 104rpx;
+  border-radius: 52rpx;
   background: linear-gradient(135deg, #6366f1, #818cf8);
   color: #fff;
-  font-size: 30rpx;
-  font-weight: 600;
+  font-size: 32rpx;
+  font-weight: 700;
   border: none;
   letter-spacing: 2rpx;
-  box-shadow: 0 8rpx 24rpx rgba(124, 58, 237, 0.3);
+  box-shadow: 0 8rpx 24rpx rgba(99, 102, 241, 0.35);
   padding: 0;
   line-height: 1;
 }
@@ -624,8 +628,8 @@
 }
 
 .btn-disabled {
-  background: #d1d5db !important;
-  color: #fff !important;
+  background: linear-gradient(135deg, #a5b4fc, #c4b5fd) !important;
+  color: rgba(255, 255, 255, 0.8) !important;
   box-shadow: none !important;
 }
 
