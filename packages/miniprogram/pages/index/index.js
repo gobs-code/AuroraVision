@@ -19,6 +19,7 @@ Page({
     code: "",
     codeCooldown: 0,
     logging: false,
+    agreed: false,
   },
 
   onLoad(options) {
@@ -87,6 +88,19 @@ Page({
     });
   },
 
+  // ── 协议勾选 ──
+  toggleAgreed() {
+    this.setData({ agreed: !this.data.agreed });
+  },
+
+  openAgreement() {
+    wx.navigateTo({ url: "/pages/agreement/agreement" });
+  },
+
+  openPrivacy() {
+    wx.navigateTo({ url: "/pages/privacy/privacy" });
+  },
+
   // ── 展开/收起手机号表单 ──
   toggleSmsForm() {
     this.setData({ showSmsForm: !this.data.showSmsForm });
@@ -145,6 +159,10 @@ Page({
 
   // ── 手机号 + 验证码登录 ──
   async handleLogin() {
+    if (!this.data.agreed) {
+      wx.showToast({ title: "请先同意用户协议和隐私政策", icon: "none" });
+      return;
+    }
     const { phone, code } = this.data;
     if (!phone || phone.length !== 11) {
       wx.showToast({ title: "请输入正确手机号", icon: "none" });
@@ -169,6 +187,10 @@ Page({
 
   // ── 微信手机号快捷登录 ──
   onGetPhoneNumber(e) {
+    if (!this.data.agreed) {
+      wx.showToast({ title: "请先同意用户协议和隐私政策", icon: "none" });
+      return;
+    }
     if (e.detail.errMsg !== "getPhoneNumber:ok") {
       return;
     }

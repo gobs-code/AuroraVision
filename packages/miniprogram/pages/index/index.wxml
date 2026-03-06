@@ -1,6 +1,6 @@
 <!--
   AuroraVision 启动页
-  设计：大留白 + 品牌居中
+  设计：大留白 + 品牌居中 + 协议勾选
   交互：微信快捷登录 ↔ 手机号验证码登录 互斥切换
 -->
 <view class="page">
@@ -28,9 +28,11 @@
         class="btn-wx"
         open-type="getPhoneNumber"
         bindgetphonenumber="onGetPhoneNumber"
-        disabled="{{logging}}"
+        disabled="{{logging || !agreed}}"
       >
-        {{logging ? '登录中...' : '手机号快捷登录'}}
+        <view class="btn-inner">
+          <text class="btn-text">{{logging ? '登录中...' : '手机号快捷登录'}}</text>
+        </view>
       </button>
 
       <view class="divider">
@@ -77,8 +79,10 @@
           </view>
         </view>
       </view>
-      <button class="btn-login" bindtap="handleLogin" disabled="{{logging}}">
-        {{logging ? '登录中...' : '登录'}}
+      <button class="btn-login" bindtap="handleLogin" disabled="{{logging || !agreed}}">
+        <view class="btn-inner">
+          <text class="btn-text">{{logging ? '登录中...' : '登录'}}</text>
+        </view>
       </button>
 
       <!-- 返回微信快捷登录 -->
@@ -89,11 +93,19 @@
 
   </view>
 
-  <!-- 底部 -->
+  <!-- 底部：协议勾选 + 先逛逛 -->
   <view class="footer">
     <view class="skip" bindtap="skipLogin">
       <text class="skip-text">先逛逛 ›</text>
     </view>
-    <text class="agreement">登录即同意《用户协议》和《隐私政策》</text>
+    <view class="agreement-row" bindtap="toggleAgreed">
+      <view class="checkbox {{agreed ? 'checkbox-on' : ''}}">
+        <text wx:if="{{agreed}}" class="check-icon">✓</text>
+      </view>
+      <text class="agreement-text">我已阅读并同意</text>
+      <text class="agreement-link" catchtap="openAgreement">《用户协议》</text>
+      <text class="agreement-text">和</text>
+      <text class="agreement-link" catchtap="openPrivacy">《隐私政策》</text>
+    </view>
   </view>
 </view>

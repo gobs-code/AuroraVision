@@ -1,0 +1,39 @@
+.page {
+  height: 100vh;
+  background: #fff;
+}
+
+.content {
+  padding: 40rpx 48rpx 80rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #111;
+  text-align: center;
+  margin-bottom: 16rpx;
+}
+
+.update {
+  font-size: 22rpx;
+  color: #aaa;
+  text-align: center;
+  margin-bottom: 48rpx;
+}
+
+.heading {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #222;
+  margin-top: 40rpx;
+  margin-bottom: 16rpx;
+}
+
+.body {
+  font-size: 26rpx;
+  color: #555;
+  line-height: 1.8;
+}
