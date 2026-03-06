@@ -270,3 +270,31 @@ async def _get_phone_by_code(access_token: str, code: str) -> str:
 @router.get("/me", response_model=UserResponse)
 async def get_me(user: User = Depends(get_current_user)):
     return UserResponse.model_validate(user)
+
+
+class UpdateProfileRequest(BaseModel):
+    nickname: str | None = None
+    avatar: str | None = None
+
+
+@router.put("/me", response_model=UserResponse)
+async def update_me(
+    req: UpdateProfileRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """更新当前用户的昵称或头像。"""
+    if req.nickname is not None:
+        nickname = req.nickname.strip()
+        if not nickname:
+            raise HTTPException(status_code=400, detail="昵称不能为空")
+        if len(nickname) > 50:
+            raise HTTPException(status_code=400, detail="昵称不能超过50个字符")
+        user.nickname = nickname
+
+    if req.avatar is not None:
+        user.avatar = req.avatar
+
+    await db.commit()
+    await db.refresh(user)
+    return UserResponse.model_validate(user)
