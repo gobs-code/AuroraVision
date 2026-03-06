@@ -1,7 +1,7 @@
 <!--
   web-view 核心页面
   全屏加载 Next.js 网站
-  左上角 ☰ 打开侧边栏
+  web 端 Header 中的 ☰ 按钮通过 postMessage 打开侧边栏
 -->
 <web-view
   src="{{url}}"
@@ -9,8 +9,3 @@
   bindload="onWebviewLoad"
   binderror="onWebviewError"
 />
-
-<!-- 悬浮菜单按钮（cover-view 叠加在 web-view 上） -->
-<cover-view class="menu-btn" bindtap="openSidebar">
-  <cover-view class="menu-icon">☰</cover-view>
-</cover-view>

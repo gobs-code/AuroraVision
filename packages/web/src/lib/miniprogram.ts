@@ -109,10 +109,20 @@ export function mpLogout(): void {
 }
 
 /**
- * 导航到小程序原生页面
+ * 导航到小程序原生页面（实时，不依赖 postMessage）
  */
 export function navigateToMiniPage(url: string): void {
-  if (isMiniProgram()) {
-    postToMiniProgram({ type: "navigate", url });
+  if (!isMiniProgram()) return;
+  try {
+    (window as any).wx?.miniProgram?.navigateTo?.({ url });
+  } catch (e) {
+    console.warn("[MP Bridge] navigateTo failed:", e);
   }
+}
+
+/**
+ * 打开小程序侧边栏（个人信息 + 历史记录）
+ */
+export function mpOpenSidebar(): void {
+  navigateToMiniPage("/pages/profile/profile");
 }
