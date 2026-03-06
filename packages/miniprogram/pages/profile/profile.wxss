@@ -21,8 +21,8 @@
   top: 0;
   left: 0;
   bottom: 0;
-  width: 75%;
-  max-width: 580rpx;
+  width: 85%;
+  max-width: 680rpx;
   overflow-x: hidden;
   background: #f0eef8;
   z-index: 200;
