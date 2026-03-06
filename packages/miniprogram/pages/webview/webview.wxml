@@ -10,9 +10,7 @@
   binderror="onWebviewError"
 />
 
-<!-- 悬浮汉堡菜单按钮（cover-view 可叠加在 web-view 上） -->
-<cover-view class="hamburger-btn" bindtap="openSidebar">
-  <cover-view class="hamburger-line"></cover-view>
-  <cover-view class="hamburger-line"></cover-view>
-  <cover-view class="hamburger-line"></cover-view>
+<!-- 悬浮菜单按钮（cover-view 叠加在 web-view 上） -->
+<cover-view class="menu-btn" bindtap="openSidebar">
+  <cover-view class="menu-icon">☰</cover-view>
 </cover-view>
