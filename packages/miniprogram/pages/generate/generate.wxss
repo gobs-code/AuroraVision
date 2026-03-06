@@ -60,16 +60,17 @@
 
 .tabs-bar {
   display: flex;
-  justify-content: center;
-  gap: 12rpx;
-  padding: 0 32rpx;
+  gap: 16rpx;
+  padding: 0 24rpx;
 }
 
 .tab {
+  flex: 1;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8rpx;
-  padding: 16rpx 32rpx;
+  padding: 18rpx 0;
   border-radius: 40rpx;
   font-size: 26rpx;
   color: #888;
