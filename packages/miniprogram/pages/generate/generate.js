@@ -12,6 +12,12 @@ const app = getApp();
 
 Page({
   data: {
+    // 状态栏 + 胶囊按钮布局
+    statusBarHeight: 0,
+    navBarHeight: 0,
+    navBarTop: 0,
+    navBarPaddingRight: 0,
+
     userInfo: null,
 
     // Tabs
@@ -64,6 +70,9 @@ Page({
 
     generating: false,
     canGenerate: false,
+
+    // 页面滚动区高度
+    scrollHeight: 0,
   },
 
   onLoad() {
@@ -72,6 +81,28 @@ Page({
       wx.reLaunch({ url: "/pages/index/index" });
       return;
     }
+
+    // 计算自定义导航栏布局（对齐微信胶囊按钮）
+    const sysInfo = wx.getSystemInfoSync();
+    const menuBtn = wx.getMenuButtonBoundingClientRect();
+    const statusBarHeight = sysInfo.statusBarHeight;
+    // 导航栏高度 = 胶囊按钮高度 + 上下间距
+    const navBarTop = menuBtn.top;
+    const navBarHeight = menuBtn.height + (menuBtn.top - statusBarHeight) * 2;
+    // 胶囊按钮右侧留出空间
+    const navBarPaddingRight = sysInfo.windowWidth - menuBtn.left;
+
+    // 滚动区高度 = 屏幕高度 - 状态栏 - 导航栏 - 底部按钮区(约120px)
+    const totalNavH = statusBarHeight + navBarHeight;
+    const scrollHeight = sysInfo.windowHeight - totalNavH - 120;
+
+    this.setData({
+      statusBarHeight,
+      navBarHeight,
+      navBarTop,
+      navBarPaddingRight,
+      scrollHeight,
+    });
   },
 
   onShow() {

@@ -1,40 +1,42 @@
 /* ── 生成页 ── */
 .page {
-  min-height: 100vh;
+  height: 100vh;
   background: #f7f7f8;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
-/* ── 顶栏 ── */
+/* ── 自定义导航栏 ── */
 .topbar {
   display: flex;
   align-items: center;
-  padding: 16rpx 24rpx;
+  padding: 0 24rpx;
   background: #fff;
+  box-sizing: border-box;
 }
 
 .menu-btn {
-  width: 56rpx;
-  height: 56rpx;
+  width: 64rpx;
+  height: 64rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6rpx;
+  gap: 7rpx;
 }
 
 .menu-line {
-  width: 28rpx;
+  width: 32rpx;
   height: 3rpx;
-  background: #555;
+  background: #333;
   border-radius: 2rpx;
 }
 
 .topbar-title {
   flex: 1;
-  font-size: 30rpx;
-  font-weight: 600;
+  font-size: 32rpx;
+  font-weight: 700;
   color: #1a1a1a;
   margin-left: 8rpx;
 }
@@ -42,27 +44,26 @@
 .credits-badge {
   display: flex;
   align-items: center;
-  gap: 4rpx;
+  gap: 6rpx;
   background: linear-gradient(135deg, #fffbeb, #fef3c7);
   border: 1rpx solid #fde68a;
-  padding: 6rpx 16rpx;
+  padding: 8rpx 18rpx;
   border-radius: 32rpx;
 }
 
 .credits-icon {
-  font-size: 22rpx;
+  font-size: 24rpx;
 }
 
 .credits-num {
-  font-size: 24rpx;
-  font-weight: 600;
+  font-size: 26rpx;
+  font-weight: 700;
   color: #b45309;
 }
 
 /* ── 滚动区 ── */
 .main-scroll {
   flex: 1;
-  height: 0;
 }
 
 /* ── Tabs ── */

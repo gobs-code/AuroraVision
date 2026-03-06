@@ -1,21 +1,25 @@
-<!-- 生成页 - 原生实现 -->
+<!-- 生成页 - 原生实现（自定义导航栏） -->
 <view class="page">
 
-  <!-- 顶栏：☰ 侧边栏 -->
-  <view class="topbar">
+  <!-- 状态栏占位 -->
+  <view style="height: {{statusBarHeight}}px; background: #fff;"></view>
+
+  <!-- 自定义导航栏（与微信胶囊按钮对齐） -->
+  <view class="topbar" style="height: {{navBarHeight}}px; padding-right: {{navBarPaddingRight}}px;">
     <view class="menu-btn" bindtap="openSidebar">
       <view class="menu-line"></view>
       <view class="menu-line"></view>
       <view class="menu-line"></view>
     </view>
     <text class="topbar-title">AuroraVision</text>
-    <view class="credits-badge" wx:if="{{userInfo}}">
+    <view class="credits-badge">
       <text class="credits-icon">⚡</text>
       <text class="credits-num">{{userInfo.credits || 0}}</text>
     </view>
   </view>
 
-  <scroll-view scroll-y class="main-scroll">
+  <!-- 可滚动内容区 -->
+  <scroll-view scroll-y class="main-scroll" style="height: {{scrollHeight}}px;">
 
     <!-- Tab 切换 -->
     <view class="tabs">
@@ -138,8 +142,8 @@
       </view>
     </view>
 
-    <!-- 底部留白 -->
-    <view style="height: 160rpx"></view>
+    <!-- 底部留白（给固定按钮让位） -->
+    <view style="height: 200rpx"></view>
   </scroll-view>
 
   <!-- 生成按钮（固定底部） -->
