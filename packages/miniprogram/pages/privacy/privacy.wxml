@@ -1,32 +1,190 @@
 <scroll-view scroll-y class="page">
-  <view class="content">
-    <text class="title">AuroraVision 隐私政策</text>
-    <text class="update">更新日期：2026 年 3 月 1 日　　生效日期：2026 年 3 月 1 日</text>
+  <!-- 顶部 header -->
+  <view class="header">
+    <text class="title">隐私政策</text>
+    <view class="meta">
+      <text class="meta-item">更新日期：2026.03.01</text>
+      <text class="meta-dot">·</text>
+      <text class="meta-item">生效日期：2026.03.01</text>
+    </view>
+  </view>
 
-    <text class="body">AuroraVision 团队（以下简称"我们"）深知个人信息对您的重要性，我们将按照法律法规的规定，采取相应的安全保护措施，保护您的个人信息安全。请您在使用本产品前，仔细阅读并理解本隐私政策。</text>
+  <view class="container">
+    <!-- 导言 -->
+    <view class="intro">
+      <text class="intro-text">AuroraVision 团队（以下简称"我们"）深知个人信息对您的重要性，我们将按照法律法规的规定，采取相应的安全保护措施，保护您的个人信息安全。请您在使用本产品前，仔细阅读并理解本隐私政策。</text>
+    </view>
 
-    <text class="heading">一、我们收集的信息</text>
-    <text class="body">1.1 注册信息：手机号码（用于账号注册和登录验证）。\n\n1.2 微信授权信息：当您选择微信快捷登录时，我们会获取您的微信授权手机号。\n\n1.3 业务数据：您上传的商品图片、输入的商品卖点文案等生成所需素材。\n\n1.4 生成记录：您使用 AI 生成服务的历史记录，包括生成的图片和视频。\n\n1.5 设备信息：设备型号、操作系统版本、唯一设备标识符，用于保障服务安全和优化体验。\n\n1.6 日志信息：访问时间、操作日志等，用于故障排查和服务优化。</text>
+    <!-- 第一章 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-num">01</text>
+        <text class="section-title">我们收集的信息</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">注册信息</text>
+        <text class="clause-text">手机号码，用于账号注册和登录验证。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">微信授权</text>
+        <text class="clause-text">当您选择微信快捷登录时，我们会获取您的微信授权手机号。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">业务数据</text>
+        <text class="clause-text">您上传的商品图片、输入的商品卖点文案等生成所需素材。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">生成记录</text>
+        <text class="clause-text">您使用 AI 生成服务的历史记录，包括生成的图片和视频。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">设备信息</text>
+        <text class="clause-text">设备型号、操作系统版本、唯一设备标识符，用于保障服务安全和优化体验。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">日志信息</text>
+        <text class="clause-text">访问时间、操作日志等，用于故障排查和服务优化。</text>
+      </view>
+    </view>
 
-    <text class="heading">二、我们如何使用信息</text>
-    <text class="body">2.1 为您提供 AI 图片生成、详情页设计、短视频制作服务。\n\n2.2 验证您的身份，维护账号安全。\n\n2.3 改进和优化产品功能及用户体验。\n\n2.4 向您发送重要通知（如服务变更、安全预警等）。\n\n2.5 遵守法律法规的要求。\n\n2.6 我们不会将您的信息用于本政策未载明的其他用途。如需扩展使用，会提前征得您的同意。</text>
+    <!-- 第二章 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-num">02</text>
+        <text class="section-title">我们如何使用信息</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">为您提供 AI 图片生成、详情页设计、短视频制作服务。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">验证您的身份，维护账号安全。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">改进和优化产品功能及用户体验。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">向您发送重要通知（如服务变更、安全预警等）。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">遵守法律法规的要求。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">我们不会将您的信息用于本政策未载明的其他用途。如需扩展使用，会提前征得您的同意。</text>
+      </view>
+    </view>
 
-    <text class="heading">三、信息存储与保护</text>
-    <text class="body">3.1 您的信息存储在中华人民共和国境内的安全服务器上。\n\n3.2 我们采用行业通行的加密技术（如 HTTPS 传输加密、数据库加密存储）保护您的信息。\n\n3.3 我们会定期审查安全措施，并根据技术发展及时更新。\n\n3.4 虽然我们会尽力保护您的信息，但互联网并非绝对安全的环境，请您注意保护个人信息。</text>
+    <!-- 第三章 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-num">03</text>
+        <text class="section-title">信息存储与保护</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">您的信息存储在中华人民共和国境内的安全服务器上。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">我们采用行业通行的加密技术（如 HTTPS 传输加密、数据库加密存储）保护您的信息。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">我们会定期审查安全措施，并根据技术发展及时更新。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">虽然我们会尽力保护您的信息，但互联网并非绝对安全的环境，请您注意保护个人信息。</text>
+      </view>
+    </view>
 
-    <text class="heading">四、信息共享与披露</text>
-    <text class="body">4.1 未经您明确同意，我们不会向任何第三方共享您的个人信息，以下情况除外：\n\n　　(a) 为完成服务所必需的（如调用 AI 模型接口进行图片生成）；\n　　(b) 法律法规要求的；\n　　(c) 政府主管部门依法要求的。\n\n4.2 我们可能使用去标识化的数据进行统计分析，以改进产品服务，该数据无法识别您的个人身份。</text>
+    <!-- 第四章 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-num">04</text>
+        <text class="section-title">信息共享与披露</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">未经您明确同意，我们不会向任何第三方共享您的个人信息，以下情况除外：</text>
+      </view>
+      <view class="sub-list">
+        <view class="sub-item">
+          <text class="sub-letter">a</text>
+          <text class="sub-text">为完成服务所必需的（如调用 AI 模型接口进行图片生成）；</text>
+        </view>
+        <view class="sub-item">
+          <text class="sub-letter">b</text>
+          <text class="sub-text">法律法规要求的；</text>
+        </view>
+        <view class="sub-item">
+          <text class="sub-letter">c</text>
+          <text class="sub-text">政府主管部门依法要求的。</text>
+        </view>
+      </view>
+      <view class="clause">
+        <text class="clause-text">我们可能使用去标识化的数据进行统计分析，以改进产品服务，该数据无法识别您的个人身份。</text>
+      </view>
+    </view>
 
-    <text class="heading">五、您的权利</text>
-    <text class="body">5.1 查询权：您可以在"个人信息"页面查看您的注册信息。\n\n5.2 更正权：您可以随时修改您的昵称等个人信息。\n\n5.3 删除权：您可以删除生成历史记录；注销账号后，我们将删除您的个人信息。\n\n5.4 撤回同意权：您可以通过关闭相关功能或注销账号的方式撤回授权同意。\n\n5.5 如需行使上述权利，请通过产品内联系方式与我们联系。</text>
+    <!-- 第五章 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-num">05</text>
+        <text class="section-title">您的权利</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">查询权</text>
+        <text class="clause-text">您可以在"个人信息"页面查看您的注册信息。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">更正权</text>
+        <text class="clause-text">您可以随时修改您的昵称等个人信息。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">删除权</text>
+        <text class="clause-text">您可以删除生成历史记录；注销账号后，我们将删除您的个人信息。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-label">撤回同意权</text>
+        <text class="clause-text">您可以通过关闭相关功能或注销账号的方式撤回授权同意。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">如需行使上述权利，请通过产品内联系方式与我们联系。</text>
+      </view>
+    </view>
 
-    <text class="heading">六、未成年人保护</text>
-    <text class="body">6.1 本产品主要面向成年用户。如您是未满 18 周岁的未成年人，请在监护人的陪同和指导下使用本产品。\n\n6.2 如果我们发现在未获得监护人同意的情况下收集了未成年人的个人信息，我们会尽快删除相关信息。</text>
+    <!-- 第六章 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-num">06</text>
+        <text class="section-title">未成年人保护</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">本产品主要面向成年用户。如您是未满 18 周岁的未成年人，请在监护人的陪同和指导下使用本产品。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">如果我们发现在未获得监护人同意的情况下收集了未成年人的个人信息，我们会尽快删除相关信息。</text>
+      </view>
+    </view>
 
-    <text class="heading">七、隐私政策的更新</text>
-    <text class="body">7.1 我们可能会不定期更新本隐私政策。更新后，我们会在产品内以弹窗或公告的形式通知您。\n\n7.2 对于重大变更，我们会重新征得您的同意。</text>
+    <!-- 第七章 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-num">07</text>
+        <text class="section-title">隐私政策的更新</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">我们可能会不定期更新本隐私政策。更新后，我们会在产品内以弹窗或公告的形式通知您。</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">对于重大变更，我们会重新征得您的同意。</text>
+      </view>
+    </view>
 
-    <text class="heading">八、联系我们</text>
-    <text class="body">如您对本隐私政策有任何疑问、意见或建议，请通过产品内"关于"页面联系我们。我们将在 15 个工作日内回复您的请求。</text>
+    <!-- 第八章 -->
+    <view class="section section-last">
+      <view class="section-head">
+        <text class="section-num">08</text>
+        <text class="section-title">联系我们</text>
+      </view>
+      <view class="clause">
+        <text class="clause-text">如您对本隐私政策有任何疑问、意见或建议，请通过产品内"关于"页面联系我们。我们将在 15 个工作日内回复您的请求。</text>
+      </view>
+    </view>
   </view>
 </scroll-view>
