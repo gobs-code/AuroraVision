@@ -15,7 +15,6 @@ Page({
     // 状态栏 + 胶囊按钮布局
     statusBarHeight: 0,
     navBarHeight: 0,
-    navBarTop: 0,
     navBarPaddingRight: 0,
 
     userInfo: null,
@@ -100,7 +99,6 @@ Page({
     this.setData({
       statusBarHeight,
       navBarHeight,
-      navBarTop,
       navBarPaddingRight,
       scrollHeight,
     });
