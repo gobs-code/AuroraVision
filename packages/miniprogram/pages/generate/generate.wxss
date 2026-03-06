@@ -80,9 +80,9 @@
 }
 
 .tab-active {
-  background: #1a1a1a;
+  background: linear-gradient(135deg, #6366f1, #818cf8);
   color: #fff;
-  border-color: #1a1a1a;
+  border-color: #6366f1;
   font-weight: 600;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .upload-area:active {
-  border-color: #7c3aed;
+  border-color: #6366f1;
   background: #f8f5ff;
 }
 
@@ -164,7 +164,7 @@
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7c3aed, #6366f1);
+  background: linear-gradient(135deg, #6366f1, #6366f1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -265,7 +265,7 @@
 }
 
 .image-add:active {
-  border-color: #7c3aed;
+  border-color: #6366f1;
   background: #f8f5ff;
 }
 
@@ -305,7 +305,7 @@
 
 .quick-tag:active {
   background: #ede9fe;
-  color: #7c3aed;
+  color: #6366f1;
 }
 
 /* ── 风格选择 ── */
@@ -325,7 +325,7 @@
 }
 
 .style-active {
-  border-color: #7c3aed;
+  border-color: #6366f1;
   background: #faf5ff;
 }
 
@@ -361,7 +361,7 @@
   line-height: 40rpx;
   text-align: center;
   border-radius: 50%;
-  background: #7c3aed;
+  background: #6366f1;
   color: #fff;
   font-size: 22rpx;
   font-weight: 700;
@@ -386,8 +386,8 @@
 
 .platform-active {
   background: #f8f5ff;
-  color: #7c3aed;
-  border-color: #7c3aed;
+  color: #6366f1;
+  border-color: #6366f1;
   font-weight: 600;
 }
 
@@ -407,7 +407,7 @@
 }
 
 .duration-active {
-  border-color: #7c3aed;
+  border-color: #6366f1;
   background: #faf5ff;
 }
 
@@ -419,7 +419,7 @@
 }
 
 .duration-active .duration-num {
-  color: #7c3aed;
+  color: #6366f1;
 }
 
 .duration-desc {
@@ -445,7 +445,7 @@
 }
 
 .layout-active {
-  border-color: #7c3aed;
+  border-color: #6366f1;
   background: #faf5ff;
 }
 
@@ -457,7 +457,7 @@
 }
 
 .layout-active .layout-name {
-  color: #7c3aed;
+  color: #6366f1;
 }
 
 .layout-desc {
@@ -488,14 +488,14 @@
 
 .module-active {
   background: #f8f5ff;
-  color: #7c3aed;
-  border-color: #7c3aed;
+  color: #6366f1;
+  border-color: #6366f1;
   font-weight: 600;
 }
 
 .module-check {
   font-size: 20rpx;
-  color: #7c3aed;
+  color: #6366f1;
   font-weight: 700;
   width: 24rpx;
 }
@@ -522,8 +522,8 @@
 
 .tone-active {
   background: #f8f5ff;
-  color: #7c3aed;
-  border-color: #7c3aed;
+  color: #6366f1;
+  border-color: #6366f1;
   font-weight: 600;
 }
 
@@ -544,7 +544,7 @@
 }
 
 .vstyle-active {
-  border-color: #7c3aed;
+  border-color: #6366f1;
   background: #faf5ff;
 }
 
@@ -555,7 +555,7 @@
 }
 
 .vstyle-active .vstyle-name {
-  color: #7c3aed;
+  color: #6366f1;
 }
 
 .vstyle-desc {
@@ -582,8 +582,8 @@
 
 .voice-active {
   background: #f8f5ff;
-  color: #7c3aed;
-  border-color: #7c3aed;
+  color: #6366f1;
+  border-color: #6366f1;
   font-weight: 600;
 }
 
@@ -600,7 +600,7 @@
   justify-content: center;
   height: 96rpx;
   border-radius: 48rpx;
-  background: linear-gradient(135deg, #7c3aed, #5b21b6);
+  background: linear-gradient(135deg, #6366f1, #818cf8);
   color: #fff;
   font-size: 30rpx;
   font-weight: 600;
