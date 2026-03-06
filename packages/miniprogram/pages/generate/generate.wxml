@@ -1,10 +1,7 @@
-<!-- 生成页 - 原生实现 -->
+<!-- 生成页 -->
 <view class="page">
-
-  <!-- 状态栏占位 -->
   <view style="height: {{statusBarHeight}}px; background: #fff;"></view>
 
-  <!-- 自定义导航栏 -->
   <view class="topbar" style="height: {{navBarHeight}}px;">
     <view class="menu-btn" bindtap="openSidebar">
       <view class="menu-line"></view>
@@ -14,19 +11,14 @@
     <text class="topbar-title">AuroraVision</text>
   </view>
 
-  <!-- 可滚动内容区 -->
   <scroll-view scroll-y class="main-scroll" style="height: {{scrollHeight}}px;">
 
-    <!-- Tab 切换（居中） -->
+    <!-- Tab -->
     <view class="tabs-wrap">
       <view class="tabs-bar">
-        <view
-          wx:for="{{tabs}}"
-          wx:key="key"
+        <view wx:for="{{tabs}}" wx:key="key"
           class="tab {{activeTab === item.key ? 'tab-active' : ''}}"
-          bindtap="switchTab"
-          data-key="{{item.key}}"
-        >
+          bindtap="switchTab" data-key="{{item.key}}">
           <text class="tab-label">{{item.label}}</text>
           <text wx:if="{{item.badge}}" class="tab-badge">{{item.badge}}</text>
         </view>
@@ -34,27 +26,21 @@
       <text class="tab-desc">{{currentDesc}}</text>
     </view>
 
-    <!-- 商品图片上传 -->
+    <!-- ==================== 通用：图片上传 ==================== -->
     <view class="section">
       <view class="section-header">
         <text class="section-title">商品图片</text>
         <text class="section-counter">{{images.length}}/5</text>
       </view>
-
       <view wx:if="{{images.length === 0}}" class="upload-area" bindtap="chooseImage">
-        <view class="upload-icon-wrap">
-          <text class="upload-plus">+</text>
-        </view>
+        <view class="upload-icon-wrap"><text class="upload-plus">+</text></view>
         <text class="upload-text">上传商品图片</text>
         <text class="upload-hint">支持 JPG、PNG，最多 5 张</text>
       </view>
-
       <view wx:else class="image-grid">
         <view wx:for="{{images}}" wx:key="index" class="image-item">
           <image src="{{item.path}}" mode="aspectFill" class="image-thumb" />
-          <view wx:if="{{item.uploading}}" class="image-loading">
-            <text class="loading-dot">···</text>
-          </view>
+          <view wx:if="{{item.uploading}}" class="image-loading"><text class="loading-dot">···</text></view>
           <view wx:elif="{{item.url}}" class="image-ok">✓</view>
           <view class="image-del" catchtap="removeImage" data-index="{{index}}">×</view>
         </view>
@@ -64,20 +50,15 @@
       </view>
     </view>
 
-    <!-- 商品卖点 -->
+    <!-- ==================== 通用：卖点 ==================== -->
     <view class="section">
       <view class="section-header">
         <text class="section-title">{{activeTab === 'video' ? '视频文案' : '商品卖点'}}</text>
         <text class="section-optional">选填</text>
       </view>
-      <textarea
-        class="textarea"
-        value="{{sellingPoints}}"
-        bindinput="onSellingInput"
+      <textarea class="textarea" value="{{sellingPoints}}" bindinput="onSellingInput"
         placeholder="{{activeTab === 'video' ? '描述视频要突出的卖点...' : '输入商品核心卖点，如：304不锈钢，大容量1.5L...'}}"
-        maxlength="500"
-        auto-height
-      />
+        maxlength="500" auto-height />
       <view class="quick-tags">
         <view wx:for="{{quickTags}}" wx:key="label" class="quick-tag" bindtap="addTag" data-label="{{item.label}}">
           {{item.emoji}} {{item.label}}
@@ -85,19 +66,13 @@
       </view>
     </view>
 
-    <!-- 主图风格 -->
+    <!-- ==================== 主图：风格 ==================== -->
     <view class="section" wx:if="{{activeTab === 'main_image'}}">
-      <view class="section-header">
-        <text class="section-title">主图风格</text>
-      </view>
+      <view class="section-header"><text class="section-title">主图风格</text></view>
       <view class="style-grid">
-        <view
-          wx:for="{{styles}}"
-          wx:key="name"
+        <view wx:for="{{styles}}" wx:key="name"
           class="style-card {{style === item.name ? 'style-active' : ''}}"
-          bindtap="selectStyle"
-          data-name="{{item.name}}"
-        >
+          bindtap="selectStyle" data-name="{{item.name}}">
           <view class="style-preview" style="background: {{item.color}};"></view>
           <view class="style-info">
             <text class="style-name">{{item.name}}</text>
@@ -108,48 +83,92 @@
       </view>
     </view>
 
-    <!-- 投放平台 -->
+    <!-- ==================== 主图：平台 ==================== -->
     <view class="section" wx:if="{{activeTab === 'main_image'}}">
-      <view class="section-header">
-        <text class="section-title">投放平台</text>
-      </view>
+      <view class="section-header"><text class="section-title">投放平台</text></view>
       <view class="platform-wrap">
-        <view
-          wx:for="{{platforms}}"
-          wx:key="*this"
+        <view wx:for="{{platforms}}" wx:key="*this"
           class="platform-tag {{platform === item ? 'platform-active' : ''}}"
-          bindtap="selectPlatform"
-          data-name="{{item}}"
-        >{{item}}</view>
+          bindtap="selectPlatform" data-name="{{item}}">{{item}}</view>
       </view>
     </view>
 
-    <!-- 视频时长 -->
-    <view class="section" wx:if="{{activeTab === 'video'}}">
-      <view class="section-header">
-        <text class="section-title">视频时长</text>
+    <!-- ==================== 详情页：版式布局 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'detail_page'}}">
+      <view class="section-header"><text class="section-title">版式布局</text></view>
+      <view class="layout-row">
+        <view wx:for="{{detailLayouts}}" wx:key="value"
+          class="layout-card {{detailLayout === item.value ? 'layout-active' : ''}}"
+          bindtap="selectDetailLayout" data-value="{{item.value}}">
+          <text class="layout-name">{{item.name}}</text>
+          <text class="layout-desc">{{item.desc}}</text>
+        </view>
       </view>
+    </view>
+
+    <!-- ==================== 详情页：内容模块 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'detail_page'}}">
+      <view class="section-header"><text class="section-title">内容模块</text></view>
+      <view class="module-grid">
+        <view wx:for="{{detailModules}}" wx:key="value"
+          class="module-tag {{item.checked ? 'module-active' : ''}}"
+          bindtap="toggleDetailModule" data-index="{{index}}">
+          <text class="module-check">{{item.checked ? '✓' : ''}}</text>
+          <text class="module-label">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 详情页：设计调性 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'detail_page'}}">
+      <view class="section-header"><text class="section-title">设计调性</text></view>
+      <view class="tone-row">
+        <view wx:for="{{detailTones}}" wx:key="value"
+          class="tone-tag {{detailTone === item.value ? 'tone-active' : ''}}"
+          bindtap="selectDetailTone" data-value="{{item.value}}">{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- ==================== 视频：时长 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'video'}}">
+      <view class="section-header"><text class="section-title">视频时长</text></view>
       <view class="duration-row">
-        <view
-          wx:for="{{durations}}"
-          wx:key="value"
+        <view wx:for="{{durations}}" wx:key="value"
           class="duration-card {{videoDuration === item.value ? 'duration-active' : ''}}"
-          bindtap="selectDuration"
-          data-value="{{item.value}}"
-        >
+          bindtap="selectDuration" data-value="{{item.value}}">
           <text class="duration-num">{{item.label}}</text>
           <text class="duration-desc">{{item.desc}}</text>
         </view>
       </view>
     </view>
 
-    <!-- 生成按钮 -->
+    <!-- ==================== 视频：风格 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'video'}}">
+      <view class="section-header"><text class="section-title">视频风格</text></view>
+      <view class="vstyle-row">
+        <view wx:for="{{videoStyles}}" wx:key="value"
+          class="vstyle-card {{videoStyle === item.value ? 'vstyle-active' : ''}}"
+          bindtap="selectVideoStyle" data-value="{{item.value}}">
+          <text class="vstyle-name">{{item.name}}</text>
+          <text class="vstyle-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 视频：配音 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'video'}}">
+      <view class="section-header"><text class="section-title">配音选择</text></view>
+      <view class="voice-row">
+        <view wx:for="{{voiceOptions}}" wx:key="value"
+          class="voice-tag {{voiceOption === item.value ? 'voice-active' : ''}}"
+          bindtap="selectVoice" data-value="{{item.value}}">{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- ==================== 生成按钮 ==================== -->
     <view class="generate-section">
-      <button
-        class="btn-generate {{canGenerate ? '' : 'btn-disabled'}}"
-        bindtap="handleGenerate"
-        disabled="{{!canGenerate || generating}}"
-      >
+      <button class="btn-generate {{canGenerate ? '' : 'btn-disabled'}}"
+        bindtap="handleGenerate" disabled="{{!canGenerate || generating}}">
         <text wx:if="{{generating}}">生成中...</text>
         <text wx:else>立即生成</text>
         <text class="btn-sub">5 积分 · 约 30s</text>
@@ -158,5 +177,4 @@
 
     <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
   </scroll-view>
-
 </view>

@@ -429,6 +429,164 @@
   margin-top: 4rpx;
 }
 
+/* ── 详情页：版式布局 ── */
+.layout-row {
+  display: flex;
+  gap: 12rpx;
+}
+
+.layout-card {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 12rpx;
+  border-radius: 14rpx;
+  background: #f6f7f9;
+  border: 2rpx solid transparent;
+}
+
+.layout-active {
+  border-color: #7c3aed;
+  background: #faf5ff;
+}
+
+.layout-name {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.layout-active .layout-name {
+  color: #7c3aed;
+}
+
+.layout-desc {
+  display: block;
+  font-size: 20rpx;
+  color: #aaa;
+  margin-top: 6rpx;
+}
+
+/* ── 详情页：内容模块 ── */
+.module-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.module-tag {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  font-size: 24rpx;
+  color: #555;
+  background: #f2f3f7;
+  padding: 14rpx 22rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.module-active {
+  background: #f8f5ff;
+  color: #7c3aed;
+  border-color: #7c3aed;
+  font-weight: 600;
+}
+
+.module-check {
+  font-size: 20rpx;
+  color: #7c3aed;
+  font-weight: 700;
+  width: 24rpx;
+}
+
+.module-label {
+  font-size: 24rpx;
+}
+
+/* ── 详情页：设计调性 ── */
+.tone-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.tone-tag {
+  font-size: 24rpx;
+  color: #555;
+  background: #f2f3f7;
+  padding: 14rpx 28rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.tone-active {
+  background: #f8f5ff;
+  color: #7c3aed;
+  border-color: #7c3aed;
+  font-weight: 600;
+}
+
+/* ── 视频：风格 ── */
+.vstyle-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.vstyle-card {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  border-radius: 14rpx;
+  background: #f6f7f9;
+  border: 2rpx solid transparent;
+}
+
+.vstyle-active {
+  border-color: #7c3aed;
+  background: #faf5ff;
+}
+
+.vstyle-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.vstyle-active .vstyle-name {
+  color: #7c3aed;
+}
+
+.vstyle-desc {
+  font-size: 22rpx;
+  color: #aaa;
+  margin-left: 16rpx;
+}
+
+/* ── 视频：配音 ── */
+.voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.voice-tag {
+  font-size: 24rpx;
+  color: #555;
+  background: #f2f3f7;
+  padding: 14rpx 28rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.voice-active {
+  background: #f8f5ff;
+  color: #7c3aed;
+  border-color: #7c3aed;
+  font-weight: 600;
+}
+
 /* ── 生成按钮 ── */
 .generate-section {
   padding: 20rpx 24rpx 0;
