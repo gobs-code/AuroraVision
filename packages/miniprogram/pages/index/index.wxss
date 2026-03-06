@@ -292,9 +292,10 @@
 }
 
 .skip {
-  padding: 20rpx 40rpx;
+  padding: 20rpx 0;
   display: flex;
   justify-content: center;
+  width: 100%;
 }
 
 .skip-text {
