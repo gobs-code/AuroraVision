@@ -614,16 +614,25 @@ no text no characters no words no watermark no logo
             if local_path.startswith("file://"):
                 local_path = local_path[7:]
 
-            with open(local_path, "rb") as f:
-                img_bytes = f.read()
+            # 压缩图片到 720p，减少上传体积加速视频生成
+            from PIL import Image
+            import io
+            with Image.open(local_path) as img:
+                # 转 RGB（去掉 alpha 通道减小体积）
+                if img.mode in ("RGBA", "P", "LA"):
+                    img = img.convert("RGB")
+                # 缩到最大 720p
+                max_dim = 720
+                if max(img.size) > max_dim:
+                    ratio = max_dim / max(img.size)
+                    new_size = (int(img.size[0] * ratio), int(img.size[1] * ratio))
+                    img = img.resize(new_size, Image.LANCZOS)
+                buf = io.BytesIO()
+                img.save(buf, format="JPEG", quality=85)
+                img_bytes = buf.getvalue()
             img_b64 = base64.b64encode(img_bytes).decode("utf-8")
-
-            # Detect image type
-            img_type = "png"
-            if local_path.lower().endswith((".jpg", ".jpeg")):
-                img_type = "jpeg"
-            elif local_path.lower().endswith(".webp"):
-                img_type = "webp"
+            img_type = "jpeg"
+            logger.info(f"[GROK-VIDEO] Image compressed to {len(img_bytes)//1024}KB for upload")
 
             request_body = json.dumps({
                 "model": settings.GROK_VIDEO_MODEL,
