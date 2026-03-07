@@ -230,12 +230,15 @@ async def generate_main_images(
             out_filename = f"{uuid.uuid4()}.png"
             out_path = os.path.join(save_dir, out_filename)
 
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini: {bg_prompt[:100]}...")
+            text_overlay = scheme.get("text_overlay", "")
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini: {bg_prompt[:100]}... text='{text_overlay}'")
 
+            # Pass text_overlay to Gemini so it renders text natively in the image
             saved = await provider.generate_product_scene(
                 product_image_path=rgba_path,
                 bg_prompt=bg_prompt,
                 save_path=out_path,
+                text_overlay=text_overlay,
             )
 
             if saved and os.path.exists(saved):
@@ -243,16 +246,13 @@ async def generate_main_images(
                 # Resize to target platform dimensions
                 img = _resize_to_target(img, target_size)
 
-                # Save a CLEAN version (no text overlay) for video generation
+                # Save a CLEAN version (no text) for video generation
                 clean_filename = f"_clean_{out_filename}"
                 clean_path = os.path.join(save_dir, clean_filename)
                 img.save(clean_path, "PNG", quality=95)
 
-                # Add text overlay to the display version
-                text_overlay = scheme.get("text_overlay", "")
+                # Text is now rendered natively by AI — no PIL post-processing needed
                 scheme_style = scheme.get("style", "")
-                if text_overlay:
-                    img = add_text_overlay(img, text_overlay, style=scheme_style)
                 img.save(saved, "PNG", quality=95)
 
                 logger.info(f"[IMAGE_GEN] Scheme {idx+1} Gemini done: {out_filename} (clean: {clean_filename})")

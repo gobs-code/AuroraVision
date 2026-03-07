@@ -390,12 +390,15 @@ no text no characters no words no watermark no logo
             return []
 
     async def generate_product_scene(self, product_image_path: str, bg_prompt: str,
-                                       save_path: str) -> str:
+                                       save_path: str, text_overlay: str = "") -> str:
         """Use Gemini 3.1 Flash Image Preview to generate a product photo with background.
 
         Sends the product RGBA image + prompt to Gemini via OpenAI-compatible streaming API.
         Gemini generates a complete e-commerce product photo with the product naturally
         placed on the described background.
+
+        If text_overlay is provided, the prompt instructs Gemini to natively render
+        the text into the image as an integrated design element.
 
         Returns: saved file path on success, empty string on failure.
         """
@@ -418,8 +421,29 @@ no text no characters no words no watermark no logo
                 img_bytes = f.read()
             img_b64 = base64.b64encode(img_bytes).decode("utf-8")
 
+            # Build text instruction based on whether text_overlay is provided
+            if text_overlay and text_overlay.strip():
+                text_instruction = (
+                    f"\n\n🎨 TEXT DESIGN (CRITICAL):\n"
+                    f"- Integrate the text \"{text_overlay}\" as a NATURAL DESIGN ELEMENT of the image\n"
+                    f"- The text should feel like it was designed by a professional graphic designer as part of the composition\n"
+                    f"- Text style must match the overall mood and aesthetic of the scene — same color palette, lighting feel\n"
+                    f"- Use elegant, premium typography — think Apple product pages, Nike campaigns, luxury brand ads\n"
+                    f"- Position text in the lower-left or lower portion of the image, away from the product\n"
+                    f"- Text should have subtle depth: slight shadow, glow, or transparency to blend with the background\n"
+                    f"- Chinese characters must be rendered CORRECTLY and clearly legible\n"
+                    f"- The text should enhance the composition, NOT look like a sticker pasted on top\n"
+                    f"- Do NOT add any OTHER text besides \"{text_overlay}\" — no brand names, prices, or extra annotations\n"
+                )
+            else:
+                text_instruction = (
+                    f"\n\n⚠️ ABSOLUTE RULES:\n"
+                    f"- ZERO text of any kind in the image — no letters, numbers, Chinese characters, watermarks, logos, labels, price tags, or promotional text\n"
+                    f"- Do NOT add any text overlays, brand names, or annotations\n"
+                )
+
             prompt_text = (
-                f"You are a world-class commercial product photographer. "
+                f"You are a world-class commercial product photographer and graphic designer. "
                 f"Take this product image (transparent background) and create a photorealistic "
                 f"e-commerce product photograph that looks indistinguishable from a real studio shoot.\n\n"
                 f"CREATIVE DIRECTION:\n{bg_prompt}\n\n"
@@ -432,10 +456,8 @@ no text no characters no words no watermark no logo
                 f"- Natural realistic shadows beneath the product (contact shadow + soft ambient shadow)\n"
                 f"- Color grading should match the mood described above — rich, cinematic, magazine-quality\n"
                 f"- Ultra-high resolution output, photorealistic commercial photography quality, 8K detail\n"
-                f"- The composition should look like it belongs in a premium brand's product catalog or Tmall flagship store\n\n"
-                f"⚠️ ABSOLUTE RULES:\n"
-                f"- ZERO text of any kind in the image — no letters, numbers, Chinese characters, watermarks, logos, labels, price tags, or promotional text\n"
-                f"- Do NOT add any text overlays, brand names, or annotations\n"
+                f"- The composition should look like it belongs in a premium brand's product catalog or Tmall flagship store\n"
+                f"{text_instruction}\n"
                 f"- Generate the image directly without any explanation"
             )
 
