@@ -313,34 +313,56 @@ Page({
       return;
     }
 
-    wx.showLoading({ title: "保存中..." });
-    let saved = 0;
+    wx.showLoading({ title: `正在下载 ${urls.length} 张图片...` });
 
-    const saveNext = (idx) => {
-      if (idx >= urls.length) {
+    // 并行下载所有图片
+    let downloadCount = 0;
+    const tempPaths = [];
+
+    const downloadPromises = urls.map((url) => {
+      return new Promise((resolve) => {
+        wx.downloadFile({
+          url,
+          success: (res) => {
+            downloadCount++;
+            wx.showLoading({ title: `下载中 ${downloadCount}/${urls.length}` });
+            if (res.statusCode === 200) {
+              resolve(res.tempFilePath);
+            } else {
+              resolve(null);
+            }
+          },
+          fail: () => resolve(null),
+        });
+      });
+    });
+
+    Promise.all(downloadPromises).then((paths) => {
+      const validPaths = paths.filter(Boolean);
+      if (validPaths.length === 0) {
         wx.hideLoading();
-        wx.showToast({ title: `已保存 ${saved} 张`, icon: "success" });
+        wx.showToast({ title: "下载失败", icon: "none" });
         return;
       }
 
-      wx.downloadFile({
-        url: urls[idx],
-        success: (res) => {
-          if (res.statusCode === 200) {
-            wx.saveImageToPhotosAlbum({
-              filePath: res.tempFilePath,
-              success: () => { saved++; },
-              complete: () => saveNext(idx + 1),
-            });
-          } else {
-            saveNext(idx + 1);
-          }
-        },
-        fail: () => saveNext(idx + 1),
-      });
-    };
+      wx.showLoading({ title: `正在保存 ${validPaths.length} 张...` });
+      let saved = 0;
+      let done = 0;
 
-    saveNext(0);
+      validPaths.forEach((filePath) => {
+        wx.saveImageToPhotosAlbum({
+          filePath,
+          success: () => { saved++; },
+          complete: () => {
+            done++;
+            if (done >= validPaths.length) {
+              wx.hideLoading();
+              wx.showToast({ title: `已保存 ${saved} 张`, icon: "success" });
+            }
+          },
+        });
+      });
+    });
   },
 
   goBack() {
