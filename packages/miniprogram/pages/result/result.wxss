@@ -395,32 +395,101 @@
   animation: fadeInUp 0.45s ease-out both;
 }
 
-/* ── 骨架屏占位 ── */
-.result-placeholder {
-  background: #f0eef8;
+/* ══ 骨架屏卡片（主图） ══ */
+.skel-card {
+  background: linear-gradient(145deg, #f8f7ff 0%, #ede9fe 100%);
+  border: 2rpx dashed rgba(139, 92, 246, 0.2);
   border-radius: 18rpx;
   overflow: hidden;
+  position: relative;
 }
 
-.placeholder-shimmer {
-  width: 100%;
-  height: 100%;
+.skel-bg {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
   background: linear-gradient(
     110deg,
-    #f0eef8 0%,
-    #f0eef8 30%,
-    #e8e5f5 50%,
-    #f0eef8 70%,
-    #f0eef8 100%
+    transparent 0%,
+    transparent 35%,
+    rgba(139, 92, 246, 0.06) 50%,
+    transparent 65%,
+    transparent 100%
   );
-  background-size: 200% 100%;
-  animation: shimmer 1.8s ease-in-out infinite;
+  background-size: 250% 100%;
+  animation: skelSweep 2.2s ease-in-out infinite;
 }
 
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+@keyframes skelSweep {
+  0% { background-position: 250% 0; }
+  100% { background-position: -250% 0; }
 }
+
+/* 中心呼吸环 */
+.skel-center {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.skel-ring {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  border: 3rpx solid rgba(139, 92, 246, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: skelBreathe 2.4s ease-in-out infinite;
+}
+
+.skel-ring-sm {
+  width: 44rpx;
+  height: 44rpx;
+  border-width: 2rpx;
+}
+
+.skel-ring-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+  animation: skelDotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skelBreathe {
+  0%, 100% { transform: scale(1); border-color: rgba(139, 92, 246, 0.2); }
+  50% { transform: scale(1.15); border-color: rgba(139, 92, 246, 0.4); }
+}
+
+@keyframes skelDotPulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+/* 序号角标 */
+.skel-badge {
+  position: absolute;
+  bottom: 12rpx; right: 12rpx;
+  width: 40rpx; height: 40rpx;
+  border-radius: 50%;
+  background: rgba(139, 92, 246, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skel-badge-text {
+  font-size: 20rpx;
+  color: #8b5cf6;
+  font-weight: 700;
+}
+
+/* 交错延迟 */
+.skel-delay-0 { animation-delay: 0s; }
+.skel-delay-1 .skel-bg, .skel-delay-1 .skel-ring { animation-delay: 0.3s; }
+.skel-delay-2 .skel-bg, .skel-delay-2 .skel-ring { animation-delay: 0.6s; }
+.skel-delay-3 .skel-bg, .skel-delay-3 .skel-ring { animation-delay: 0.9s; }
+.skel-delay-4 .skel-bg, .skel-delay-4 .skel-ring { animation-delay: 1.2s; }
 
 /* ── 详情页 ── */
 .detail-item {
@@ -434,13 +503,77 @@
   width: 100%;
 }
 
-.detail-placeholder {
+/* ══ 骨架屏卡片（详情页） ══ */
+.detail-skel {
   width: 100%;
-  height: 400rpx;
   border-radius: 18rpx;
   overflow: hidden;
-  background: #f0eef8;
+  background: linear-gradient(145deg, #f8f7ff 0%, #ede9fe 100%);
+  border: 2rpx dashed rgba(139, 92, 246, 0.15);
   margin-bottom: 12rpx;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.detail-skel-top {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.detail-skel-icon {
+  flex-shrink: 0;
+}
+
+.detail-skel-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.skel-line {
+  height: 16rpx;
+  border-radius: 8rpx;
+  background: rgba(139, 92, 246, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.skel-line::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(139, 92, 246, 0.08) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: skelSweep 2.2s ease-in-out infinite;
+}
+
+.skel-line-title { width: 60%; height: 20rpx; }
+.skel-line-sub { width: 40%; }
+.skel-line-long { width: 90%; }
+.skel-line-medium { width: 65%; }
+
+.detail-skel-img {
+  width: 100%;
+  height: 240rpx;
+  border-radius: 14rpx;
+  background: rgba(139, 92, 246, 0.06);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 16rpx;
+}
+
+.detail-skel-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
 }
 
 /* ── 视频生成动画 ── */

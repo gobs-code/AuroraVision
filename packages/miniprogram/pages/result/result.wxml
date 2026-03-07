@@ -98,8 +98,17 @@
               <text class="img-index">{{index + 1}}</text>
             </view>
           </view>
-          <view wx:for="{{mainPlaceholders}}" wx:key="index" class="result-item result-placeholder">
-            <view class="placeholder-shimmer"></view>
+          <view wx:for="{{mainPlaceholders}}" wx:key="index"
+            class="result-item skel-card skel-delay-{{index}}">
+            <view class="skel-bg"></view>
+            <view class="skel-center">
+              <view class="skel-ring">
+                <view class="skel-ring-dot"></view>
+              </view>
+            </view>
+            <view class="skel-badge">
+              <text class="skel-badge-text">{{mainImages.length + index + 1}}</text>
+            </view>
           </view>
         </view>
       </view>
@@ -122,8 +131,26 @@
           bindtap="previewImage" data-url="{{item.url}}">
           <image src="{{item.url}}" mode="widthFix" class="detail-img" lazy-load />
         </view>
-        <view wx:for="{{detailPlaceholders}}" wx:key="index" class="detail-placeholder">
-          <view class="placeholder-shimmer"></view>
+        <view wx:for="{{detailPlaceholders}}" wx:key="index"
+          class="detail-skel skel-delay-{{index}}">
+          <view class="detail-skel-top">
+            <view class="detail-skel-icon">
+              <view class="skel-ring skel-ring-sm">
+                <view class="skel-ring-dot"></view>
+              </view>
+            </view>
+            <view class="detail-skel-lines">
+              <view class="skel-line skel-line-title"></view>
+              <view class="skel-line skel-line-sub"></view>
+            </view>
+          </view>
+          <view class="detail-skel-img">
+            <view class="skel-bg"></view>
+          </view>
+          <view class="detail-skel-bottom">
+            <view class="skel-line skel-line-long"></view>
+            <view class="skel-line skel-line-medium"></view>
+          </view>
         </view>
       </view>
 
