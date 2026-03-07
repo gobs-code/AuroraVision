@@ -1,5 +1,6 @@
 import os
 import uuid
+import asyncio
 import logging
 from typing import Optional, Callable
 from app.services.ai_provider import AIProvider
@@ -126,11 +127,32 @@ async def generate_video(
     video_filename = f"{uuid.uuid4()}.mp4"
     video_path = os.path.join(output_dir, video_filename)
 
+    # 后台逐步递增进度（88→96），避免长时间卡在88%
+    _progress_done = asyncio.Event()
+
+    async def _tick_progress():
+        p = 89
+        hints = ["AI 渲染画面中...", "视频合成处理中...", "精细优化帧画面...", "即将完成..."]
+        while not _progress_done.is_set() and p <= 96:
+            try:
+                await asyncio.wait_for(_progress_done.wait(), timeout=8)
+                break  # event set, stop
+            except asyncio.TimeoutError:
+                if progress_callback:
+                    hint = hints[min(p - 89, len(hints) - 1)]
+                    await progress_callback(p, hint)
+                p += 1
+
+    tick_task = asyncio.create_task(_tick_progress())
+
     saved = await provider.generate_product_video(
         image_path=source_image,
         prompt=video_prompt,
         save_path=video_path,
     )
+
+    _progress_done.set()
+    await tick_task
 
     if saved and os.path.exists(saved):
         video_url = f"/api/generated/{task_id}/video/{video_filename}"

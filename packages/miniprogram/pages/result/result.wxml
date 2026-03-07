@@ -1,97 +1,178 @@
-<!-- 结果页 -->
+<!-- 结果页 - 增量展示 -->
 <view class="page">
-
-  <!-- ═══ 加载中 ═══ -->
-  <view wx:if="{{status === 'pending' || status === 'processing'}}" class="loading-wrap">
-    <view class="spinner"></view>
-    <text class="loading-title">{{status === 'pending' ? '排队中...' : 'AI 正在生成...'}}</text>
-    <text class="loading-hint">{{progressText}}</text>
-    <view class="progress-bar">
-      <view class="progress-fill" style="width: {{progress}}%"></view>
-    </view>
-  </view>
-
-  <!-- ═══ 失败 ═══ -->
-  <view wx:elif="{{status === 'failed'}}" class="state-wrap">
-    <view class="state-card">
-      <text class="state-icon">❌</text>
-      <text class="state-title">生成失败</text>
-      <text class="state-desc">{{errorMsg || '请稍后重试'}}</text>
-      <view class="state-btn" bindtap="goBack">
-        <text class="state-btn-text">返回重试</text>
+  <!-- 自定义导航栏（正常流，不滚动） -->
+  <view class="nav-area" style="padding-top: {{statusBarHeight}}px;">
+    <view class="topbar" style="height: {{navBarHeight}}px;">
+      <view class="back-btn" bindtap="goBack">
+        <text class="back-arrow">‹</text>
       </view>
+      <text class="topbar-title">生成结果</text>
+      <view style="width: 88rpx;"></view>
     </view>
   </view>
 
-  <!-- ═══ 成功 ═══ -->
-  <view wx:elif="{{status === 'success'}}" class="success-wrap">
+  <!-- 可滚动内容 -->
+  <scroll-view scroll-y class="result-scroll" style="height: {{scrollHeight}}px;">
 
-    <!-- 空结果 -->
-    <view wx:if="{{noResults}}" class="state-wrap">
+    <!-- ═══ 失败（且无任何结果） ═══ -->
+    <view wx:if="{{status === 'failed'}}" class="state-wrap">
       <view class="state-card">
-        <text class="state-icon state-icon-empty">✦</text>
-        <text class="state-title">暂无生成内容</text>
-        <text class="state-desc">该任务可能仍在处理中或结果已过期</text>
+        <view class="state-icon-ring state-icon-fail">
+          <text class="state-icon-text">!</text>
+        </view>
+        <text class="state-title">生成失败</text>
+        <text class="state-desc">{{errorMsg || '服务暂时不可用，请稍后重试'}}</text>
         <view class="state-btn" bindtap="goBack">
-          <text class="state-btn-text">返回重新生成</text>
+          <text class="state-btn-text">返回重试</text>
         </view>
       </view>
     </view>
 
-    <!-- 主图结果 -->
-    <view wx:if="{{mainImages.length > 0}}" class="section">
-      <view class="section-header">
-        <view class="section-icon-wrap">
-          <text class="section-icon">🖼</text>
+    <!-- ═══ 正常流程：进度 + 增量展示 ═══ -->
+    <block wx:if="{{status !== 'failed'}}">
+
+      <!-- 顶部进度条（生成中时显示） -->
+      <view wx:if="{{status === 'processing' || status === 'pending'}}" class="progress-banner">
+        <view class="progress-banner-top">
+          <view class="progress-aura">
+            <view class="progress-aura-dot"></view>
+          </view>
+          <view class="progress-banner-info">
+            <text class="progress-banner-title">{{progressText}}</text>
+            <text class="progress-banner-tip">{{tip}}</text>
+          </view>
+          <text class="progress-banner-pct">{{progress}}%</text>
         </view>
-        <view class="section-info">
-          <text class="section-title">生成主图</text>
-          <text class="section-count">共 {{mainImages.length}} 张</text>
+        <view class="progress-track-mini">
+          <view class="progress-fill-mini" style="width: {{progress}}%"></view>
         </view>
       </view>
-      <view class="result-grid">
-        <view wx:for="{{mainImages}}" wx:key="index" class="result-item" bindtap="previewImage" data-url="{{item.url}}">
-          <image src="{{item.url}}" mode="aspectFill" class="result-img" />
-          <view class="img-overlay">
-            <text class="img-index">{{index + 1}}/{{mainImages.length}}</text>
+
+      <!-- 完成横幅 -->
+      <view wx:if="{{status === 'success' && !noResults}}" class="done-banner">
+        <view class="done-icon-wrap">
+          <text class="done-icon">✓</text>
+        </view>
+        <view class="done-info">
+          <text class="done-title">生成完成</text>
+          <text class="done-sub">共 {{totalCount}} 项内容已就绪</text>
+        </view>
+        <view class="ai-badge-light">
+          <text class="ai-badge-light-text">AI 生成</text>
+        </view>
+      </view>
+
+      <!-- 空结果 -->
+      <view wx:if="{{status === 'success' && noResults}}" class="state-wrap">
+        <view class="state-card">
+          <view class="state-icon-ring state-icon-empty">
+            <text class="state-icon-text">✦</text>
+          </view>
+          <text class="state-title">暂无生成内容</text>
+          <text class="state-desc">该任务可能仍在处理中或结果已过期</text>
+          <view class="state-btn" bindtap="goBack">
+            <text class="state-btn-text">返回重新生成</text>
           </view>
         </view>
       </view>
-    </view>
 
-    <!-- 详情页结果 -->
-    <view wx:if="{{detailImages.length > 0}}" class="section">
-      <view class="section-header">
-        <view class="section-icon-wrap">
-          <text class="section-icon">📄</text>
+      <!-- ═══ 主图区域 ═══ -->
+      <view wx:if="{{mainImages.length > 0 || mainPlaceholders.length > 0}}" class="section">
+        <view class="section-header">
+          <view class="section-icon-wrap section-icon-img">
+            <text class="section-icon">🖼</text>
+          </view>
+          <view class="section-info">
+            <text class="section-title">商品主图</text>
+            <text class="section-count">
+              {{status === 'success' ? '共 ' + mainImages.length + ' 张 · 点击预览' : mainImages.length + ' 张已就绪'}}
+            </text>
+          </view>
         </view>
-        <view class="section-info">
-          <text class="section-title">详情页</text>
-          <text class="section-count">共 {{detailImages.length}} 张</text>
+        <view class="result-grid">
+          <view wx:for="{{mainImages}}" wx:key="index"
+            class="result-item fade-in-up"
+            bindtap="previewImage" data-url="{{item.url}}">
+            <image src="{{item.url}}" mode="aspectFill" class="result-img" lazy-load />
+            <view class="img-overlay">
+              <text class="img-index">{{index + 1}}</text>
+            </view>
+          </view>
+          <view wx:for="{{mainPlaceholders}}" wx:key="index" class="result-item result-placeholder">
+            <view class="placeholder-shimmer"></view>
+          </view>
         </view>
       </view>
-      <view wx:for="{{detailImages}}" wx:key="index" class="detail-item" bindtap="previewImage" data-url="{{item.url}}">
-        <image src="{{item.url}}" mode="widthFix" class="detail-img" />
-      </view>
-    </view>
 
-    <!-- 视频结果 -->
-    <view wx:if="{{videoUrl}}" class="section">
-      <view class="section-header">
-        <view class="section-icon-wrap">
-          <text class="section-icon">🎬</text>
+      <!-- ═══ 详情页区域 ═══ -->
+      <view wx:if="{{detailImages.length > 0 || detailPlaceholders.length > 0}}" class="section">
+        <view class="section-header">
+          <view class="section-icon-wrap section-icon-detail">
+            <text class="section-icon">📄</text>
+          </view>
+          <view class="section-info">
+            <text class="section-title">详情页</text>
+            <text class="section-count">
+              {{status === 'success' ? '共 ' + detailImages.length + ' 张 · 点击预览' : detailImages.length + ' 张已就绪'}}
+            </text>
+          </view>
         </view>
-        <view class="section-info">
-          <text class="section-title">生成视频</text>
+        <view wx:for="{{detailImages}}" wx:key="index"
+          class="detail-item fade-in-up"
+          bindtap="previewImage" data-url="{{item.url}}">
+          <image src="{{item.url}}" mode="widthFix" class="detail-img" lazy-load />
+        </view>
+        <view wx:for="{{detailPlaceholders}}" wx:key="index" class="detail-placeholder">
+          <view class="placeholder-shimmer"></view>
         </view>
       </view>
-      <view class="video-wrap">
-        <video src="{{videoUrl}}" class="result-video" controls show-center-play-btn />
+
+      <!-- ═══ 视频区域 ═══ -->
+      <view wx:if="{{videoUrl || outputType === 'video'}}" class="section fade-in-up">
+        <view class="section-header">
+          <view class="section-icon-wrap section-icon-video">
+            <text class="section-icon">🎬</text>
+          </view>
+          <view class="section-info">
+            <text class="section-title">产品视频</text>
+            <text class="section-count">{{videoUrl ? 'AI 自动生成 · 点击播放' : videoStepText}}</text>
+          </view>
+        </view>
+        <view wx:if="{{videoUrl}}" class="video-wrap">
+          <video src="{{videoUrl}}" class="result-video" controls show-center-play-btn
+            poster="{{mainImages[0].url || ''}}" object-fit="cover" />
+        </view>
+        <!-- 帧动画：渲染阶段(step>=3)才显示 -->
+        <view wx:elif="{{videoStep >= 3}}" class="video-gen-box">
+          <view class="vg-frames">
+            <view class="vg-frame {{videoStep >= 3 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 3 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 3 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 4 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 4 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 4 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 5 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 5 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+          </view>
+          <view class="vg-scanline"></view>
+          <view class="vg-status">
+            <view class="vg-dot"></view>
+            <text class="vg-status-text">{{videoStepText}}</text>
+          </view>
+        </view>
       </view>
-    </view>
+
+    </block>
 
     <!-- ═══ 底部操作栏 ═══ -->
-    <view wx:if="{{!noResults}}" class="action-bar">
+    <view wx:if="{{status === 'success' && !noResults}}" class="action-bar">
       <view class="action-btn action-btn-secondary" bindtap="goBack">
         <text class="action-btn-text-secondary">继续生成</text>
       </view>
@@ -99,6 +180,7 @@
         <text class="action-btn-text-primary">保存到相册</text>
       </view>
     </view>
-  </view>
 
+    <view style="height: calc(20rpx + env(safe-area-inset-bottom))"></view>
+  </scroll-view>
 </view>
