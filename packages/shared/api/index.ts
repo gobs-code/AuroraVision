@@ -99,10 +99,16 @@ export class APIClient {
     return res.data;
   }
 
+  // Analyze
+  async analyzeImage(imageUrls: string[]): Promise<{ selling_points: string; category: string; product_name: string }> {
+    const res = await this.http.post<{ selling_points: string; category: string; product_name: string }>("/api/analyze-image", { image_urls: imageUrls });
+    return res.data;
+  }
+
   // History
-  async getHistory(page = 1, pageSize = 20): Promise<HistoryListResponse> {
+  async getHistory(page = 1, pageSize = 20, search?: string, outputType?: string): Promise<HistoryListResponse> {
     const res = await this.http.get<HistoryListResponse>("/api/history", {
-      params: { page, page_size: pageSize },
+      params: { page, page_size: pageSize, ...(search ? { search } : {}), ...(outputType ? { output_type: outputType } : {}) },
     });
     return res.data;
   }

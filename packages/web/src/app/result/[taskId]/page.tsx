@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft, Download, RefreshCw, Image, FileText, Video,
   Loader2, CheckCircle, XCircle, Edit3, Sparkles,
-  ChevronLeft, ChevronRight, ZoomIn
+  ChevronLeft, ChevronRight, ZoomIn, DownloadCloud
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { cn, getStatusText } from "@auroravision/shared/utils";
@@ -21,6 +21,46 @@ const TAB_COLORS: Record<Tab, { gradient: string; shadow: string }> = {
   video: { gradient: "from-orange-500 to-red-500", shadow: "shadow-orange-500/20" },
 };
 
+const TIPS = [
+  "AI 正在分析商品特征，匹配最佳构图",
+  "高品质生成需要一点时间，请耐心等待",
+  "正在用专业审美优化画面细节",
+  "每张图都经过多轮迭代，只为给你最好的效果",
+  "灵感来自数百万设计师作品的训练",
+  "正在根据你选择的风格进行定制化处理",
+];
+
+/* Skeleton placeholder card */
+function SkeletonCard({ index }: { index: number }) {
+  return (
+    <div className={`aspect-square rounded-2xl overflow-hidden ring-1 ring-gray-100 relative bg-gradient-to-br from-gray-50 to-gray-100 animate-pulse`}
+      style={{ animationDelay: `${index * 150}ms` }}>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-violet-400 animate-spin" />
+      </div>
+      <div className="absolute bottom-2 right-2 w-6 h-6 rounded-lg bg-gray-200/80 flex items-center justify-center">
+        <span className="text-[10px] font-bold text-gray-400">{index + 1}</span>
+      </div>
+    </div>
+  );
+}
+
+function DetailSkeleton({ index }: { index: number }) {
+  return (
+    <div className="border-b border-gray-50 last:border-b-0 animate-pulse" style={{ animationDelay: `${index * 200}ms` }}>
+      <div className="h-48 bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-violet-400 animate-spin" />
+      </div>
+      <div className="p-4 sm:p-6 space-y-3">
+        <div className="h-5 w-16 bg-gray-200 rounded-md" />
+        <div className="h-6 w-3/4 bg-gray-200 rounded-md" />
+        <div className="h-4 w-full bg-gray-100 rounded-md" />
+        <div className="h-4 w-2/3 bg-gray-100 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
 export default function ResultPage() {
   const { taskId } = useParams<{ taskId: string }>();
   const router = useRouter();
@@ -32,13 +72,38 @@ export default function ResultPage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [batchDownloading, setBatchDownloading] = useState(false);
   const [detailDownloading, setDetailDownloading] = useState(false);
+  const [tip, setTip] = useState(TIPS[0]);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
+  const tipRef = useRef<NodeJS.Timeout | null>(null);
+  const tipIndexRef = useRef(0);
+
+  // Track max progress to avoid going backward
+  const maxProgressRef = useRef(0);
 
   useEffect(() => {
     fetchTask();
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      if (tipRef.current) clearInterval(tipRef.current);
+    };
   }, [taskId]);
+
+  // Tip rotation
+  useEffect(() => {
+    const isProcessing = loading || task?.status === "processing" || task?.status === "pending";
+    if (isProcessing && !tipRef.current) {
+      tipRef.current = setInterval(() => {
+        tipIndexRef.current = (tipIndexRef.current + 1) % TIPS.length;
+        setTip(TIPS[tipIndexRef.current]);
+      }, 5000);
+    }
+    if (!isProcessing && tipRef.current) {
+      clearInterval(tipRef.current);
+      tipRef.current = null;
+    }
+  }, [loading, task?.status]);
 
   // Auto-select the first relevant tab based on output_types
   useEffect(() => {
@@ -61,14 +126,17 @@ export default function ResultPage() {
     try {
       const data = await api.getTask(taskId);
       retryCountRef.current = 0;
+      // Keep max progress
+      if (data.progress) {
+        maxProgressRef.current = Math.max(maxProgressRef.current, data.progress);
+      }
       setTask(data);
       setLoading(false);
       setLoadError("");
-      if (data.status === "processing") startPolling();
+      if (data.status === "processing" || data.status === "pending") startPolling();
     } catch (err: any) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail || "";
-      // 404 = task not yet in DB, retry; other errors = real failure
       if (status === 404 && retryCountRef.current < 15) {
         retryCountRef.current++;
         setTimeout(fetchTask, 2000);
@@ -86,11 +154,49 @@ export default function ResultPage() {
     pollRef.current = setInterval(async () => {
       try {
         const data = await api.getTask(taskId);
+        if (data.progress) {
+          maxProgressRef.current = Math.max(maxProgressRef.current, data.progress);
+        }
         setTask(data);
-        if (data.status !== "processing" && pollRef.current) clearInterval(pollRef.current);
+        if (data.status !== "processing" && data.status !== "pending" && pollRef.current) {
+          clearInterval(pollRef.current);
+          pollRef.current = null;
+        }
       } catch {}
-    }, 3000);
+    }, 2500);
   };
+
+  // Batch download helper
+  const downloadAllImages = useCallback(async () => {
+    const urls: string[] = [
+      ...mainImages.map(i => i.url || i.original_url || ""),
+      ...detailPages.filter(m => m.image_url).map(m => m.image_url!),
+    ].filter(Boolean);
+    if (urls.length === 0) { toast.error("没有可下载的图片"); return; }
+    setBatchDownloading(true);
+    let downloaded = 0;
+    try {
+      for (let i = 0; i < urls.length; i++) {
+        try {
+          const resp = await fetch(urls[i]);
+          if (!resp.ok) continue;
+          const blob = await resp.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = `image_${i + 1}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(blobUrl);
+          downloaded++;
+          await new Promise(r => setTimeout(r, 400));
+        } catch {}
+      }
+      toast.success(`已下载 ${downloaded} 张图片`);
+    } catch { toast.error("下载出错"); }
+    finally { setBatchDownloading(false); }
+  }, [task]);
 
   if (!loading && !task) return (
     <div className="max-w-4xl mx-auto px-4 py-16 text-center">
@@ -108,12 +214,22 @@ export default function ResultPage() {
     </div>
   );
 
-  const isProcessing = loading || task?.status === "processing";
-  const mainImages = task?.results?.main_images || [];
-  const detailPages = task?.results?.detail_pages || [];
+  const isProcessing = loading || task?.status === "processing" || task?.status === "pending";
+  const isSuccess = task?.status === "success" || (task?.status as string) === "completed" || (task?.status as string) === "done";
+  const isFailed = task?.status === "failed";
+  const mainImages: MainImageResult[] = task?.results?.main_images || [];
+  const detailPages: DetailPageModule[] = task?.results?.detail_pages || [];
   const videoResult = task?.results?.video;
+  const progress = Math.max(maxProgressRef.current, task?.progress ?? 0);
+  const progressText = task?.progress_text || (progress < 15 ? "AI 正在分析商品特征..." : progress < 30 ? "创意方案生成中..." : progress < 60 ? "主图高清渲染进行中..." : progress < 80 ? "详情页 & 视频并行生成中..." : progress < 95 ? "最后优化，即将完成..." : "完成！");
 
   const outputTypes: string[] = task?.output_types || [];
+
+  // Calculate skeleton placeholders
+  const mainPlaceholderCount = isProcessing ? Math.max(0, 5 - mainImages.length) : 0;
+  const detailPlaceholderCount = isProcessing ? Math.max(0, 4 - detailPages.length) : 0;
+
+  const totalCount = mainImages.length + detailPages.length + (videoResult?.video_url ? 1 : 0);
 
   const ALL_TABS = [
     { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length, type: "main_image" as string },
@@ -121,7 +237,6 @@ export default function ResultPage() {
     { key: "video" as Tab, label: "短视频", icon: Video, count: videoResult ? 1 : 0, type: "video" as string },
   ];
 
-  // Only show tabs for output types the user selected
   const TABS = outputTypes.length > 0
     ? ALL_TABS.filter(t => outputTypes.includes(t.type))
     : ALL_TABS;
@@ -152,42 +267,52 @@ export default function ResultPage() {
           </div>
           {isProcessing && (
             <div className="flex items-center gap-2 text-blue-600 text-xs sm:text-sm bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-full animate-pulse">
-              <Loader2 className="w-4 h-4 animate-spin" />{task?.progress ?? 0}%
+              <Loader2 className="w-4 h-4 animate-spin" />{progress}%
             </div>
           )}
-          {task?.status === "success" && (
+          {isSuccess && (
             <div className="flex items-center gap-1.5 text-emerald-600 text-xs sm:text-sm bg-emerald-50 border border-emerald-100 px-3 py-1.5 rounded-full">
-              <CheckCircle className="w-4 h-4" />完成
+              <CheckCircle className="w-4 h-4" />完成 · 共 {totalCount} 项
             </div>
           )}
-          {task?.status === "failed" && (
+          {isFailed && (
             <div className="flex items-center gap-1.5 text-red-600 text-xs sm:text-sm bg-red-50 border border-red-100 px-3 py-1.5 rounded-full">
               <XCircle className="w-4 h-4" />失败
             </div>
           )}
         </div>
-        <button type="button" onClick={async () => { setRefreshing(true); await fetchTask(); setRefreshing(false); toast.success("已刷新"); }} disabled={refreshing} className="btn-secondary text-xs sm:text-sm py-2 px-4">
-          <RefreshCw className={`w-4 h-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />{refreshing ? "刷新中..." : "刷新"}
-        </button>
+        <div className="flex items-center gap-2">
+          {isSuccess && totalCount > 0 && (
+            <button type="button" disabled={batchDownloading} onClick={downloadAllImages}
+              className="btn-primary text-xs sm:text-sm py-2 px-4">
+              {batchDownloading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <DownloadCloud className="w-4 h-4 mr-1.5" />}
+              {batchDownloading ? "下载中..." : `保存全部 (${totalCount})`}
+            </button>
+          )}
+          <button type="button" onClick={async () => { setRefreshing(true); await fetchTask(); setRefreshing(false); toast.success("已刷新"); }} disabled={refreshing} className="btn-secondary text-xs sm:text-sm py-2 px-4">
+            <RefreshCw className={`w-4 h-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />{refreshing ? "刷新中..." : "刷新"}
+          </button>
+        </div>
       </div>
 
-      {/* Progress bar */}
+      {/* Progress bar with tip */}
       {isProcessing && (
         <div className="mb-6 sm:mb-8 bg-white rounded-2xl p-4 border border-gray-100">
-          <div className="flex items-center justify-between text-sm mb-2">
-            <span className="text-gray-500">生成进度</span>
-            <span className="font-semibold text-blue-600">{task?.progress ?? 0}%</span>
+          <div className="flex items-center justify-between text-sm mb-1">
+            <span className="text-gray-600 font-medium">{progressText}</span>
+            <span className="font-semibold text-blue-600">{progress}%</span>
           </div>
-          <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+          <p className="text-xs text-gray-400 mb-2.5">{tip}</p>
+          <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
             <div className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-500 rounded-full transition-all duration-700 ease-out relative"
-              style={{ width: `${task?.progress ?? 0}%` }}>
-              <div className="absolute inset-0 animate-shimmer" />
+              style={{ width: `${progress}%` }}>
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]" />
             </div>
           </div>
         </div>
       )}
 
-      {/* Tab Navigation - pill style */}
+      {/* Tab Navigation */}
       <div className="flex gap-2 mb-6 p-1.5 bg-gray-100 rounded-2xl w-fit">
         {TABS.map(({ key, label, icon: Icon, count }) => {
           const tabColors = TAB_COLORS[key];
@@ -208,6 +333,9 @@ export default function ResultPage() {
                   isActive ? "bg-white/20" : "bg-gray-200/80 text-gray-500"
                 )}>{count}</span>
               )}
+              {isProcessing && count === 0 && (
+                <Loader2 className="w-3 h-3 animate-spin opacity-50" />
+              )}
             </button>
           );
         })}
@@ -217,27 +345,27 @@ export default function ResultPage() {
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {/* Main Image Tab */}
         {activeTab === "main_image" && (
-          mainImages.length === 0 ? (
+          mainImages.length === 0 && !isProcessing ? (
             <div className="text-center py-16 sm:py-24">
-              {isProcessing ? (
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-20 h-20 rounded-2xl bg-blue-50 flex items-center justify-center">
-                    <Loader2 className="w-10 h-10 animate-spin text-blue-400" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-gray-700">正在生成主图...</p>
-                    <p className="text-xs text-gray-400 mt-1">AI 正在为您创作 5 套方案</p>
-                  </div>
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center">
+                  <Image className="w-10 h-10 text-gray-300" />
                 </div>
-              ) : (
-                <div className="flex flex-col items-center gap-3">
-                  <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center">
-                    <Image className="w-10 h-10 text-gray-300" />
-                  </div>
-                  <p className="text-gray-400">暂无主图结果</p>
-                  <p className="text-xs text-gray-300">请检查后端日志确认生成是否成功</p>
-                </div>
-              )}
+                <p className="text-gray-400">暂无主图结果</p>
+                <p className="text-xs text-gray-300">请检查后端日志确认生成是否成功</p>
+              </div>
+            </div>
+          ) : mainImages.length === 0 && isProcessing ? (
+            /* All skeleton */
+            <div className="p-4 sm:p-6 md:p-8">
+              <div className="flex items-center gap-2 mb-4">
+                <Loader2 className="w-4 h-4 animate-spin text-violet-500" />
+                <span className="text-sm text-gray-500">正在生成主图...</span>
+                <span className="text-xs text-gray-400">AI 正在为您创作 5 套方案</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                {[0,1,2,3,4].map(i => <SkeletonCard key={i} index={i} />)}
+              </div>
             </div>
           ) : (
             <div className="p-4 sm:p-6 md:p-8">
@@ -287,6 +415,7 @@ export default function ResultPage() {
                       </div>
                     )}
                   </div>
+                  {/* Thumbnails grid - mix real images + skeletons */}
                   <div className="grid grid-cols-5 lg:grid-cols-3 gap-2 mb-5">
                     {mainImages.map((img: MainImageResult, i: number) => (
                       <button key={i} onClick={() => setSelectedImage(i)}
@@ -298,6 +427,12 @@ export default function ResultPage() {
                         )}>
                         <img src={img.url || img.original_url} alt={img.scheme_name} className="w-full h-full object-cover" />
                       </button>
+                    ))}
+                    {/* Skeleton thumbnails for remaining */}
+                    {Array.from({ length: mainPlaceholderCount }).map((_, i) => (
+                      <div key={`skel-${i}`} className="aspect-square rounded-xl bg-gray-100 animate-pulse ring-1 ring-gray-200 flex items-center justify-center">
+                        <div className="w-4 h-4 rounded-full border border-gray-300 border-t-violet-400 animate-spin" />
+                      </div>
                     ))}
                   </div>
                   <div className="space-y-2 mt-auto">
@@ -336,27 +471,18 @@ export default function ResultPage() {
 
         {/* Detail Page Tab */}
         {activeTab === "detail_page" && (
-          detailPages.length === 0 ? (
+          detailPages.length === 0 && !isProcessing ? (
             <div className="text-center py-16 sm:py-24">
-              {isProcessing ? (
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-20 h-20 rounded-2xl bg-violet-50 flex items-center justify-center">
-                    <Loader2 className="w-10 h-10 animate-spin text-violet-400" />
-                  </div>
-                  <p className="font-medium text-gray-700">正在生成详情页...</p>
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center">
+                  <FileText className="w-10 h-10 text-gray-300" />
                 </div>
-              ) : (
-                <div className="flex flex-col items-center gap-3">
-                  <div className="w-20 h-20 rounded-2xl bg-gray-50 flex items-center justify-center">
-                    <FileText className="w-10 h-10 text-gray-300" />
-                  </div>
-                  <p className="text-gray-400">暂无详情页</p>
-                </div>
-              )}
+                <p className="text-gray-400">暂无详情页</p>
+              </div>
             </div>
           ) : (
             <div className="p-4 sm:p-6 md:p-8">
-              {/* Action buttons - above phone mockup for visibility */}
+              {/* Action buttons */}
               <div className="flex items-center justify-center gap-3 mb-6">
                 <button type="button" disabled={refreshing}
                   onClick={async () => {
@@ -391,7 +517,7 @@ export default function ResultPage() {
                           document.body.removeChild(a);
                           URL.revokeObjectURL(blobUrl);
                           await new Promise(r => setTimeout(r, 600));
-                        } catch (e) { toast.error(`第${i + 1}张下载失败`); }
+                        } catch { toast.error(`第${i + 1}张下载失败`); }
                       }
                       toast.success(`已下载 ${imageUrls.length} 张详情页图片`);
                     } catch { toast.error("下载出错"); }
@@ -439,6 +565,10 @@ export default function ResultPage() {
                           </div>
                         </div>
                       ))}
+                      {/* Skeleton placeholders for remaining detail modules */}
+                      {Array.from({ length: detailPlaceholderCount }).map((_, i) => (
+                        <DetailSkeleton key={`dskel-${i}`} index={i} />
+                      ))}
                     </div>
                     <div className="h-7 flex items-center justify-center">
                       <div className="w-36 h-1.5 bg-gray-200 rounded-full" />
@@ -446,7 +576,9 @@ export default function ResultPage() {
                   </div>
                 </div>
               </div>
-              <p className="text-xs text-gray-400 text-center mt-4">共 {detailPages.length} 个模块</p>
+              <p className="text-xs text-gray-400 text-center mt-4">
+                {isProcessing ? `${detailPages.length} 个模块已就绪` : `共 ${detailPages.length} 个模块`}
+              </p>
             </div>
           )
         )}
@@ -457,6 +589,11 @@ export default function ResultPage() {
             {videoResult?.video_url ? (
               <div className="max-w-lg mx-auto">
                 <video controls className="w-full rounded-2xl shadow-lg"><source src={videoResult.video_url} /></video>
+                <div className="text-center mt-4">
+                  <a href={videoResult.video_url} download className="btn-primary text-sm py-2.5 px-6 inline-flex items-center">
+                    <Download className="w-4 h-4 mr-2" />下载视频
+                  </a>
+                </div>
               </div>
             ) : videoResult?.script ? (
               <div className="max-w-2xl mx-auto">
@@ -505,7 +642,10 @@ export default function ResultPage() {
                     <div className="w-20 h-20 rounded-2xl bg-orange-50 flex items-center justify-center">
                       <Loader2 className="w-10 h-10 animate-spin text-orange-400" />
                     </div>
-                    <p className="font-medium text-gray-700">正在生成视频脚本...</p>
+                    <div>
+                      <p className="font-medium text-gray-700">正在生成视频...</p>
+                      <p className="text-xs text-gray-400 mt-1">AI 视频渲染需要较长时间</p>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-3">

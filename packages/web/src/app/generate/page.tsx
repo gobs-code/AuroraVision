@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import {
@@ -104,6 +104,10 @@ export default function GeneratePage() {
   const [videoStyle, setVideoStyle] = useState("dynamic");
   const [voiceOption, setVoiceOption] = useState("female_warm");
   const [sceneCount, setSceneCount] = useState(6);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeProgress, setAnalyzeProgress] = useState(0);
+  const analyzeAbortRef = useRef<AbortController | null>(null);
+  const analyzeTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (!user) {
@@ -171,6 +175,52 @@ export default function GeneratePage() {
   const canGenerate = images.length > 0 && !images.some(i => i.uploading);
   const toggleModule = (id: string) => setDetailModules(prev => prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]);
 
+  const startAnalyze = useCallback(() => {
+    const urls = images.filter(i => i.url && !i.uploading).map(i => i.url);
+    if (!urls.length || !user || sellingPoints.trim()) return;
+
+    // Abort previous
+    if (analyzeAbortRef.current) analyzeAbortRef.current.abort();
+    if (analyzeTimerRef.current) clearInterval(analyzeTimerRef.current);
+
+    const abort = new AbortController();
+    analyzeAbortRef.current = abort;
+    setAnalyzing(true);
+    setAnalyzeProgress(0);
+
+    // Fake progress animation
+    let p = 0;
+    analyzeTimerRef.current = setInterval(() => {
+      if (p < 60) p += 8;
+      else if (p < 85) p += 2;
+      else if (p < 92) p += 0.5;
+      if (p > 92) p = 92;
+      setAnalyzeProgress(Math.round(p));
+    }, 300);
+
+    api.analyzeImage(urls).then(data => {
+      if (!abort.signal.aborted && data.selling_points) {
+        setAnalyzeProgress(100);
+        setTimeout(() => {
+          setSellingPoints(prev => prev.trim() ? prev : data.selling_points);
+        }, 200);
+      }
+    }).catch(() => {}).finally(() => {
+      if (analyzeTimerRef.current) clearInterval(analyzeTimerRef.current);
+      analyzeTimerRef.current = null;
+      analyzeAbortRef.current = null;
+      setAnalyzing(false);
+      setAnalyzeProgress(0);
+    });
+  }, [images, user, sellingPoints]);
+
+  useEffect(() => {
+    const allDone = images.length > 0 && images.every(i => i.url && !i.uploading);
+    if (allDone && !analyzing && !sellingPoints.trim()) {
+      startAnalyze();
+    }
+  }, [images.map(i => i.url + i.uploading).join(','), analyzing, sellingPoints, startAnalyze]);
+
   /* ═══════════════════ RENDER ═══════════════════ */
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50/80 to-violet-50/30">
@@ -186,7 +236,13 @@ export default function GeneratePage() {
               return (
                 <button
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    const allDone = images.length > 0 && images.every(i => i.url && !i.uploading);
+                    if (allDone && !analyzing && !sellingPoints.trim()) {
+                      setTimeout(() => startAnalyze(), 100);
+                    }
+                  }}
                   className={cn(
                     "flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-medium transition-all duration-200 flex-shrink-0 whitespace-nowrap",
                     active
@@ -312,9 +368,29 @@ export default function GeneratePage() {
                 extra={<span className="text-[11px] text-gray-400 bg-gray-50 px-2.5 py-1 rounded-lg">选填</span>}
               />
 
+              {analyzing && (
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <div className="w-4 h-4 rounded-full bg-violet-100 flex items-center justify-center">
+                      <Sparkles className="w-2.5 h-2.5 text-violet-500 animate-pulse" />
+                    </div>
+                    <span className="text-xs text-violet-600 font-medium">AI 正在分析商品特征...</span>
+                    <span className="text-xs text-violet-400 ml-auto">{analyzeProgress}%</span>
+                  </div>
+                  <div className="h-1.5 bg-violet-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full transition-all duration-300" style={{ width: `${analyzeProgress}%` }} />
+                  </div>
+                </div>
+              )}
+
               <textarea
                 value={sellingPoints}
-                onChange={(e) => setSellingPoints(e.target.value)}
+                onChange={(e) => {
+                  setSellingPoints(e.target.value);
+                  if (analyzing && analyzeAbortRef.current) {
+                    analyzeAbortRef.current.abort();
+                  }
+                }}
                 placeholder={activeTab === "video"
                   ? "描述视频要突出的卖点，如：轻量化设计仅280g，缓震回弹GEL技术..."
                   : "输入商品核心卖点，如：304不锈钢材质，大容量1.5L，12小时保温..."

@@ -115,6 +115,7 @@ export interface Task {
   id: string;
   status: TaskStatus;
   progress: number;
+  progress_text?: string;
   input_images: string[];
   selling_points: string;
   style: string;
