@@ -111,7 +111,12 @@ async def _analyze_with_gemini(image_urls: list[str]) -> dict:
 
 async def _analyze_with_qwen(image_urls: list[str]) -> dict:
     """使用 Qwen-VL 分析"""
+    import dashscope
     from dashscope import MultiModalConversation
+
+    # 手动设置 dashscope api_key（模块级 + 环境变量，后者供 OSS 上传工具使用）
+    dashscope.api_key = settings.QWEN_API_KEY
+    os.environ["DASHSCOPE_API_KEY"] = settings.QWEN_API_KEY
 
     msgs = [{
         "role": "user",

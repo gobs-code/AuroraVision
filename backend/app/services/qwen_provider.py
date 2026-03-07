@@ -6,8 +6,11 @@ from typing import Optional
 from app.services.ai_provider import AIProvider
 from app.config import get_settings
 
+import os
+
 settings = get_settings()
 dashscope.api_key = settings.QWEN_API_KEY
+os.environ["DASHSCOPE_API_KEY"] = settings.QWEN_API_KEY
 
 
 class QwenProvider(AIProvider):

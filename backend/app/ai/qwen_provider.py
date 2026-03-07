@@ -12,8 +12,11 @@ from app.config import get_settings
 
 logger = logging.getLogger("qwen_provider")
 
+import os
+
 settings = get_settings()
 dashscope.api_key = settings.QWEN_API_KEY
+os.environ["DASHSCOPE_API_KEY"] = settings.QWEN_API_KEY
 
 # DashScope API endpoint for background generation
 DASHSCOPE_BG_GEN_URL = "https://dashscope.aliyuncs.com/api/v1/services/aigc/background-generation/generation/"
