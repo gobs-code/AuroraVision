@@ -69,6 +69,7 @@ async def generate_video(
     image_urls: list[str],
     progress_callback: Optional[Callable] = None,
     uploaded_image_urls: list[str] = None,
+    save_partial_fn: Optional[Callable] = None,
 ) -> dict:
     """
     Generate product short video using Grok Video model.
@@ -138,12 +139,15 @@ async def generate_video(
         if progress_callback:
             await progress_callback(98, "视频生成完成！")
 
-        return {
+        result = {
             "status": "video_ready",
             "message": "AI视频已生成",
             "script": {"source": "grok-video", "prompt": video_prompt[:200]},
             "video_url": video_url,
         }
+        if save_partial_fn:
+            await save_partial_fn(task_id, "video", result)
+        return result
 
     # Fallback to local Ken Burns rendering
     logger.warning("[VIDEO_GEN] Grok Video failed, falling back to Ken Burns rendering")
@@ -193,9 +197,12 @@ async def generate_video(
     if progress_callback:
         await progress_callback(98, "视频生成完成！")
 
-    return {
+    result = {
         "status": "video_ready",
         "message": "视频已生成",
         "script": script,
         "video_url": video_url,
     }
+    if save_partial_fn:
+        await save_partial_fn(task_id, "video", result)
+    return result

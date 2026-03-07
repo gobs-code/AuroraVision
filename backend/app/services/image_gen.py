@@ -164,28 +164,24 @@ async def generate_main_images(
     style: str,
     platform: str,
     progress_callback: Optional[Callable] = None,
+    save_partial_fn: Optional[Callable] = None,
+    product_info: dict = None,
 ) -> tuple[list[dict], dict]:
     """
-    Generate main product images using wanx-background-generation-v2.
-    Pipeline:
-      1. Analyze product with VL model
-      2. Remove background ONCE → save as RGBA PNG
-      3. Call wanx-background-generation-v2 x3 IN PARALLEL
-         (API handles lighting, shadows, compositing natively)
-      4. Download results + add text overlays
+    Generate main product images with incremental delivery.
+    Each image is saved to DB immediately via save_partial_fn.
     """
     results = []
     save_dir = os.path.join("./generated", task_id, "main_images")
     os.makedirs(save_dir, exist_ok=True)
 
-    # ── Step 1: Analyze product ──
-    if progress_callback:
-        await progress_callback(5, "正在分析商品...")
-
-    product_info = await provider.understand_product(image_urls, selling_points)
-
-    if progress_callback:
-        await progress_callback(15, "商品分析完成")
+    # ── Step 1: Analyze product (skip if already provided by caller) ──
+    if product_info is None:
+        if progress_callback:
+            await progress_callback(5, "正在分析商品...")
+        product_info = await provider.understand_product(image_urls, selling_points)
+        if progress_callback:
+            await progress_callback(15, "商品分析完成")
 
     # ── Step 2: Find local image & remove background ──
     product_local_path = None
@@ -280,9 +276,20 @@ async def generate_main_images(
 
     # Run all schemes in parallel, 2 at a time to avoid rate limits
     sem = asyncio.Semaphore(2)
+    completed_count = [0]  # mutable counter for closure
+
     async def gen_with_sem(idx, scheme):
         async with sem:
-            return await gen_one_gemini(idx, scheme)
+            result = await gen_one_gemini(idx, scheme)
+            if result:
+                # 增量写入 DB，前端立刻可见
+                if save_partial_fn:
+                    await save_partial_fn(task_id, "main_images", result)
+                completed_count[0] += 1
+                if progress_callback:
+                    p = 20 + int(completed_count[0] / num_schemes * 40)
+                    await progress_callback(min(p, 60), f"主图 {completed_count[0]}/{num_schemes} 完成")
+            return result
 
     bg_tasks = [gen_with_sem(i, s) for i, s in enumerate(schemes)]
     gen_results = await asyncio.gather(*bg_tasks, return_exceptions=True)
@@ -292,7 +299,7 @@ async def generate_main_images(
             results.append(r)
 
     if progress_callback:
-        await progress_callback(75, f"主图 {len(results)}/{num_schemes} 生成完成")
+        await progress_callback(65, f"主图 {len(results)}/{num_schemes} 生成完成")
 
     logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} images via Gemini Flash")
 
@@ -460,6 +467,7 @@ async def generate_detail_pages(
     detail_modules: list[str] = None,
     detail_style: str = "modern",
     image_urls: list[str] = None,
+    save_partial_fn: Optional[Callable] = None,
 ) -> list[dict]:
     """Generate detail page modules with Gemini Flash image generation."""
     save_dir = os.path.join("./generated", task_id, "detail_pages")
@@ -550,6 +558,10 @@ async def generate_detail_pages(
                         mod_result["title"] = ""
                         mod_result["text_content"] = ""
                         logger.info(f"[IMAGE_GEN] Detail module {idx+1} banner done: {banner_filename}")
+                        # 增量写入 DB
+                        if save_partial_fn:
+                            clean_result = {k: v for k, v in mod_result.items() if k != "_idx"}
+                            await save_partial_fn(task_id, "detail_pages", clean_result)
                 except Exception as e:
                     logger.error(f"[IMAGE_GEN] Detail module {idx+1} Gemini failed: {e}")
                     import traceback
