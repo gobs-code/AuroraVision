@@ -6,6 +6,7 @@ import json
 import logging
 import asyncio
 import os
+import base64
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -114,23 +115,19 @@ async def _analyze_with_qwen(image_urls: list[str]) -> dict:
     import dashscope
     from dashscope import MultiModalConversation
 
-    # 手动设置 dashscope api_key（模块级 + 环境变量，后者供 OSS 上传工具使用）
     dashscope.api_key = settings.QWEN_API_KEY
-    os.environ["DASHSCOPE_API_KEY"] = settings.QWEN_API_KEY
 
     msgs = [{
         "role": "user",
         "content": []
     }]
     for url in image_urls[:3]:
-        # Qwen 需要完整的文件路径
-        local_path = None
-        if url.startswith("/api/files/"):
-            upload_dir = os.path.abspath(settings.UPLOAD_DIR)
-            relative = url[len("/api/files/"):]
-            local_path = os.path.join(upload_dir, relative)
-        if local_path and os.path.exists(local_path):
-            msgs[0]["content"].append({"image": f"file://{local_path}"})
+        # 读取本地图片转 base64 data URI，避免 file:// 触发 OSS 上传鉴权问题
+        img_data = _load_image_bytes(url)
+        if img_data:
+            data_bytes, mime = img_data
+            b64 = base64.b64encode(data_bytes).decode("utf-8")
+            msgs[0]["content"].append({"image": f"data:{mime};base64,{b64}"})
 
     if not msgs[0]["content"]:
         raise HTTPException(status_code=400, detail="无法读取图片文件")
