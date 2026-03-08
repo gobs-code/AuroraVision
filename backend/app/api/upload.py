@@ -202,7 +202,7 @@ async def upload_video_file(
     """
     视频文件上传接口。
     支持 mp4/mov/avi/mkv/webm，最大 100MB。
-    返回 file_id 和 url，用于后续克隆翻拍分析。
+    返回 file_id 和 url，用于后续爆款复刻分析。
     """
     raw_ct = ""
     for key, val in request.scope.get("headers", []):

@@ -20,6 +20,11 @@ Page({
     activeTab: "main_image",
     currentDesc: "AI 一键生成 5 套电商主图",
 
+    // 图片预览
+    previewVisible: false,
+    previewUrls: [],
+    previewCurrent: 0,
+
     // 通用：图片上传
     images: [],
     sellingPoints: "",
@@ -87,7 +92,7 @@ Page({
     videoModes: [
       { value: "product", name: "产品展示", desc: "AI 自动生成环绕拍摄·产品特写视频", icon: "📸", tag: "", features: ["多角度展示", "场景自选", "智能配音"] },
       { value: "presenter", name: "人物讲解", desc: "AI 生成真人模特手持展示讲解视频", icon: "🎙️", tag: "", features: ["自动脚本", "多种人设", "展示方式"] },
-      { value: "clone", name: "克隆翻拍", desc: "分析爆款视频结构·AI 一键复刻同款效果", icon: "✨", tag: "HOT", features: ["智能分镜", "一键复刻", "风格迁移"] },
+      { value: "clone", name: "爆款复刻", desc: "分析爆款视频结构·AI 一键复刻同款效果", icon: "✨", tag: "HOT", features: ["智能分镜", "一键复刻", "风格迁移"] },
     ],
     videoModeSelected: false,   // 是否已选择模式
     videoStyle: "",             // 未选择前为空
@@ -116,7 +121,12 @@ Page({
     ],
     presenterRole: "pro_female",
 
-    // ── 克隆翻拍专属 ──
+    // ── 各模式独立图片存储 ──
+    productModeImages: [],        // 产品展示模式图片
+    presenterModeImages: [],      // 人物讲解模式图片
+    cloneModeImages: [],          // 爆款复刻模式图片
+
+    // ── 爆款复刻专属 ──
     cloneVideoUrl: "",            // 用户输入的视频链接
     cloneUploadId: "",            // 上传视频的 file_id
     cloneUploadName: "",          // 上传视频文件名
@@ -166,6 +176,12 @@ Page({
     const key = e.currentTarget.dataset.key;
     const tab = this.data.tabs.find((t) => t.key === key);
     const update = { activeTab: key, currentDesc: tab?.desc || "" };
+
+    // 离开视频 tab 时，保存当前视频模式的图片
+    if (this.data.activeTab === "video" && this.data.videoStyle) {
+      update[`${this.data.videoStyle}ModeImages`] = [...this.data.images];
+    }
+
     // 切到视频 tab 时重置为模式选择状态
     if (key === "video") {
       update.videoModeSelected = false;
@@ -265,11 +281,34 @@ Page({
     const { images } = this.data;
     const urls = images.map(i => i.path || i.url);
     if (urls.length > 0) {
-      wx.previewImage({
-        current: urls[idx],
-        urls: urls,
+      this.setData({
+        previewVisible: true,
+        previewUrls: urls,
+        previewCurrent: idx || 0,
       });
     }
+  },
+
+  onPreviewChange(e) {
+    this.setData({ previewCurrent: e.detail.current });
+  },
+
+  previewPrev() {
+    const { previewCurrent } = this.data;
+    if (previewCurrent > 0) {
+      this.setData({ previewCurrent: previewCurrent - 1 });
+    }
+  },
+
+  previewNext() {
+    const { previewCurrent, previewUrls } = this.data;
+    if (previewCurrent < previewUrls.length - 1) {
+      this.setData({ previewCurrent: previewCurrent + 1 });
+    }
+  },
+
+  closePreview() {
+    this.setData({ previewVisible: false });
   },
 
   removeImage(e) {
@@ -507,13 +546,38 @@ Page({
   // ── 视频选项 ──
   selectDuration(e) { this.setData({ videoDuration: Number(e.currentTarget.dataset.value) }); },
   selectVideoMode(e) {
-    this.setData({
-      videoStyle: e.currentTarget.dataset.value,
+    const newMode = e.currentTarget.dataset.value;
+    const oldMode = this.data.videoStyle;
+    const update = {
+      videoStyle: newMode,
       videoModeSelected: true,
-    });
+    };
+
+    // 保存当前模式的图片到对应存储
+    if (oldMode && oldMode !== newMode) {
+      update[`${oldMode}ModeImages`] = [...this.data.images];
+    }
+
+    // 从新模式加载图片
+    if (oldMode !== newMode) {
+      update.images = [...(this.data[`${newMode}ModeImages`] || [])];
+      // 同时清空卖点，避免跨模式复用
+      update.sellingPoints = "";
+    }
+
+    this.setData(update);
+    this._updateCanGenerate();
   },
   changeVideoMode() {
-    this.setData({ videoModeSelected: false, videoStyle: "" });
+    const currentMode = this.data.videoStyle;
+    const update = { videoModeSelected: false, videoStyle: "" };
+
+    // 保存当前模式的图片
+    if (currentMode) {
+      update[`${currentMode}ModeImages`] = [...this.data.images];
+    }
+
+    this.setData(update);
   },
   selectVoice(e) { this.setData({ voiceOption: e.currentTarget.dataset.value }); },
   selectPresenterStyle(e) { this.setData({ presenterStyle: e.currentTarget.dataset.value }); },
@@ -548,7 +612,7 @@ Page({
     this.setData({ scriptSegments: segments });
   },
 
-  // ── 克隆翻拍 ──
+  // ── 爆款复刻 ──
   onCloneUrlInput(e) {
     this.setData({ cloneVideoUrl: e.detail.value });
   },
@@ -672,7 +736,7 @@ Page({
     this.setData({ generating: true });
     const body = {
       task_id: this.data.cloneTaskId,
-      product_images: this.data.cloneProductImages.map((i) => i.url),
+      product_images: this.data.images.filter((i) => i.url).map((i) => i.url),
       product_info: this.data.sellingPoints,
       scene_style: this.data.cloneSceneStyle,
     };

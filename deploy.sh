@@ -8,6 +8,9 @@
 # 更新部署（自动拉取最新代码）:
 #   bash deploy.sh
 #
+# 仅更新后端:
+#   bash deploy.sh --backend
+#
 # 跳过拉取，直接构建部署:
 #   bash deploy.sh --skip-pull
 #
@@ -24,6 +27,7 @@ REPO_URL="https://${GITHUB_USER}:${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${GIT
 INSTALL_DIR="/AuroraVision"
 SKIP_PULL=false
 RESET_DB=false
+BACKEND_ONLY=false
 # 内部标记：代码已更新后重新执行自身时带上此参数，避免无限循环
 _ALREADY_UPDATED=false
 
@@ -32,6 +36,7 @@ for arg in "$@"; do
   case $arg in
     --skip-pull) SKIP_PULL=true ;;
     --reset-db) RESET_DB=true ;;
+    --backend) BACKEND_ONLY=true ;;
     --_already-updated) _ALREADY_UPDATED=true ;;
   esac
 done
@@ -278,10 +283,22 @@ ok "环境变量已加载"
 # =================== 4. 构建镜像 ===================
 step "④ 构建 Docker 镜像"
 
+info "Docker 镜像内置依赖清单:"
+echo "  系统层:  libgl1, libglib2.0-0, ffmpeg, fonts-noto-cjk"
+echo "  Python:  FastAPI, SQLAlchemy, Pillow, rembg, dashscope, google-genai, yt-dlp, httpx"
+echo "  AI模型:  rembg/u2net (预下载), 阿里巴巴普惠体字体"
+
 BUILD_START=$(date +%s)
-$COMPOSE_CMD build --no-cache --parallel 2>&1 | while IFS= read -r line; do
-  echo "  $line"
-done
+if [ "$BACKEND_ONLY" = true ]; then
+  info "仅构建后端镜像（--backend）..."
+  $COMPOSE_CMD build --no-cache backend 2>&1 | while IFS= read -r line; do
+    echo "  $line"
+  done
+else
+  $COMPOSE_CMD build --no-cache --parallel 2>&1 | while IFS= read -r line; do
+    echo "  $line"
+  done
+fi
 BUILD_END=$(date +%s)
 
 ok "镜像构建完成（耗时 $((BUILD_END - BUILD_START)) 秒）"
@@ -289,21 +306,93 @@ ok "镜像构建完成（耗时 $((BUILD_END - BUILD_START)) 秒）"
 # =================== 5. 启动服务 ===================
 step "⑤ 启动服务"
 
-info "停止旧容器..."
-$COMPOSE_CMD down --remove-orphans 2>/dev/null || true
+if [ "$BACKEND_ONLY" = true ]; then
+  info "仅重启后端..."
+  $COMPOSE_CMD up -d --force-recreate backend
+else
+  info "停止旧容器..."
+  $COMPOSE_CMD down --remove-orphans 2>/dev/null || true
 
-# 重置数据库（如果指定了 --reset-db）
-if [ "$RESET_DB" = true ]; then
-  warn "正在重置数据库..."
-  docker volume rm auroravision_backend_uploads auroravision_backend_generated 2>/dev/null || true
-  ok "数据库已重置，所有用户数据已清除"
+  # 重置数据库（如果指定了 --reset-db）
+  if [ "$RESET_DB" = true ]; then
+    warn "正在重置数据库..."
+    docker volume rm auroravision_backend_uploads auroravision_backend_generated 2>/dev/null || true
+    ok "数据库已重置，所有用户数据已清除"
+  fi
+
+  info "启动所有服务..."
+  $COMPOSE_CMD up -d
 fi
 
-info "启动所有服务..."
-$COMPOSE_CMD up -d
+# =================== 5.5 数据库自动迁移 ===================
+step "⑤.5 数据库迁移"
 
-# =================== 6. 健康检查 ===================
-step "⑥ 健康检查"
+info "等待后端启动..."
+sleep 3
+
+# 获取后端容器名
+BACKEND_CONTAINER=$($COMPOSE_CMD ps -q backend 2>/dev/null || echo "")
+if [ -n "$BACKEND_CONTAINER" ]; then
+  info "检查数据库表结构..."
+
+  # 自动添加缺失的列（幂等，已存在则跳过）
+  MIGRATIONS=(
+    "ALTER TABLE tasks ADD COLUMN task_type VARCHAR(20) DEFAULT 'generate'"
+    "ALTER TABLE tasks ADD COLUMN progress INTEGER DEFAULT 0"
+  )
+
+  for sql in "${MIGRATIONS[@]}"; do
+    COL_NAME=$(echo "$sql" | grep -oP 'ADD COLUMN \K\w+')
+    docker exec "$BACKEND_CONTAINER" python -c "
+import sqlite3
+conn = sqlite3.connect('./data/auroravision.db')
+cursor = conn.cursor()
+try:
+    cursor.execute(\"$sql\")
+    conn.commit()
+    print(f'  + 添加列: $COL_NAME')
+except Exception as e:
+    if 'duplicate column' in str(e).lower():
+        print(f'  = 列已存在: $COL_NAME')
+    else:
+        print(f'  ! 迁移失败: {e}')
+conn.close()
+" 2>/dev/null || warn "迁移命令执行失败: $COL_NAME"
+  done
+
+  ok "数据库迁移完成"
+else
+  warn "未找到后端容器，跳过数据库迁移"
+fi
+
+# =================== 6. 依赖验证 ===================
+step "⑥ 依赖验证"
+
+if [ -n "$BACKEND_CONTAINER" ]; then
+  info "验证后端容器内关键依赖..."
+
+  # 检查系统依赖
+  docker exec "$BACKEND_CONTAINER" sh -c '
+    echo "  系统依赖:"
+    printf "    ffmpeg:     "; ffmpeg -version 2>&1 | head -1 | cut -d" " -f3 || echo "未安装!"
+    printf "    ffprobe:    "; ffprobe -version 2>&1 | head -1 | cut -d" " -f3 || echo "未安装!"
+    printf "    yt-dlp:     "; yt-dlp --version 2>/dev/null || echo "未安装!"
+    echo ""
+    echo "  Python 依赖:"
+    printf "    FastAPI:    "; python -c "import fastapi; print(fastapi.__version__)" 2>/dev/null || echo "未安装!"
+    printf "    Pillow:     "; python -c "import PIL; print(PIL.__version__)" 2>/dev/null || echo "未安装!"
+    printf "    httpx:      "; python -c "import httpx; print(httpx.__version__)" 2>/dev/null || echo "未安装!"
+    printf "    rembg:      "; python -c "import rembg; print(\"OK\")" 2>/dev/null || echo "未安装!"
+    printf "    dashscope:  "; python -c "import dashscope; print(dashscope.__version__)" 2>/dev/null || echo "未安装!"
+    printf "    google-genai:"; python -c "import google.genai; print(\" OK\")" 2>/dev/null || echo " 未安装!"
+    printf "    yt-dlp(py): "; python -c "import yt_dlp; print(yt_dlp.version.__version__)" 2>/dev/null || echo "未安装!"
+  ' 2>/dev/null || warn "依赖验证失败"
+
+  ok "依赖验证完成"
+fi
+
+# =================== 7. 健康检查 ===================
+step "⑦ 健康检查"
 
 MAX_WAIT=90
 WAITED=0
@@ -327,7 +416,7 @@ else
   warn "查看日志: $COMPOSE_CMD logs -f"
 fi
 
-# =================== 7. 完成 ===================
+# =================== 8. 完成 ===================
 echo ""
 echo -e "${GREEN}╔══════════════════════════════════════════════╗${NC}"
 echo -e "${GREEN}║                                              ║${NC}"
@@ -344,9 +433,10 @@ echo ""
 echo -e "  访问地址:  ${CYAN}${BOLD}${SITE_URL}${NC}"
 echo ""
 echo -e "  ${BOLD}常用命令:${NC}"
-echo "    查看日志      $COMPOSE_CMD logs -f"
-echo "    查看后端日志  $COMPOSE_CMD logs -f backend"
-echo "    重启服务      $COMPOSE_CMD restart"
-echo "    停止服务      $COMPOSE_CMD down"
-echo "    更新部署      bash deploy.sh"
+echo "    查看日志        $COMPOSE_CMD logs -f"
+echo "    查看后端日志    $COMPOSE_CMD logs -f backend"
+echo "    重启服务        $COMPOSE_CMD restart"
+echo "    停止服务        $COMPOSE_CMD down"
+echo "    更新全部        bash deploy.sh"
+echo "    仅更新后端      bash deploy.sh --backend"
 echo ""

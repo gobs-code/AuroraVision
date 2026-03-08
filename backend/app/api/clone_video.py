@@ -1,5 +1,5 @@
 """
-视频克隆翻拍 API 端点。
+视频爆款复刻 API 端点。
 分两步：1) 分析视频 → 2) 确认后生成克隆视频。
 """
 import os
@@ -210,7 +210,7 @@ async def generate_clone(
 
     # 扣除积分
     user.credits -= cost
-    credit_log = CreditLog(user_id=user.id, amount=-cost, reason=f"克隆翻拍视频（{len(selected_shots)}镜头）")
+    credit_log = CreditLog(user_id=user.id, amount=-cost, reason=f"爆款复刻视频（{len(selected_shots)}镜头）")
     db.add(credit_log)
     credit_log.task_id = task.id
 

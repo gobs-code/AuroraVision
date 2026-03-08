@@ -64,7 +64,7 @@
           <view class="vm-bar-icon">✨</view>
           <view class="vm-bar-body">
             <view class="vm-bar-title-row">
-              <text class="vm-bar-title">克隆翻拍</text>
+              <text class="vm-bar-title">爆款复刻</text>
               <text class="vm-bar-hot">HOT</text>
             </view>
             <text class="vm-bar-desc">分析爆款视频结构 · AI 一键复刻同款效果</text>
@@ -82,7 +82,7 @@
     <!-- ==================== 视频：已选模式指示器（置顶）==================== -->
     <view class="vmode-indicator" wx:if="{{activeTab === 'video' && videoModeSelected}}" bindtap="changeVideoMode">
       <text class="vmode-ind-icon">{{videoStyle === 'product' ? '🎬' : videoStyle === 'presenter' ? '🧑‍💼' : '🎭'}}</text>
-      <text class="vmode-ind-label">{{videoStyle === 'product' ? '产品展示' : videoStyle === 'presenter' ? '人物讲解' : '克隆翻拍'}}</text>
+      <text class="vmode-ind-label">{{videoStyle === 'product' ? '产品展示' : videoStyle === 'presenter' ? '人物讲解' : '爆款复刻'}}</text>
       <text class="vmode-ind-change">切换模式</text>
     </view>
 
@@ -332,7 +332,7 @@
       </view>
     </view>
 
-    <!-- ==================== 克隆翻拍：视频输入 ==================== -->
+    <!-- ==================== 爆款复刻：视频输入 ==================== -->
     <view class="section" wx:if="{{activeTab === 'video' && videoModeSelected && videoStyle === 'clone'}}">
       <view class="section-header"><text class="section-title">视频来源</text></view>
 
@@ -361,7 +361,7 @@
       </view>
     </view>
 
-    <!-- ==================== 克隆翻拍：分镜预览 ==================== -->
+    <!-- ==================== 爆款复刻：分镜预览 ==================== -->
     <view class="section" wx:if="{{activeTab === 'video' && videoModeSelected && videoStyle === 'clone' && cloneAnalyzed}}">
       <view class="section-header">
         <text class="section-title">分镜预览</text>
@@ -422,12 +422,12 @@
     <view class="generate-section" wx:if="{{activeTab !== 'video' || videoModeSelected}}">
       <text class="ai-disclaimer">本内容由 AI 生成，仅供参考</text>
 
-      <!-- 克隆翻拍模式的生成按钮 -->
+      <!-- 爆款复刻模式的生成按钮 -->
       <block wx:if="{{activeTab === 'video' && videoStyle === 'clone'}}">
         <button class="btn-generate {{cloneAnalyzed ? '' : 'btn-disabled'}}"
           bindtap="handleCloneGenerate" disabled="{{!cloneAnalyzed || generating}}">
           <text wx:if="{{generating}}">生成中...</text>
-          <text wx:else>开始克隆翻拍</text>
+          <text wx:else>开始爆款复刻</text>
           <text class="btn-sub">{{cloneEstimatedCredits}} 积分 · 约 {{cloneTotalShots * 30}}s</text>
         </button>
       </block>
@@ -445,4 +445,22 @@
 
     <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
   </scroll-view>
+
+  <!-- ═══ 自定义全屏图片预览器 ═══ -->
+  <view wx:if="{{previewVisible}}" class="img-preview-mask" catchtap="closePreview">
+    <view class="img-preview-top" catchtap="">
+      <text class="img-preview-counter">{{previewCurrent + 1}} / {{previewUrls.length}}</text>
+      <view class="img-preview-close" bindtap="closePreview">✕</view>
+    </view>
+    <swiper class="img-preview-swiper" current="{{previewCurrent}}" bindchange="onPreviewChange"
+      duration="250" catchtap="">
+      <swiper-item wx:for="{{previewUrls}}" wx:key="index">
+        <image src="{{item}}" mode="aspectFit" class="img-preview-full" />
+      </swiper-item>
+    </swiper>
+    <view wx:if="{{previewCurrent > 0}}" class="img-preview-arrow img-preview-arrow-left"
+      catchtap="previewPrev">‹</view>
+    <view wx:if="{{previewCurrent < previewUrls.length - 1}}" class="img-preview-arrow img-preview-arrow-right"
+      catchtap="previewNext">›</view>
+  </view>
 </view>

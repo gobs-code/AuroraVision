@@ -45,6 +45,10 @@ Page({
     // 视频生成步骤动画
     videoStep: 0,
     videoStepText: "准备素材中...",
+    // 自定义图片预览
+    previewVisible: false,
+    previewUrls: [],
+    previewCurrent: 0,
   },
 
   _timer: null,
@@ -291,14 +295,67 @@ Page({
     return "完成！";
   },
 
-  // ── 预览图片 ──
+  // ── 预览图片（自定义全屏预览器）──
   previewImage(e) {
     const url = e.currentTarget.dataset.url;
     const urls = [
       ...this.data.mainImages.map((i) => i.url),
       ...this.data.detailImages.map((i) => i.url),
     ];
-    wx.previewImage({ current: url, urls });
+    const idx = urls.indexOf(url);
+    this.setData({
+      previewVisible: true,
+      previewUrls: urls,
+      previewCurrent: idx >= 0 ? idx : 0,
+    });
+  },
+
+  onPreviewChange(e) {
+    this.setData({ previewCurrent: e.detail.current });
+  },
+
+  previewPrev() {
+    const { previewCurrent, previewUrls } = this.data;
+    if (previewCurrent > 0) {
+      this.setData({ previewCurrent: previewCurrent - 1 });
+    }
+  },
+
+  previewNext() {
+    const { previewCurrent, previewUrls } = this.data;
+    if (previewCurrent < previewUrls.length - 1) {
+      this.setData({ previewCurrent: previewCurrent + 1 });
+    }
+  },
+
+  closePreview() {
+    this.setData({ previewVisible: false });
+  },
+
+  saveCurrentImage() {
+    const url = this.data.previewUrls[this.data.previewCurrent];
+    if (!url) return;
+    wx.showLoading({ title: "保存中..." });
+    wx.downloadFile({
+      url,
+      success: (res) => {
+        wx.saveImageToPhotosAlbum({
+          filePath: res.tempFilePath,
+          success: () => {
+            wx.hideLoading();
+            wx.showToast({ title: "已保存", icon: "success" });
+          },
+          fail: () => {
+            wx.hideLoading();
+            wx.showToast({ title: "保存失败", icon: "none" });
+          },
+        });
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: "下载失败", icon: "none" });
+      },
+    });
   },
 
   // ── 保存到相册 ──

@@ -210,4 +210,32 @@
 
     <view style="height: calc(20rpx + env(safe-area-inset-bottom))"></view>
   </scroll-view>
+
+  <!-- ═══ 自定义全屏图片预览器 ═══ -->
+  <view wx:if="{{previewVisible}}" class="img-preview-mask" catchtap="closePreview">
+    <!-- 顶部栏 -->
+    <view class="img-preview-top" catchtap="">
+      <text class="img-preview-counter">{{previewCurrent + 1}} / {{previewUrls.length}}</text>
+      <view class="img-preview-close" bindtap="closePreview">✕</view>
+    </view>
+
+    <!-- Swiper -->
+    <swiper class="img-preview-swiper" current="{{previewCurrent}}" bindchange="onPreviewChange"
+      duration="250" catchtap="">
+      <swiper-item wx:for="{{previewUrls}}" wx:key="index">
+        <image src="{{item}}" mode="aspectFit" class="img-preview-full" />
+      </swiper-item>
+    </swiper>
+
+    <!-- 左右箭头 -->
+    <view wx:if="{{previewCurrent > 0}}" class="img-preview-arrow img-preview-arrow-left"
+      catchtap="previewPrev">‹</view>
+    <view wx:if="{{previewCurrent < previewUrls.length - 1}}" class="img-preview-arrow img-preview-arrow-right"
+      catchtap="previewNext">›</view>
+
+    <!-- 底部操作栏 -->
+    <view class="img-preview-bottom" catchtap="">
+      <view class="img-preview-save" bindtap="saveCurrentImage">保存图片</view>
+    </view>
+  </view>
 </view>

@@ -175,17 +175,26 @@ class QwenProvider(AIProvider):
             print(f"Detail page planning error: {e}")
             return {"modules": []}
 
-    async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
+    async def generate_video_script(self, product_info: dict, images: list[str], video_duration: int = 30) -> dict:
         """Generate video storyboard script."""
-        prompt = f"""基于以下商品信息，生成一个15-30秒的商品短视频分镜脚本：
+        if video_duration <= 15:
+            scene_count = "3-5"
+        elif video_duration >= 60:
+            scene_count = "10-15"
+        else:
+            scene_count = "6-8"
+
+        prompt = f"""基于以下商品信息，生成一个严格{video_duration}秒的商品短视频分镜脚本：
 
 商品品类：{product_info.get('category', '未知')}
 商品特征：{', '.join(product_info.get('features', []))}
 可用素材数量：{len(images)}张图片
 
+⚠️ 重要：所有分镜的 duration 之和必须精确等于 {video_duration} 秒！
+
 请输出JSON格式（不要输出其他内容）：
 {{
-  "total_duration": 20,
+  "total_duration": {video_duration},
   "scenes": [
     {{
       "scene_id": 1,
@@ -198,7 +207,7 @@ class QwenProvider(AIProvider):
   ]
 }}
 
-请生成5-8个分镜，动效可选：zoom_in, zoom_out, pan_left, pan_right, fade_in, fade_out"""
+请生成{scene_count}个分镜，所有duration之和必须精确等于{video_duration}秒。动效可选：zoom_in, zoom_out, pan_left, pan_right, fade_in, fade_out"""
 
         try:
             response = Generation.call(
@@ -218,7 +227,7 @@ class QwenProvider(AIProvider):
             return json.loads(content.strip())
         except Exception as e:
             print(f"Video script generation error: {e}")
-            return {"total_duration": 15, "scenes": []}
+            return {"total_duration": video_duration, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
         """Fallback when VL model fails."""

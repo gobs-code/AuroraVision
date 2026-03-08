@@ -10,6 +10,8 @@ import logging
 import subprocess
 from typing import Optional
 
+import re
+
 import httpx
 
 from app.config import get_settings
@@ -26,6 +28,62 @@ MAX_VIDEO_SIZE = 100 * 1024 * 1024
 MAX_DURATION = 120
 
 
+def extract_url_from_share_text(text: str) -> str:
+    """
+    从短视频平台分享文本中提取真实 URL。
+
+    常见分享文本格式：
+    - 抖音: "4.89 N@W.ZZ nqr:/ 08/05 【抖音商城】https://v.douyin.com/xxxx/"
+    - 快手: "5.32 复制此链接... https://v.kuaishou.com/xxxx"
+    - 小红书: "67 发布了一条... http://xhslink.com/xxxx"
+    - 直接URL: "https://www.douyin.com/video/1234567"
+    """
+    if not text:
+        return ""
+
+    text = text.strip()
+
+    # 如果本身就是一个干净的URL，直接返回
+    if text.startswith("http://") or text.startswith("https://"):
+        # 可能URL后面有空格+其他文字，取第一个URL
+        match = re.match(r'(https?://\S+)', text)
+        return match.group(1).rstrip('/') if match else text
+
+    # 从分享文本中提取URL（支持各种平台的分享格式）
+    url_pattern = r'(https?://[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+)'
+    urls = re.findall(url_pattern, text)
+
+    if not urls:
+        # 尝试更宽松的匹配
+        url_pattern_loose = r'(https?://\S+)'
+        urls = re.findall(url_pattern_loose, text)
+
+    if urls:
+        # 优先返回短视频平台的链接
+        platform_keywords = [
+            "douyin.com", "iesdouyin.com", "v.douyin",
+            "kuaishou.com", "gifshow.com", "v.kuaishou",
+            "xiaohongshu.com", "xhslink.com",
+            "channels.weixin.qq.com", "finder.video", "weixin.qq.com",
+            "tiktok.com",
+            "bilibili.com", "b23.tv",
+        ]
+        for url in urls:
+            url_clean = url.rstrip('/')
+            if any(kw in url_clean.lower() for kw in platform_keywords):
+                logger.info(f"[DOWNLOADER] Extracted platform URL from share text: {url_clean}")
+                return url_clean
+
+        # 没找到平台链接，返回第一个URL
+        url_clean = urls[0].rstrip('/')
+        logger.info(f"[DOWNLOADER] Extracted URL from share text: {url_clean}")
+        return url_clean
+
+    # 没有找到URL
+    logger.warning(f"[DOWNLOADER] No URL found in text: {text[:100]}")
+    return ""
+
+
 def _is_direct_video_url(url: str) -> bool:
     """判断是否是可直接下载的视频CDN链接。"""
     from urllib.parse import urlparse, parse_qs
@@ -36,16 +94,42 @@ def _is_direct_video_url(url: str) -> bool:
 
 
 def _is_platform_url(url: str) -> bool:
-    """判断是否是需要 yt-dlp 解析的平台链接。"""
+    """判断是否是需要解析的短视频平台链接。"""
     platforms = [
-        "douyin.com", "iesdouyin.com",
-        "kuaishou.com", "gifshow.com",
+        # 抖音
+        "douyin.com", "iesdouyin.com", "v.douyin",
+        # 快手
+        "kuaishou.com", "gifshow.com", "v.kuaishou",
+        # 小红书
         "xiaohongshu.com", "xhslink.com",
+        # 微信视频号
+        "channels.weixin.qq.com", "finder.video.qq.com",
+        "weixin.qq.com/sph",
+        # TikTok
         "tiktok.com",
+        # B站
         "bilibili.com", "b23.tv",
     ]
     url_lower = url.lower()
     return any(p in url_lower for p in platforms)
+
+
+def _detect_platform(url: str) -> str:
+    """检测URL属于哪个平台，返回平台名称。"""
+    url_lower = url.lower()
+    if any(k in url_lower for k in ["douyin.com", "iesdouyin.com"]):
+        return "douyin"
+    if any(k in url_lower for k in ["kuaishou.com", "gifshow.com"]):
+        return "kuaishou"
+    if any(k in url_lower for k in ["xiaohongshu.com", "xhslink.com"]):
+        return "xiaohongshu"
+    if any(k in url_lower for k in ["channels.weixin.qq.com", "finder.video", "weixin.qq.com/sph"]):
+        return "wechat_channels"
+    if "tiktok.com" in url_lower:
+        return "tiktok"
+    if any(k in url_lower for k in ["bilibili.com", "b23.tv"]):
+        return "bilibili"
+    return "unknown"
 
 
 def get_video_metadata(video_path: str) -> dict:
@@ -119,8 +203,13 @@ def normalize_video(input_path: str, output_path: str) -> bool:
 async def validate_video_url(url: str) -> dict:
     """
     快速验证URL可用性，返回元信息（不下载完整视频）。
+    支持分享文本，会自动提取URL。
     返回: {valid, platform, error?}
     """
+    # 从分享文本中提取URL
+    extracted = extract_url_from_share_text(url)
+    if extracted:
+        url = extracted
     if not url or not url.startswith("http"):
         return {"valid": False, "error": "无效的URL"}
 
@@ -148,11 +237,20 @@ async def validate_video_url(url: str) -> dict:
 async def download_video(url: str, save_dir: str) -> tuple[Optional[str], dict]:
     """
     下载视频并标准化为 H.264 MP4。
+    支持直接URL和分享文本（会自动提取URL）。
     返回: (本地路径, metadata) 或 (None, {error: ...})
     """
     os.makedirs(save_dir, exist_ok=True)
     raw_path = os.path.join(save_dir, f"raw_{uuid.uuid4().hex[:8]}.mp4")
     final_path = os.path.join(save_dir, "video.mp4")
+
+    # 从分享文本中提取真实URL
+    extracted = extract_url_from_share_text(url)
+    if extracted:
+        logger.info(f"[DOWNLOADER] Using extracted URL: {extracted}")
+        url = extracted
+    else:
+        return None, {"error": "无法从输入中提取视频链接，请粘贴完整的分享链接或视频直链"}
 
     try:
         if _is_direct_video_url(url):
@@ -161,11 +259,18 @@ async def download_video(url: str, save_dir: str) -> tuple[Optional[str], dict]:
             await _download_http(url, raw_path)
 
         elif _is_platform_url(url):
-            # yt-dlp 下载
-            logger.info(f"[DOWNLOADER] yt-dlp download: {url[:100]}")
+            # 短视频平台下载
+            platform = _detect_platform(url)
+            platform_names = {
+                "douyin": "抖音", "kuaishou": "快手",
+                "xiaohongshu": "小红书", "wechat_channels": "视频号",
+                "tiktok": "TikTok", "bilibili": "B站",
+            }
+            pname = platform_names.get(platform, "短视频")
+            logger.info(f"[DOWNLOADER] Platform download ({pname}): {url[:100]}")
             success = await _download_ytdlp(url, raw_path)
             if not success:
-                return None, {"error": "短视频平台链接解析失败，请尝试复制视频直链"}
+                return None, {"error": f"{pname}视频解析失败，请尝试在APP内复制视频直链或直接上传本地视频"}
 
         else:
             # 先尝试直接下载，失败再尝试 yt-dlp
@@ -228,9 +333,52 @@ async def _download_http(url: str, save_path: str):
     logger.info(f"[DOWNLOADER] HTTP download complete: {total} bytes")
 
 
-async def _download_ytdlp(url: str, save_path: str) -> bool:
-    """用 yt-dlp 下载短视频平台的视频。"""
+async def _resolve_short_url(url: str) -> str:
+    """
+    通过 HTTP 重定向解析短链接，获取最终URL。
+    例如 v.douyin.com/xxx → www.douyin.com/video/123
+    """
     try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) "
+                          "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
+        }
+        async with httpx.AsyncClient(
+            timeout=15, follow_redirects=True, headers=headers
+        ) as client:
+            resp = await client.get(url)
+            final_url = str(resp.url)
+            if final_url != url:
+                logger.info(f"[DOWNLOADER] Short URL resolved: {url} → {final_url}")
+            return final_url
+    except Exception as e:
+        logger.warning(f"[DOWNLOADER] Short URL resolve failed: {e}")
+        return url
+
+
+async def _download_ytdlp(url: str, save_path: str) -> bool:
+    """用 yt-dlp 下载短视频平台的视频。支持多种平台特殊处理。"""
+    platform = _detect_platform(url)
+
+    # 微信视频号需要特殊处理 — yt-dlp 不直接支持
+    if platform == "wechat_channels":
+        logger.warning("[DOWNLOADER] WeChat Channels detected, trying redirect resolve first")
+        resolved = await _resolve_short_url(url)
+        # 尝试从页面提取视频直链
+        success = await _try_extract_video_from_page(resolved, save_path)
+        if success:
+            return True
+        # 回退到 yt-dlp 尝试
+        logger.info("[DOWNLOADER] Page extract failed, trying yt-dlp as fallback")
+
+    # 先尝试解析短链获取完整URL（提高yt-dlp成功率）
+    if any(k in url for k in ["v.douyin", "v.kuaishou", "xhslink", "b23.tv"]):
+        resolved = await _resolve_short_url(url)
+        if resolved != url:
+            url = resolved
+
+    try:
+        # 基础参数
         cmd = [
             "yt-dlp",
             "--no-playlist",
@@ -239,27 +387,124 @@ async def _download_ytdlp(url: str, save_path: str) -> bool:
             "-o", save_path,
             "--no-check-certificates",
             "--socket-timeout", "30",
-            url,
+            "--retries", "3",
+            "--extractor-retries", "3",
         ]
+
+        # 平台特殊参数
+        if platform == "douyin":
+            cmd.extend([
+                "--user-agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) "
+                                "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
+            ])
+        elif platform == "kuaishou":
+            cmd.extend([
+                "--user-agent", "Mozilla/5.0 (Linux; Android 13; Pixel 7) "
+                                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36",
+            ])
+        elif platform == "xiaohongshu":
+            cmd.extend([
+                "--user-agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) "
+                                "AppleWebKit/605.1.15 (KHTML, like Gecko)",
+            ])
+
+        cmd.append(url)
+
+        logger.info(f"[DOWNLOADER] yt-dlp {platform}: {url[:80]}...")
+
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=120)
+        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=180)
+
         if proc.returncode == 0 and os.path.exists(save_path):
-            logger.info(f"[DOWNLOADER] yt-dlp success: {save_path}")
+            size = os.path.getsize(save_path)
+            logger.info(f"[DOWNLOADER] yt-dlp success: {save_path}, size={size}")
             return True
-        logger.error(f"[DOWNLOADER] yt-dlp failed: {stderr.decode()[:300]}")
-        return False
+
+        stderr_text = stderr.decode()[:500]
+        logger.error(f"[DOWNLOADER] yt-dlp failed ({platform}): {stderr_text}")
+
+        # yt-dlp 失败后，尝试从页面直接提取视频
+        logger.info("[DOWNLOADER] Trying page video extraction as fallback...")
+        return await _try_extract_video_from_page(url, save_path)
+
     except asyncio.TimeoutError:
         logger.error("[DOWNLOADER] yt-dlp timeout")
         return False
     except FileNotFoundError:
-        logger.error("[DOWNLOADER] yt-dlp not installed")
-        return False
+        logger.error("[DOWNLOADER] yt-dlp not installed! Install with: pip install yt-dlp")
+        # 回退到页面提取
+        return await _try_extract_video_from_page(url, save_path)
     except Exception as e:
         logger.error(f"[DOWNLOADER] yt-dlp error: {e}")
+        return False
+
+
+async def _try_extract_video_from_page(url: str, save_path: str) -> bool:
+    """
+    通过访问页面源码，提取视频直链下载。
+    适用于 yt-dlp 不支持或失败的场景。
+    """
+    try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) "
+                          "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        }
+        async with httpx.AsyncClient(
+            timeout=20, follow_redirects=True, headers=headers
+        ) as client:
+            resp = await client.get(url)
+            if resp.status_code != 200:
+                return False
+
+            html = resp.text
+
+            # 尝试从 HTML/JSON 中提取视频URL
+            video_patterns = [
+                # 抖音 playAddr
+                r'"playAddr":\s*\[\{"src":"([^"]+)"',
+                r'"play_addr":\s*\{"url_list":\s*\["([^"]+)"',
+                r'"video_play_addr":\s*\{"url_list":\s*\["([^"]+)"',
+                # 快手
+                r'"photoUrl":\s*"([^"]+\.mp4[^"]*)"',
+                r'"url":\s*"(https?://[^"]+\.mp4[^"]*)"',
+                # 通用 video src
+                r'<video[^>]+src="(https?://[^"]+)"',
+                r'"videoUrl":\s*"([^"]+)"',
+                r'"video_url":\s*"([^"]+)"',
+                # og:video
+                r'<meta[^>]+property="og:video"[^>]+content="([^"]+)"',
+                r'<meta[^>]+content="([^"]+)"[^>]+property="og:video"',
+                # JSON-LD
+                r'"contentUrl":\s*"([^"]+\.mp4[^"]*)"',
+            ]
+
+            for pattern in video_patterns:
+                match = re.search(pattern, html)
+                if match:
+                    video_url = match.group(1)
+                    # 处理转义
+                    video_url = video_url.replace("\\u002F", "/").replace("\\/", "/")
+                    if video_url.startswith("//"):
+                        video_url = "https:" + video_url
+
+                    logger.info(f"[DOWNLOADER] Page extract found video: {video_url[:100]}")
+                    try:
+                        await _download_http(video_url, save_path)
+                        if os.path.exists(save_path) and os.path.getsize(save_path) > 1024:
+                            logger.info(f"[DOWNLOADER] Page extract download success: {save_path}")
+                            return True
+                    except Exception as de:
+                        logger.warning(f"[DOWNLOADER] Page extract download failed: {de}")
+                        continue
+
+        return False
+    except Exception as e:
+        logger.error(f"[DOWNLOADER] Page extract error: {e}")
         return False
 
 

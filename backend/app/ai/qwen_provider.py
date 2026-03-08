@@ -619,7 +619,7 @@ class QwenProvider(AIProvider):
             return ""
 
     async def generate_product_video(self, image_path: str, prompt: str,
-                                       save_path: str) -> str:
+                                       save_path: str, video_duration: int = 30) -> str:
         """Use Grok Video to generate a product short video from image + prompt.
 
         Sends a product image + text prompt to Grok video model via
@@ -659,6 +659,9 @@ class QwenProvider(AIProvider):
             img_type = "jpeg"
             logger.info(f"[GROK-VIDEO] Image compressed to {len(img_bytes)//1024}KB for upload")
 
+            # 映射时长到API支持的秒数区间
+            duration_str = f"{video_duration}s"
+
             request_body = json.dumps({
                 "model": settings.GROK_VIDEO_MODEL,
                 "messages": [
@@ -679,6 +682,9 @@ class QwenProvider(AIProvider):
                     }
                 ],
                 "stream": True,
+                "generation_config": {
+                    "duration": duration_str,
+                },
             })
 
             headers = {
@@ -995,13 +1001,30 @@ photorealistic commercial photography, 8K quality
             logger.error(f"[QWEN-TEXT] Detail page planning error: {e}")
             return {"modules": []}
 
-    async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
+    async def generate_video_script(self, product_info: dict, images: list[str], video_duration: int = 30) -> dict:
         """Generate video storyboard script for Ken Burns fallback rendering."""
         category = product_info.get('category', '未知')
         features = ', '.join(product_info.get('features', []))
         num_images = len(images)
 
-        prompt = f"""你是顶级电商短视频导演。基于以下商品信息，设计一个20秒的商品展示短视频分镜脚本。
+        # 根据时长动态调整分镜数量和节奏
+        if video_duration <= 15:
+            scene_count = "3-5"
+            opening = "开场1-2秒"
+            middle = f"中段{video_duration - 4}秒"
+            closing = "收尾2秒"
+        elif video_duration >= 60:
+            scene_count = "12-16"
+            opening = "开场3-5秒"
+            middle = f"中段{video_duration - 10}秒"
+            closing = "收尾5秒"
+        else:
+            scene_count = "6-10"
+            opening = "开场2-3秒"
+            middle = f"中段{video_duration - 6}秒"
+            closing = "收尾3秒"
+
+        prompt = f"""你是顶级电商短视频导演。基于以下商品信息，设计一个严格{video_duration}秒的商品展示短视频分镜脚本。
 这是一个用Ken Burns效果（缩放+平移）制作的高级感幻灯片视频。
 
 ## 商品信息
@@ -1009,12 +1032,15 @@ photorealistic commercial photography, 8K quality
 - 特征：{features}
 - 可用素材：{num_images}张图片（编号0到{num_images-1}）
 
+## ⚠️ 时长硬性要求
+所有分镜的 duration 之和必须精确等于 {video_duration} 秒，不能多也不能少！
+
 ## 分镜设计原则（参考天猫/抖音爆款短视频节奏）
 
 ### 节奏要求
-- 开场2-3秒：快速抓住注意力，用最震撼的全景图，慢速zoom_in聚焦产品
-- 中段10-12秒：交替使用不同运镜（zoom_in → pan_left → zoom_out → pan_right），每个分镜2-3秒，节奏感强
-- 收尾3-4秒：回到全景，慢速zoom_out，配合总结性文案
+- {opening}：快速抓住注意力，用最震撼的全景图，慢速zoom_in聚焦产品
+- {middle}：交替使用不同运镜（zoom_in → pan_left → zoom_out → pan_right），节奏感强
+- {closing}：回到全景，慢速zoom_out，配合总结性文案
 
 ### 文案要求
 - text字段：简短有力的屏幕文字，每条不超过8个中文字
@@ -1033,7 +1059,7 @@ photorealistic commercial photography, 8K quality
 
 请输出JSON格式（只输出JSON，不要其他内容）：
 {{
-  "total_duration": 20,
+  "total_duration": {video_duration},
   "scenes": [
     {{
       "scene_id": 1,
@@ -1046,7 +1072,7 @@ photorealistic commercial photography, 8K quality
   ]
 }}
 
-生成6-8个分镜，总时长约20秒。image_index在0到{num_images-1}之间轮换使用。"""
+生成{scene_count}个分镜，所有duration之和必须精确等于{video_duration}秒。image_index在0到{num_images-1}之间轮换使用。"""
 
         try:
             response = await asyncio.to_thread(
@@ -1061,11 +1087,11 @@ photorealistic commercial photography, 8K quality
 
             if response is None:
                 logger.error("[QWEN-TEXT] Video script generation returned None")
-                return {"total_duration": 15, "scenes": []}
+                return {"total_duration": video_duration, "scenes": []}
 
             if hasattr(response, 'status_code') and response.status_code != 200:
                 logger.error(f"[QWEN-TEXT] Video script error: {getattr(response, 'code', '?')}")
-                return {"total_duration": 15, "scenes": []}
+                return {"total_duration": video_duration, "scenes": []}
 
             content = response.output.choices[0].message.content.strip()
             if content.startswith("```json"):
@@ -1077,7 +1103,7 @@ photorealistic commercial photography, 8K quality
             return json.loads(content.strip())
         except Exception as e:
             logger.error(f"[QWEN-TEXT] Video script generation error: {e}")
-            return {"total_duration": 15, "scenes": []}
+            return {"total_duration": video_duration, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
         """Fallback when VL model fails. Uses professional photography prompts."""

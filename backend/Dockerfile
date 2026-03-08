@@ -10,7 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-noto-cjk-extra \
     ffmpeg \
     wget \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir yt-dlp
 
 # Download bold/heavy Chinese fonts for professional text overlays
 RUN mkdir -p /usr/share/fonts/custom && \

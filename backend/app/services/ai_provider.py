@@ -50,7 +50,7 @@ class AIProvider(ABC):
         pass
 
     @abstractmethod
-    async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
+    async def generate_video_script(self, product_info: dict, images: list[str], video_duration: int = 30) -> dict:
         """
         Generate video storyboard script.
         Returns: {scenes: [{image, effect, text, voiceover, duration}]}

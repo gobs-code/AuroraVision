@@ -97,6 +97,7 @@ async def run_generation(
     detail_modules: list[str] = None,
     detail_style: str = "modern",
     video_style: str = "product",
+    video_duration: int = 30,
 ):
     """Background task to run the full generation pipeline.
     三路并行：主图 / 详情页 / 视频 同时生成，每张图完成立即写入 DB。
@@ -171,6 +172,7 @@ async def run_generation(
                     uploaded_image_urls=image_urls,
                     save_partial_fn=save_partial,
                     video_style=video_style,
+                    video_duration=video_duration,
                 )
                 return ("video", video_result)
             parallel_tasks.append(_gen_video())
@@ -243,7 +245,7 @@ async def run_generation(
 
 
 # ═══════════════════════════════════════════
-# 视频克隆翻拍 Worker
+# 视频爆款复刻 Worker
 # ═══════════════════════════════════════════
 
 async def run_clone_analysis(

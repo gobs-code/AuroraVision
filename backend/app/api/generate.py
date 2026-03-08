@@ -81,6 +81,7 @@ async def create_generate_task(
         ws_manager=manager,
         detail_modules=req.detail_modules, detail_style=req.detail_style,
         video_style=req.video_style,
+        video_duration=req.video_duration,
     )
 
     return GenerateResponse(task_id=task.id)

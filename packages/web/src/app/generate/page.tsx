@@ -56,7 +56,7 @@ const DURATION_OPTIONS = [
 const VIDEO_STYLES = [
   { id: "product", label: "产品展示", icon: "📸", desc: "AI 自动生成环绕拍摄·产品特写视频", features: ["多角度展示", "场景自选", "智能配音"], iconBg: "bg-indigo-50" },
   { id: "presenter", label: "人物讲解", icon: "🎙️", desc: "AI 生成真人模特手持展示讲解视频", features: ["自动脚本", "多种人设", "展示方式"], iconBg: "bg-orange-50" },
-  { id: "clone", label: "克隆翻拍", icon: "✨", desc: "分析爆款视频结构·AI 一键复刻同款效果", features: ["智能分镜", "一键复刻", "风格迁移"], tag: "HOT", iconBg: "bg-violet-50" },
+  { id: "clone", label: "爆款复刻", icon: "✨", desc: "分析爆款视频结构·AI 一键复刻同款效果", features: ["智能分镜", "一键复刻", "风格迁移"], tag: "HOT", iconBg: "bg-violet-50" },
 ];
 
 const VOICE_OPTIONS = [
@@ -1187,7 +1187,7 @@ export default function GeneratePage() {
                   {generating ? (
                     <><Loader2 className="w-5 h-5 animate-spin" />正在跳转...</>
                   ) : (
-                    <><Wand2 className="w-5 h-5" />开始克隆翻拍<ArrowRight className="w-4 h-4" /></>
+                    <><Wand2 className="w-5 h-5" />开始爆款复刻<ArrowRight className="w-4 h-4" /></>
                   )}
                 </span>
               </button>

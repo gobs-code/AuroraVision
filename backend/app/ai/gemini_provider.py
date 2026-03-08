@@ -352,17 +352,30 @@ class GeminiProvider(AIProvider):
             logger.error(f"[GEMINI-TEXT] Detail page planning error: {e}")
             return {"modules": []}
 
-    async def generate_video_script(self, product_info: dict, images: list[str]) -> dict:
+    async def generate_video_script(self, product_info: dict, images: list[str], video_duration: int = 30) -> dict:
         """Generate video storyboard script."""
-        prompt = f"""基于以下商品信息，生成一个15-30秒的商品短视频分镜脚本：
+        # 根据总时长计算分镜数量和每镜时长
+        if video_duration <= 15:
+            scene_count = "3-5"
+            avg_duration = 3
+        elif video_duration >= 60:
+            scene_count = "10-15"
+            avg_duration = 5
+        else:
+            scene_count = "6-8"
+            avg_duration = 4
+
+        prompt = f"""基于以下商品信息，生成一个严格{video_duration}秒的商品短视频分镜脚本：
 
 商品品类：{product_info.get('category', '未知')}
 商品特征：{', '.join(product_info.get('features', []))}
 可用素材数量：{len(images)}张图片
 
+⚠️ 重要：所有分镜的 duration 之和必须精确等于 {video_duration} 秒！
+
 请输出JSON格式（不要输出其他内容，不要用```包裹）：
 {{
-  "total_duration": 20,
+  "total_duration": {video_duration},
   "scenes": [
     {{
       "scene_id": 1,
@@ -370,12 +383,13 @@ class GeminiProvider(AIProvider):
       "effect": "zoom_in",
       "text": "画面上的文字",
       "voiceover": "配音文本",
-      "duration": 3
+      "duration": {avg_duration}
     }}
   ]
 }}
 
-请生成5-8个分镜，动效可选：zoom_in, zoom_out, pan_left, pan_right, fade_in, fade_out"""
+请生成{scene_count}个分镜，每个分镜的duration合理分配，所有duration之和必须精确等于{video_duration}秒。
+动效可选：zoom_in, zoom_out, pan_left, pan_right, fade_in, fade_out"""
 
         try:
             response = await asyncio.to_thread(
@@ -398,7 +412,7 @@ class GeminiProvider(AIProvider):
             return json.loads(content.strip())
         except Exception as e:
             logger.error(f"[GEMINI-TEXT] Video script generation error: {e}")
-            return {"total_duration": 15, "scenes": []}
+            return {"total_duration": video_duration, "scenes": []}
 
     def _fallback_analysis(self, selling_points: str) -> dict:
         """Fallback when vision model fails."""
