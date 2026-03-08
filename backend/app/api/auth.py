@@ -1,7 +1,11 @@
+import os
+import uuid
 import logging
 import re
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+import aiofiles
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -277,6 +281,16 @@ class UpdateProfileRequest(BaseModel):
     avatar: str | None = None
 
 
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+
+
+class ChangePhoneRequest(BaseModel):
+    new_phone: str
+    code: str  # 新手机号的短信验证码
+
+
 @router.put("/me", response_model=UserResponse)
 async def update_me(
     req: UpdateProfileRequest,
@@ -298,3 +312,197 @@ async def update_me(
     await db.commit()
     await db.refresh(user)
     return UserResponse.model_validate(user)
+
+
+@router.post("/avatar")
+async def upload_avatar(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """上传头像并自动更新用户资料。
+
+    小程序端通过 wx.uploadFile 发送 multipart/form-data，
+    本接口接收文件后保存并更新用户 avatar 字段。
+    """
+    # 读取 Content-Type 获取 boundary
+    raw_ct = ""
+    for key, val in request.scope.get("headers", []):
+        if key == b"content-type":
+            raw_ct = val.decode("utf-8", errors="replace")
+            break
+
+    body = await request.body()
+    if not body:
+        raise HTTPException(status_code=400, detail="请求体为空")
+
+    # 提取 boundary
+    boundary = None
+    if "boundary=" in raw_ct:
+        boundary = raw_ct.split("boundary=")[-1].strip().strip('"')
+    if not boundary and body.startswith(b"--"):
+        end = body.find(b"\r\n")
+        if end > 2:
+            boundary = body[2:end].decode("utf-8", errors="replace")
+
+    if not boundary:
+        raise HTTPException(status_code=400, detail="无法解析上传数据")
+
+    # 手动解析 multipart
+    import re as _re
+    sep = f"--{boundary}".encode()
+    parts = body.split(sep)
+    file_data, filename, file_ct = None, None, None
+
+    for part in parts:
+        part = part.strip(b"\r\n")
+        if not part or part == b"--":
+            continue
+        header_end = part.find(b"\r\n\r\n")
+        if header_end < 0:
+            continue
+        raw_headers = part[:header_end].decode("utf-8", errors="replace")
+        data = part[header_end + 4:]
+        if data.endswith(b"\r\n"):
+            data = data[:-2]
+        if 'name="file"' not in raw_headers:
+            continue
+        m = _re.search(r'filename="([^"]*)"', raw_headers)
+        filename = m.group(1) if m else "avatar.jpg"
+        ct_match = _re.search(r"Content-Type:\s*(\S+)", raw_headers, _re.IGNORECASE)
+        file_ct = ct_match.group(1) if ct_match else "image/jpeg"
+        file_data = data
+        break
+
+    if file_data is None:
+        raise HTTPException(status_code=400, detail="未找到上传文件")
+
+    allowed = {"image/jpeg", "image/png", "image/webp", "application/octet-stream"}
+    if file_ct not in allowed:
+        raise HTTPException(status_code=400, detail="仅支持 JPG/PNG/WebP 格式")
+
+    if len(file_data) > settings.MAX_UPLOAD_SIZE:
+        raise HTTPException(status_code=400, detail="文件大小不能超过 10MB")
+
+    # 保存文件
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "jpg"
+    if ext not in {"jpg", "jpeg", "png", "webp"}:
+        ext = "jpg"
+    file_id = str(uuid.uuid4())
+    save_name = f"{file_id}.{ext}"
+
+    user_dir = os.path.join(settings.UPLOAD_DIR, user.id)
+    os.makedirs(user_dir, exist_ok=True)
+    filepath = os.path.join(user_dir, save_name)
+
+    async with aiofiles.open(filepath, "wb") as f:
+        await f.write(file_data)
+
+    avatar_url = f"/api/files/{user.id}/{save_name}"
+
+    # 更新用户头像
+    user.avatar = avatar_url
+    await db.commit()
+    await db.refresh(user)
+
+    return JSONResponse(content={"avatar_url": avatar_url})
+
+
+# ═══════════════════════════════════════════
+# 修改密码
+# ═══════════════════════════════════════════
+@router.put("/password", response_model=MessageResponse)
+async def change_password(
+    req: ChangePasswordRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """修改密码：需提供旧密码和新密码。"""
+    if len(req.new_password) < 6:
+        raise HTTPException(status_code=400, detail="新密码长度不能少于6位")
+    if len(req.new_password) > 64:
+        raise HTTPException(status_code=400, detail="新密码长度不能超过64位")
+
+    # 如果用户是短信/微信登录注册的（无密码），允许直接设置密码
+    if user.password_hash and user.password_hash != "":
+        if not req.old_password:
+            raise HTTPException(status_code=400, detail="请输入原密码")
+        if not verify_password(req.old_password, user.password_hash):
+            raise HTTPException(status_code=400, detail="原密码错误")
+
+    user.password_hash = hash_password(req.new_password)
+    await db.commit()
+    logger.info(f"[AUTH] User {user.id} changed password")
+    return MessageResponse(success=True, message="密码修改成功")
+
+
+# ═══════════════════════════════════════════
+# 更换手机号
+# ═══════════════════════════════════════════
+@router.put("/phone", response_model=MessageResponse)
+async def change_phone(
+    req: ChangePhoneRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """更换手机号：需提供新手机号和该手机号的短信验证码。"""
+    if not _validate_phone(req.new_phone):
+        raise HTTPException(status_code=400, detail="手机号格式不正确")
+
+    if req.new_phone == user.phone:
+        raise HTTPException(status_code=400, detail="新手机号与当前手机号相同")
+
+    # 检查新手机号是否已被他人使用
+    result = await db.execute(select(User).where(User.phone == req.new_phone))
+    existing = result.scalar_one_or_none()
+    if existing:
+        raise HTTPException(status_code=400, detail="该手机号已被其他账号绑定")
+
+    # 验证短信验证码
+    valid, message = verify_code(req.new_phone, req.code)
+    if not valid:
+        raise HTTPException(status_code=400, detail=message)
+
+    old_phone = user.phone
+    user.phone = req.new_phone
+    await db.commit()
+    logger.info(f"[AUTH] User {user.id} changed phone from {old_phone[:3]}**** to {req.new_phone[:3]}****")
+    return MessageResponse(success=True, message="手机号更换成功")
+
+
+# ═══════════════════════════════════════════
+# 注销账号
+# ═══════════════════════════════════════════
+@router.delete("/me", response_model=MessageResponse)
+async def delete_account(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """注销账号：永久删除用户数据。"""
+    user_id = user.id
+    logger.warning(f"[AUTH] User {user_id} ({user.phone[:3]}****) requested account deletion")
+
+    # 删除用户相关积分记录
+    from sqlalchemy import delete as sql_delete
+    await db.execute(sql_delete(CreditLog).where(CreditLog.user_id == user_id))
+
+    # 删除用户任务记录
+    from app.models import Task
+    await db.execute(sql_delete(Task).where(Task.user_id == user_id))
+
+    # 删除用户
+    await db.delete(user)
+    await db.commit()
+
+    # 尝试清理用户上传的文件
+    user_upload_dir = os.path.join(settings.UPLOAD_DIR, user_id)
+    if os.path.isdir(user_upload_dir):
+        import shutil
+        try:
+            shutil.rmtree(user_upload_dir)
+            logger.info(f"[AUTH] Deleted upload dir for user {user_id}")
+        except Exception as e:
+            logger.warning(f"[AUTH] Failed to delete upload dir: {e}")
+
+    logger.info(f"[AUTH] Account {user_id} deleted successfully")
+    return MessageResponse(success=True, message="账号已注销")

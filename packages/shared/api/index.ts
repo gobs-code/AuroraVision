@@ -52,7 +52,8 @@ export function createAPIClient(options: {
 }
 
 export class APIClient {
-  constructor(private http: AxiosInstance) {}
+  public http: AxiosInstance;
+  constructor(http: AxiosInstance) { this.http = http; }
 
   // Auth
   async login(data: LoginRequest): Promise<TokenResponse> {
@@ -100,8 +101,10 @@ export class APIClient {
   }
 
   // Analyze
-  async analyzeImage(imageUrls: string[]): Promise<{ selling_points: string; category: string; product_name: string }> {
-    const res = await this.http.post<{ selling_points: string; category: string; product_name: string }>("/api/analyze-image", { image_urls: imageUrls });
+  async analyzeImage(imageUrls: string[], mode?: string): Promise<{ selling_points: string; category: string; product_name: string; script_segments?: Record<string, string> }> {
+    const body: Record<string, unknown> = { image_urls: imageUrls };
+    if (mode) body.mode = mode;
+    const res = await this.http.post<{ selling_points: string; category: string; product_name: string; script_segments?: Record<string, string> }>("/api/analyze-image", body);
     return res.data;
   }
 
@@ -116,6 +119,30 @@ export class APIClient {
   // Editor
   async saveEdit(data: SaveEditRequest): Promise<SaveEditResponse> {
     const res = await this.http.post<SaveEditResponse>("/api/editor/save", data);
+    return res.data;
+  }
+
+  // Video Clone
+  async analyzeVideo(data: { video_url?: string; upload_id?: string; task_id?: string }): Promise<{ task_id: string; message: string }> {
+    const res = await this.http.post<{ task_id: string; message: string }>("/api/video-clone/analyze", data);
+    return res.data;
+  }
+
+  async getCloneAnalysis(taskId: string): Promise<any> {
+    const res = await this.http.get(`/api/video-clone/analyze/${taskId}`);
+    return res.data;
+  }
+
+  async cloneGenerate(data: { task_id: string; shot_ids?: number[]; product_images?: string[]; product_info?: string; scene_style?: string }): Promise<{ task_id: string; credits_cost: number; message: string }> {
+    const res = await this.http.post<{ task_id: string; credits_cost: number; message: string }>("/api/video-clone/generate", data);
+    return res.data;
+  }
+
+  // Upload video
+  async uploadVideo(file: File | Blob, filename?: string): Promise<UploadResponse & { type: string }> {
+    const formData = new FormData();
+    formData.append("file", file, filename);
+    const res = await this.http.post<UploadResponse & { type: string }>("/api/upload-video", formData);
     return res.data;
   }
 }

@@ -240,3 +240,256 @@ async def run_generation(
     finally:
         # 清理锁
         _task_locks.pop(task_id, None)
+
+
+# ═══════════════════════════════════════════
+# 视频克隆翻拍 Worker
+# ═══════════════════════════════════════════
+
+async def run_clone_analysis(
+    task_id: str,
+    video_url: str | None,
+    upload_id: str | None,
+    user_id: str,
+    ws_manager=None,
+):
+    """后台任务：下载视频 → 提取关键帧 → AI 分析镜头。"""
+    import os
+    from app.services.video_downloader import download_video, save_uploaded_video, get_video_metadata
+    from app.services.frame_extractor import extract_shots
+    from app.services.shot_analyzer import analyze_shots
+
+    provider = get_ai_provider()
+
+    async def progress(p: int, msg: str):
+        async with async_session() as db:
+            await db.execute(
+                update(Task).where(Task.id == task_id).values(
+                    progress=p, results={"message": msg}
+                )
+            )
+            await db.commit()
+        if ws_manager:
+            await ws_manager.send_progress(task_id, {"progress": p, "message": msg})
+
+    try:
+        # ── Step 1: 获取视频 ──
+        await progress(5, "正在下载视频...")
+
+        source_dir = os.path.join("./generated", task_id, "source")
+        frames_dir = os.path.join("./generated", task_id, "frames")
+        os.makedirs(source_dir, exist_ok=True)
+        os.makedirs(frames_dir, exist_ok=True)
+
+        video_path = None
+        meta = {}
+
+        if upload_id:
+            # 从上传目录找视频
+            settings = get_settings()
+            upload_dir = os.path.abspath(settings.UPLOAD_DIR)
+            # upload_id 格式: {user_id}/{filename}
+            possible_path = os.path.join(upload_dir, user_id, upload_id)
+            if os.path.exists(possible_path):
+                import shutil
+                video_path = os.path.join(source_dir, "video.mp4")
+                shutil.copy2(possible_path, video_path)
+                meta = get_video_metadata(video_path)
+            else:
+                # 搜索上传目录
+                user_upload_dir = os.path.join(upload_dir, user_id)
+                if os.path.exists(user_upload_dir):
+                    for f in os.listdir(user_upload_dir):
+                        if upload_id in f:
+                            src = os.path.join(user_upload_dir, f)
+                            video_path = os.path.join(source_dir, "video.mp4")
+                            import shutil
+                            shutil.copy2(src, video_path)
+                            meta = get_video_metadata(video_path)
+                            break
+
+        elif video_url:
+            video_path, meta = await download_video(video_url, source_dir)
+
+        if not video_path or not os.path.exists(video_path):
+            error_msg = meta.get("error", "视频获取失败")
+            async with async_session() as db:
+                await db.execute(
+                    update(Task).where(Task.id == task_id).values(
+                        status="failed",
+                        results={"error": error_msg},
+                    )
+                )
+                await db.commit()
+            if ws_manager:
+                await ws_manager.send_progress(task_id, {
+                    "progress": 0, "message": error_msg, "status": "failed"
+                })
+            return
+
+        await progress(30, "正在提取关键帧...")
+
+        # ── Step 2: 提取帧 ──
+        shots = await extract_shots(video_path, frames_dir)
+
+        if not shots:
+            async with async_session() as db:
+                await db.execute(
+                    update(Task).where(Task.id == task_id).values(
+                        status="failed",
+                        results={"error": "无法提取视频帧"},
+                    )
+                )
+                await db.commit()
+            return
+
+        await progress(50, f"已提取{len(shots)}个镜头，正在AI分析...")
+
+        # ── Step 3: AI 分析 ──
+        analyzed_shots = await analyze_shots(shots)
+
+        await progress(90, "分析完成！")
+
+        # ── Step 4: 保存分析结果 ──
+        # 序列化 shot 数据（去掉本地路径中的绝对前缀，保留文件名）
+        serialized_shots = []
+        for s in analyzed_shots:
+            serialized_shots.append({
+                "shot_id": s["shot_id"],
+                "frame_filename": s.get("frame_filename", ""),
+                "frame_path": s.get("frame_path", ""),
+                "timestamp": s["timestamp"],
+                "duration": s["duration"],
+                "analysis": s.get("analysis", {}),
+            })
+
+        async with async_session() as db:
+            await db.execute(
+                update(Task).where(Task.id == task_id).values(
+                    status="analyzed",
+                    progress=100,
+                    results={
+                        "shot_analysis": serialized_shots,
+                        "video_metadata": meta,
+                        "source_video_path": video_path,
+                    },
+                )
+            )
+            await db.commit()
+
+        if ws_manager:
+            await ws_manager.send_progress(task_id, {
+                "progress": 100, "message": "视频分析完成！", "status": "analyzed",
+                "total_shots": len(serialized_shots),
+            })
+
+        logger.info(f"[CLONE_WORKER] Analysis done: task={task_id}, shots={len(serialized_shots)}")
+
+    except Exception as e:
+        import traceback
+        logger.error(f"[CLONE_WORKER] Analysis failed: task={task_id}, error={e}\n{traceback.format_exc()}")
+        async with async_session() as db:
+            await db.execute(
+                update(Task).where(Task.id == task_id).values(
+                    status="failed", results={"error": f"分析失败: {str(e)[:200]}"},
+                )
+            )
+            await db.commit()
+        if ws_manager:
+            await ws_manager.send_progress(task_id, {
+                "progress": 0, "message": f"分析失败: {str(e)[:100]}", "status": "failed"
+            })
+
+
+async def run_clone_generation(
+    task_id: str,
+    shots: list[dict],
+    product_image_path: str | None,
+    product_info_text: str,
+    scene_style: str,
+    ws_manager=None,
+):
+    """后台任务：逐镜头生成克隆视频 → 拼接。"""
+    from app.services.video_clone import clone_video
+
+    provider = get_ai_provider()
+
+    async def progress(p: int, msg: str):
+        async with async_session() as db:
+            await db.execute(
+                update(Task).where(
+                    Task.id == task_id,
+                    Task.progress < p,
+                ).values(progress=p)
+            )
+            await db.commit()
+        if ws_manager:
+            await ws_manager.send_progress(task_id, {"progress": p, "message": msg})
+
+    try:
+        await progress(15, "开始生成克隆视频...")
+
+        # 构建简单的 product_info dict
+        product_info = None
+        if product_info_text:
+            product_info = {
+                "product_name": product_info_text[:50],
+                "category": "product",
+                "features": [product_info_text[:100]],
+            }
+
+        result = await clone_video(
+            provider=provider,
+            task_id=task_id,
+            shots=shots,
+            product_image=product_image_path,
+            product_info=product_info,
+            scene_style=scene_style,
+            progress_callback=progress,
+            save_partial_fn=save_partial,
+        )
+
+        # 更新最终状态
+        final_status = "success" if result.get("status") in ("video_ready", "partial") else "failed"
+        async with async_session() as db:
+            # 保留分析数据，合并视频结果
+            db_result = await db.execute(select(Task).where(Task.id == task_id))
+            task = db_result.scalar_one()
+            existing_results = task.results or {}
+            existing_results["video"] = result
+
+            await db.execute(
+                update(Task).where(Task.id == task_id).values(
+                    status=final_status,
+                    progress=100,
+                    results=existing_results,
+                    completed_at=datetime.utcnow(),
+                )
+            )
+            await db.commit()
+
+        if ws_manager:
+            await ws_manager.send_progress(task_id, {
+                "progress": 100,
+                "message": result.get("message", "完成"),
+                "status": final_status,
+            })
+
+        logger.info(f"[CLONE_WORKER] Generation done: task={task_id}, status={final_status}")
+
+    except Exception as e:
+        import traceback
+        logger.error(f"[CLONE_WORKER] Generation failed: task={task_id}, error={e}\n{traceback.format_exc()}")
+        async with async_session() as db:
+            await db.execute(
+                update(Task).where(Task.id == task_id).values(
+                    status="failed", results={"error": f"生成失败: {str(e)[:200]}"},
+                )
+            )
+            await db.commit()
+        if ws_manager:
+            await ws_manager.send_progress(task_id, {
+                "progress": 0, "message": f"生成失败: {str(e)[:100]}", "status": "failed"
+            })
+    finally:
+        _task_locks.pop(task_id, None)

@@ -35,11 +35,7 @@
         </view>
       </button>
 
-      <view class="divider">
-        <view class="divider-line"></view>
-        <text class="divider-text">或</text>
-        <view class="divider-line"></view>
-      </view>
+      <view style="height: 40rpx;"></view>
 
       <view class="sms-toggle" bindtap="toggleSmsForm">
         <text class="sms-toggle-text">使用手机号验证码登录</text>

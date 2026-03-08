@@ -88,3 +88,9 @@ html.in-miniprogram nav {
 html.in-miniprogram main {
   min-height: 100vh !important;
 }
+
+/* ── Script segment fill animation ── */
+@keyframes segSlideIn {
+  from { transform: translateY(4px); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}

@@ -21,12 +21,14 @@ settings = get_settings()
 
 class AnalyzeRequest(BaseModel):
     image_urls: list[str]  # 图片路径列表，如 ["/api/files/uid/xxx.jpg"]
+    mode: Optional[str] = None  # 可选模式: "presenter_script" 返回讲解脚本分段
 
 
 class AnalyzeResponse(BaseModel):
     selling_points: str   # 格式化的卖点文案
     category: str         # 商品品类
     product_name: str     # 商品名称
+    script_segments: Optional[dict] = None  # 讲解脚本分段（仅 mode=presenter_script 时返回）
 
 
 def _load_image_bytes(url_or_path: str) -> Optional[tuple[bytes, str]]:
@@ -151,6 +153,48 @@ async def _analyze_with_qwen(image_urls: list[str]) -> dict:
     return json.loads(content.strip())
 
 
+def _generate_script_segments(data: dict) -> dict:
+    """将分析结果转化为讲解脚本分段"""
+    product_name = data.get("product_name", "这款产品")
+    material = data.get("material", "")
+    function_ = data.get("function", "")
+    scene = data.get("scene", "")
+    audience = data.get("audience", "")
+    specs = data.get("specs", "")
+
+    segments = {}
+
+    # 开场白
+    segments["opening"] = f"嗨，大家好！今天给大家推荐一款超实用的{product_name}"
+
+    # 产品介绍
+    intro_parts = []
+    if material:
+        intro_parts.append(f"它采用了{material}")
+    if specs:
+        intro_parts.append(f"规格方面{specs}")
+    segments["intro"] = "，".join(intro_parts) if intro_parts else f"这是一款非常不错的{product_name}"
+
+    # 卖点讲解
+    highlights = []
+    if function_:
+        highlights.append(f"1. 核心亮点：{function_}")
+    if material:
+        highlights.append(f"2. 材质优势：{material}")
+    if scene:
+        highlights.append(f"3. 适用场景：{scene}")
+    segments["highlights"] = "\n".join(highlights) if highlights else ""
+
+    # 结尾引导
+    closing_parts = [f"这款{product_name}真的非常推荐"]
+    if audience:
+        closing_parts.append(f"特别适合{audience}")
+    closing_parts.append("喜欢的朋友赶紧下单，今天还有优惠哦")
+    segments["closing"] = "，".join(closing_parts)
+
+    return segments
+
+
 def _format_selling_points(data: dict) -> str:
     """将分析结果格式化为卖点文案字符串"""
     parts = []
@@ -193,10 +237,16 @@ async def analyze_image(
 
         selling_points = _format_selling_points(data)
 
+        # 如果是讲解脚本模式，额外生成分段脚本
+        script_segments = None
+        if req.mode == "presenter_script":
+            script_segments = _generate_script_segments(data)
+
         return AnalyzeResponse(
             selling_points=selling_points,
             category=data.get("category", ""),
             product_name=data.get("product_name", ""),
+            script_segments=script_segments,
         )
 
     except json.JSONDecodeError as e:

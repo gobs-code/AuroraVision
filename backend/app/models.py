@@ -29,7 +29,8 @@ class Task(Base):
 
     id = Column(String, primary_key=True, default=generate_uuid)
     user_id = Column(String, ForeignKey("users.id"), nullable=False)
-    status = Column(String(20), default="pending")  # pending/processing/success/failed
+    task_type = Column(String(20), default="generate")  # generate / video_clone
+    status = Column(String(20), default="pending")  # pending/processing/analyzing/analyzed/success/failed
     progress = Column(Integer, default=0)
     input_images = Column(JSON, default=list)
     selling_points = Column(Text, default="")

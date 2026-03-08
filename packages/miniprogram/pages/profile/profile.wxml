@@ -1,6 +1,6 @@
 <!--
-  AuroraVision 个人中心侧边栏
-  设计：品牌紫色头部 + 功能卡片 + 历史记录
+  AuroraVision 个人中心侧边栏 v3
+  头部 + 历史记录（搜索 + 分类 + 类型标签）
 -->
 <view class="sidebar-mask" bindtap="closeSidebar" style="opacity: {{show ? 1 : 0}}"></view>
 
@@ -13,9 +13,9 @@
     <text class="close-icon">×</text>
   </view>
 
-  <!-- ═══ 品牌色用户头部 ═══ -->
-  <view class="user-header" bindtap="{{userInfo ? 'openUserInfo' : 'goLogin'}}">
-    <view class="user-row">
+  <!-- ═══ 用户头部 ═══ -->
+  <view class="user-header">
+    <view class="user-row" bindtap="{{userInfo ? '' : 'goLogin'}}">
       <view class="avatar-wrap">
         <image wx:if="{{userInfo.avatar}}" class="avatar" src="{{userInfo.avatar}}" mode="aspectFill" />
         <view wx:else class="avatar avatar-default">
@@ -24,35 +24,20 @@
       </view>
       <view class="user-info">
         <text class="nickname">{{userInfo.nickname || '未登录'}}</text>
-        <text class="sub-text">{{userInfo ? '个人信息 ›' : '点击登录 ›'}}</text>
+        <text wx:if="{{!userInfo}}" class="sub-text">点击登录 ›</text>
       </view>
     </view>
-  </view>
 
-  <!-- ═══ 功能卡片区 ═══ -->
-  <view class="cards-area">
-    <!-- 积分卡片 -->
-    <view wx:if="{{userInfo}}" class="credits-card">
-      <view class="credits-left">
+    <!-- 积分 + 我的 -->
+    <view wx:if="{{userInfo}}" class="credits-my-row">
+      <view class="credits-side">
         <text class="credits-icon">✦</text>
-        <text class="credits-label">积分余额</text>
+        <text class="credits-num">{{userInfo.credits || 0}}</text>
+        <text class="credits-label">积分</text>
       </view>
-      <text class="credits-value">{{userInfo.credits || 0}}</text>
-    </view>
-
-    <!-- 快捷功能 -->
-    <view wx:if="{{userInfo}}" class="quick-actions">
-      <view class="action-item" bindtap="openUserInfo">
-        <view class="action-icon-wrap">
-          <text class="action-icon">👤</text>
-        </view>
-        <text class="action-label">个人信息</text>
-      </view>
-      <view class="action-item" bindtap="openAbout">
-        <view class="action-icon-wrap">
-          <text class="action-icon">💡</text>
-        </view>
-        <text class="action-label">关于</text>
+      <view class="my-btn" bindtap="openUserInfo">
+        <text class="my-btn-text">我的</text>
+        <text class="my-btn-arrow">›</text>
       </view>
     </view>
   </view>
@@ -61,19 +46,65 @@
   <view class="history-section">
     <view class="section-header">
       <text class="section-title">历史记录</text>
-      <view wx:if="{{historyList.length > 0}}" class="section-badge">{{historyCount}}</view>
+      <view wx:if="{{historyTotal > 0}}" class="section-badge">{{historyTotal}}</view>
+    </view>
+
+    <!-- 分类标签 + 搜索按钮 -->
+    <view wx:if="{{userInfo}}" class="filter-row">
+      <view class="filter-tabs">
+        <view
+          class="filter-tab {{activeFilter === '' ? 'filter-tab-active' : ''}}"
+          bindtap="onFilterTap"
+          data-type=""
+        >全部</view>
+        <view
+          class="filter-tab {{activeFilter === 'main_image' ? 'filter-tab-active' : ''}}"
+          bindtap="onFilterTap"
+          data-type="main_image"
+        >主图</view>
+        <view
+          class="filter-tab {{activeFilter === 'detail_page' ? 'filter-tab-active' : ''}}"
+          bindtap="onFilterTap"
+          data-type="detail_page"
+        >详情页</view>
+        <view
+          class="filter-tab {{activeFilter === 'video' ? 'filter-tab-active' : ''}}"
+          bindtap="onFilterTap"
+          data-type="video"
+        >视频</view>
+      </view>
+      <view class="search-btn {{showSearchBar ? 'search-btn-active' : ''}}" bindtap="toggleSearch">
+        <text class="search-btn-icon">⌕</text>
+      </view>
+    </view>
+
+    <!-- 展开的搜索栏 -->
+    <view wx:if="{{showSearchBar}}" class="search-bar">
+      <text class="search-icon">⌕</text>
+      <input
+        class="search-input"
+        placeholder="搜索卖点、风格..."
+        value="{{searchKeyword}}"
+        bindinput="onSearchInput"
+        bindconfirm="doSearch"
+        confirm-type="search"
+        focus="{{showSearchBar}}"
+      />
+      <view wx:if="{{searchKeyword}}" class="search-clear" bindtap="clearSearch">
+        <text class="search-clear-icon">×</text>
+      </view>
     </view>
 
     <!-- 空状态 -->
-    <view wx:if="{{historyList.length === 0}}" class="empty-state">
+    <view wx:if="{{filteredList.length === 0}}" class="empty-state">
       <text class="empty-icon">✦</text>
-      <text class="empty-text">{{userInfo ? '暂无生成记录' : '登录后查看历史记录'}}</text>
+      <text class="empty-text">{{!userInfo ? '登录后查看历史记录' : searchKeyword || activeFilter ? '未找到匹配记录' : '暂无生成记录'}}</text>
     </view>
 
     <!-- 历史列表 -->
-    <scroll-view scroll-y class="history-list" wx:if="{{historyList.length > 0}}">
+    <scroll-view scroll-y class="history-list" wx:if="{{filteredList.length > 0}}">
       <view
-        wx:for="{{historyList}}"
+        wx:for="{{filteredList}}"
         wx:key="id"
         class="history-item"
         bindtap="openTask"
@@ -87,10 +118,22 @@
         </view>
         <view class="history-detail">
           <text class="history-title">{{item.selling_points || '商品生成'}}</text>
-          <text class="history-time">{{item.timeAgo}}</text>
+          <view class="history-meta">
+            <text class="history-time">{{item.timeAgo}}</text>
+            <!-- 输出类型标签 -->
+            <view class="type-tags">
+              <text
+                wx:for="{{item.output_labels}}"
+                wx:for-item="label"
+                wx:for-index="idx"
+                wx:key="idx"
+                class="type-tag type-tag-{{item.output_types[idx] === 'main_image' ? 'main' : item.output_types[idx] === 'detail_page' ? 'detail' : item.output_types[idx] === 'video' ? 'video' : 'other'}}"
+              >{{label}}</text>
+            </view>
+          </view>
         </view>
-        <view class="status-tag status-{{item.status}}">
-          <text class="status-text">{{item.status === 'completed' ? '完成' : item.status === 'failed' ? '失败' : '进行中'}}</text>
+        <view class="status-tag status-{{item.status === 'success' || item.status === 'completed' || item.status === 'done' ? 'success' : item.status}}">
+          <text class="status-text">{{item.status === 'success' || item.status === 'completed' || item.status === 'done' ? '已完成' : item.status === 'failed' || item.status === 'error' ? '失败' : item.status === 'processing' ? '生成中' : '排队中'}}</text>
         </view>
       </view>
     </scroll-view>

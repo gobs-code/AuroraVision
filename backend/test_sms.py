@@ -39,8 +39,8 @@ client = DysmsapiClient(config)
 
 request = dysmsapi_models.SendSmsRequest(
     phone_numbers=phone,
-    sign_name="极光视界",
-    template_code="SMS_501925815",
+    sign_name="杭州巨量星耀信息科技",
+    template_code="SMS_501925917",
     template_param=json.dumps({"code": "123456"}),
 )
 

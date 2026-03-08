@@ -3,30 +3,43 @@
  *
  * 功能：
  * 1. 个人信息展示（头像、昵称、积分）
- * 2. 历史生成记录列表
- * 3. 点击记录 → 回到 webview 打开对应结果
+ * 2. 历史生成记录列表（搜索 + 分类筛选 + 类型标签）
+ * 3. 点击记录 → 跳转结果页
  * 4. 退出登录
- *
- * 从 webview 页 navigateTo 进入，滑入动画在 onReady 中触发。
  */
 const app = getApp();
+
+// 类型英文 → 中文映射
+const TYPE_LABEL = {
+  main_image: "主图",
+  detail_page: "详情页",
+  video: "视频",
+};
 
 Page({
   data: {
     statusBarHeight: 0,
     show: false,
     userInfo: null,
-    historyList: [],
-    historyCount: 0,
+
+    // 历史记录
+    historyList: [],    // 原始列表（全量）
+    filteredList: [],   // 筛选后的列表（显示用）
+    historyTotal: 0,
+
+    // 搜索 & 筛选
+    searchKeyword: "",
+    activeFilter: "",   // "" = 全部, "main_image", "detail_page", "video"
+    showSearchBar: false,
+    _searchTimer: null,
   },
 
   onLoad() {
-    const sysInfo = wx.getSystemInfoSync();
-    this.setData({ statusBarHeight: sysInfo.statusBarHeight || 44 });
+    const windowInfo = wx.getWindowInfo();
+    this.setData({ statusBarHeight: windowInfo.statusBarHeight || 44 });
   },
 
   onReady() {
-    // 延迟一帧触发入场动画
     setTimeout(() => this.setData({ show: true }), 50);
   },
 
@@ -35,15 +48,31 @@ Page({
     this._loadHistory();
   },
 
-  // ── 关闭侧边栏 ──
+  onUnload() {
+    if (this.data._searchTimer) clearTimeout(this.data._searchTimer);
+  },
+
+  // ══════════════════════════════════════
+  // 关闭侧边栏
+  // ══════════════════════════════════════
   closeSidebar() {
     this.setData({ show: false });
     setTimeout(() => wx.navigateBack(), 300);
   },
 
-  // ── 加载用户信息 ──
+  // ══════════════════════════════════════
+  // 用户信息
+  // ══════════════════════════════════════
+  _fixAvatar(info) {
+    if (info && info.avatar && !info.avatar.startsWith("http")) {
+      const baseURL = app.globalData.apiBaseURL.replace("/api", "");
+      info.avatar = `${baseURL}${info.avatar}`;
+    }
+    return info;
+  },
+
   _loadUserInfo() {
-    const userInfo = app.globalData.userInfo || wx.getStorageSync("userInfo");
+    const userInfo = this._fixAvatar(app.globalData.userInfo || wx.getStorageSync("userInfo"));
     this.setData({ userInfo: userInfo || null });
 
     if (app.globalData.token) {
@@ -52,19 +81,26 @@ Page({
         header: { Authorization: `Bearer ${app.globalData.token}` },
         success: (res) => {
           if (res.statusCode === 200) {
-            app.globalData.userInfo = res.data;
-            wx.setStorageSync("userInfo", res.data);
-            this.setData({ userInfo: res.data });
+            const data = res.data;
+            if (data.avatar && !data.avatar.startsWith("http")) {
+              const baseURL = app.globalData.apiBaseURL.replace("/api", "");
+              data.avatar = `${baseURL}${data.avatar}`;
+            }
+            app.globalData.userInfo = data;
+            wx.setStorageSync("userInfo", data);
+            this.setData({ userInfo: data });
           }
         },
       });
     }
   },
 
-  // ── 加载历史记录 ──
+  // ══════════════════════════════════════
+  // 历史记录
+  // ══════════════════════════════════════
   _loadHistory() {
     if (!app.globalData.token) {
-      this.setData({ historyList: [], historyCount: 0 });
+      this.setData({ historyList: [], filteredList: [], historyTotal: 0 });
       return;
     }
 
@@ -74,7 +110,7 @@ Page({
         Authorization: `Bearer ${app.globalData.token}`,
         "Content-Type": "application/json",
       },
-      data: { page: 1, page_size: 20 },
+      data: { page: 1, page_size: 100 },
       success: (res) => {
         if (res.statusCode === 200 && res.data.items) {
           const baseURL = app.globalData.apiBaseURL.replace("/api", "");
@@ -85,11 +121,17 @@ Page({
               item.thumbnail && !item.thumbnail.startsWith("http")
                 ? `${baseURL}${item.thumbnail}`
                 : item.thumbnail,
+            output_types: item.output_types || [],
+            // 中文标签用于显示
+            output_labels: (item.output_types || []).map(
+              (t) => TYPE_LABEL[t] || t
+            ),
           }));
           this.setData({
             historyList: items,
-            historyCount: res.data.total || items.length,
+            historyTotal: res.data.total || items.length,
           });
+          this._applyFilters();
         }
       },
     });
@@ -114,18 +156,93 @@ Page({
     return `${m}月${d}日`;
   },
 
-  // ── 打开某条历史记录 ──
+  // ══════════════════════════════════════
+  // 搜索
+  // ══════════════════════════════════════
+  toggleSearch() {
+    const show = !this.data.showSearchBar;
+    this.setData({ showSearchBar: show });
+    if (!show && this.data.searchKeyword) {
+      this.setData({ searchKeyword: "" });
+      this._applyFilters();
+    }
+  },
+
+  onSearchInput(e) {
+    const keyword = e.detail.value;
+    this.setData({ searchKeyword: keyword });
+
+    // 防抖 300ms
+    if (this.data._searchTimer) clearTimeout(this.data._searchTimer);
+    this.data._searchTimer = setTimeout(() => {
+      this._applyFilters();
+    }, 300);
+  },
+
+  doSearch() {
+    if (this.data._searchTimer) clearTimeout(this.data._searchTimer);
+    this._applyFilters();
+  },
+
+  clearSearch() {
+    this.setData({ searchKeyword: "" });
+    this._applyFilters();
+  },
+
+  // ══════════════════════════════════════
+  // 分类筛选
+  // ══════════════════════════════════════
+  onFilterTap(e) {
+    const type = e.currentTarget.dataset.type;
+    this.setData({ activeFilter: type });
+    this._applyFilters();
+  },
+
+  // ══════════════════════════════════════
+  // 应用搜索 + 筛选
+  // ══════════════════════════════════════
+  _applyFilters() {
+    const { historyList, searchKeyword, activeFilter } = this.data;
+    const kw = (searchKeyword || "").trim().toLowerCase();
+
+    let filtered = historyList;
+
+    // 关键词搜索
+    if (kw) {
+      filtered = filtered.filter((item) => {
+        const sp = (item.selling_points || "").toLowerCase();
+        const st = (item.style || "").toLowerCase();
+        const pf = (item.platform || "").toLowerCase();
+        return sp.includes(kw) || st.includes(kw) || pf.includes(kw);
+      });
+    }
+
+    // 类型筛选
+    if (activeFilter) {
+      filtered = filtered.filter((item) => {
+        const types = item.output_types || [];
+        return types.includes(activeFilter);
+      });
+    }
+
+    this.setData({ filteredList: filtered });
+  },
+
+  // ══════════════════════════════════════
+  // 打开历史记录
+  // ══════════════════════════════════════
   openTask(e) {
     const taskId = e.currentTarget.dataset.id;
     if (!taskId) return;
     this.setData({ show: false });
     setTimeout(() => {
-      // 用 redirectTo 替换当前 profile 页，这样返回直接回到 generate
       wx.redirectTo({ url: `/pages/result/result?taskId=${taskId}` });
     }, 300);
   },
 
-  // ── 打开个人信息页 ──
+  // ══════════════════════════════════════
+  // 打开"我的"页
+  // ══════════════════════════════════════
   openUserInfo() {
     this.setData({ show: false });
     setTimeout(() => {
@@ -133,7 +250,9 @@ Page({
     }, 300);
   },
 
-  // ── 关于 ──
+  // ══════════════════════════════════════
+  // 关于
+  // ══════════════════════════════════════
   openAbout() {
     wx.showModal({
       title: "AuroraVision",
@@ -143,7 +262,9 @@ Page({
     });
   },
 
-  // ── 退出登录 ──
+  // ══════════════════════════════════════
+  // 退出登录
+  // ══════════════════════════════════════
   handleLogout() {
     wx.showModal({
       title: "退出登录",
@@ -161,7 +282,9 @@ Page({
     });
   },
 
-  // ── 去登录 ──
+  // ══════════════════════════════════════
+  // 去登录
+  // ══════════════════════════════════════
   goLogin() {
     this.setData({ show: false });
     setTimeout(() => {

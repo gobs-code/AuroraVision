@@ -32,6 +32,14 @@ ALLOWED_TYPES = {
 }
 ALLOWED_EXTS = {"jpg", "jpeg", "png", "webp", "gif", "bmp", "tiff", "tif", "svg", "heic", "heif", "avif"}
 
+# 视频上传支持
+VIDEO_TYPES = {
+    "video/mp4", "video/quicktime", "video/x-msvideo", "video/webm",
+    "video/x-matroska", "video/avi", "application/octet-stream",
+}
+VIDEO_EXTS = {"mp4", "mov", "avi", "mkv", "webm", "flv", "m4v"}
+MAX_VIDEO_SIZE = 100 * 1024 * 1024  # 100MB
+
 
 class UploadResponse(BaseModel):
     file_id: str
@@ -129,7 +137,7 @@ async def upload_file(
         raise HTTPException(status_code=400, detail="未找到上传文件 (name='file')")
 
     if file_ct not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail=f"仅支持 JPG/PNG/WebP 格式，收到: {file_ct}")
+        raise HTTPException(status_code=400, detail=f"仅支持 JPG/PNG/WebP/GIF/BMP/HEIC/AVIF 等图片格式，收到: {file_ct}")
 
     if len(file_data) > settings.MAX_UPLOAD_SIZE:
         raise HTTPException(status_code=400, detail="文件大小不能超过 10MB")
@@ -184,3 +192,72 @@ async def upload_file(
 
     url = f"/api/files/{user.id}/{save_name}"
     return JSONResponse(content={"file_id": file_id, "url": url, "filename": save_name})
+
+
+@router.post("/upload-video")
+async def upload_video_file(
+    request: Request,
+    user: User = Depends(get_current_user),
+):
+    """
+    视频文件上传接口。
+    支持 mp4/mov/avi/mkv/webm，最大 100MB。
+    返回 file_id 和 url，用于后续克隆翻拍分析。
+    """
+    raw_ct = ""
+    for key, val in request.scope.get("headers", []):
+        if key == b"content-type":
+            raw_ct = val.decode("utf-8", errors="replace")
+            break
+
+    body = await request.body()
+    if not body:
+        raise HTTPException(status_code=400, detail="请求体为空")
+
+    # 提取 boundary
+    boundary = None
+    if "boundary=" in raw_ct:
+        boundary = raw_ct.split("boundary=")[-1].strip().strip('"')
+    if not boundary and body.startswith(b"--"):
+        end = body.find(b"\r\n")
+        if end > 2:
+            boundary = body[2:end].decode("utf-8", errors="replace")
+
+    if not boundary:
+        raise HTTPException(status_code=400, detail="无法解析上传数据")
+
+    file_data, filename, file_ct = _parse_multipart(body, boundary)
+    if file_data is None:
+        raise HTTPException(status_code=400, detail="未找到上传文件")
+
+    # 检查文件扩展名
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in VIDEO_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"仅支持 MP4/MOV/AVI/MKV/WebM 视频格式，收到: .{ext}"
+        )
+
+    if len(file_data) > MAX_VIDEO_SIZE:
+        raise HTTPException(status_code=400, detail="视频文件不能超过 100MB")
+
+    # 保存视频文件
+    file_id = str(uuid.uuid4())
+    save_name = f"{file_id}.{ext}"
+
+    user_dir = os.path.join(settings.UPLOAD_DIR, user.id)
+    os.makedirs(user_dir, exist_ok=True)
+    filepath = os.path.join(user_dir, save_name)
+
+    async with aiofiles.open(filepath, "wb") as f:
+        await f.write(file_data)
+
+    logger.info(f"[UPLOAD-VIDEO] Saved: {filepath}, size={len(file_data)}")
+
+    url = f"/api/files/{user.id}/{save_name}"
+    return JSONResponse(content={
+        "file_id": file_id,
+        "url": url,
+        "filename": save_name,
+        "type": "video",
+    })
