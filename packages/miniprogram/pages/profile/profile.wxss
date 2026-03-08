@@ -152,23 +152,20 @@
   display: flex;
   align-items: center;
   gap: 2rpx;
-  padding: 8rpx 16rpx;
-  background: #fff;
-  border-radius: 8rpx;
 }
 
 .my-btn:active {
-  background: #f0f0f0;
+  opacity: 0.5;
 }
 
 .my-btn-text {
-  font-size: 22rpx;
-  color: #666;
+  font-size: 24rpx;
+  color: #999;
   font-weight: 500;
 }
 
 .my-btn-arrow {
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: #ccc;
   font-weight: 300;
 }
@@ -481,17 +478,16 @@
 /* ═══ 底部操作区 ═══ */
 .bottom-section {
   width: 100%;
-  padding: 12rpx 24rpx;
-  padding-bottom: calc(12rpx + env(safe-area-inset-bottom));
+  padding: 8rpx 24rpx;
+  padding-bottom: calc(4rpx + env(safe-area-inset-bottom));
   flex-shrink: 0;
-  border-top: 1rpx solid #f0f0f0;
 }
 
 .logout-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 76rpx;
+  height: 60rpx;
 }
 
 .logout-btn:active {
