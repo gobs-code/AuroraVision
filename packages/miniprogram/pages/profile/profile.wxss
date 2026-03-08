@@ -1,16 +1,13 @@
 /* ═══════════════════════════════════════════
-   AuroraVision 个人中心侧边栏 v4
-   深色头部 + 毛玻璃质感 + 精致卡片
+   AuroraVision 个人中心侧边栏 v5
+   全白底极简风 · Apple 式干净设计
    ═══════════════════════════════════════════ */
 
 /* ── 遮罩层 ── */
 .sidebar-mask {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.35);
   z-index: 100;
   transition: opacity 0.3s ease;
 }
@@ -18,13 +15,11 @@
 /* ── 侧边栏面板 ── */
 .sidebar {
   position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  top: 0; left: 0; bottom: 0;
   width: 82%;
   max-width: 640rpx;
   overflow: hidden;
-  background: #f7f7f8;
+  background: #fff;
   z-index: 200;
   display: flex;
   flex-direction: column;
@@ -32,11 +27,8 @@
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.sidebar view,
-.sidebar text,
-.sidebar image,
-.sidebar scroll-view,
-.sidebar input {
+.sidebar view, .sidebar text, .sidebar image,
+.sidebar scroll-view, .sidebar input {
   box-sizing: border-box;
 }
 
@@ -45,31 +37,31 @@
 }
 
 .safe-top {
-  background: #1a1a2e;
+  background: #fff;
   flex-shrink: 0;
 }
 
 /* ── 关闭按钮 ── */
 .close-btn {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 0; right: 0;
   padding: 20rpx 24rpx;
   z-index: 10;
 }
 
 .close-icon {
-  font-size: 44rpx;
-  color: rgba(255, 255, 255, 0.5);
+  font-size: 40rpx;
+  color: #ccc;
   font-weight: 300;
 }
 
 /* ═══ 用户头部 ═══ */
 .user-header {
   width: 100%;
-  background: #1a1a2e;
-  padding: 28rpx 28rpx 32rpx;
+  background: #fff;
+  padding: 24rpx 28rpx 20rpx;
   flex-shrink: 0;
+  border-bottom: 1rpx solid #f0f0f0;
 }
 
 .user-row {
@@ -78,27 +70,26 @@
 }
 
 .avatar-wrap {
-  margin-right: 18rpx;
+  margin-right: 16rpx;
   flex-shrink: 0;
 }
 
 .avatar {
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 20rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.1);
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
 }
 
 .avatar-default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.08);
+  background: #f5f5f5;
 }
 
 .avatar-letter {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 34rpx;
+  color: #999;
+  font-size: 32rpx;
   font-weight: 700;
 }
 
@@ -111,14 +102,14 @@
 .nickname {
   font-size: 32rpx;
   font-weight: 700;
-  color: #fff;
+  color: #1a1a1a;
   line-height: 1.3;
 }
 
 .sub-text {
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.4);
-  margin-top: 4rpx;
+  color: #bbb;
+  margin-top: 2rpx;
 }
 
 /* ── 积分 + 我的 行 ── */
@@ -126,11 +117,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 20rpx;
+  margin-top: 16rpx;
   padding: 14rpx 18rpx;
-  background: rgba(255, 255, 255, 0.06);
+  background: #fafafa;
   border-radius: 12rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.06);
 }
 
 .credits-side {
@@ -140,21 +130,21 @@
 }
 
 .credits-icon {
-  font-size: 22rpx;
+  font-size: 20rpx;
   color: #f59e0b;
 }
 
 .credits-num {
   font-size: 34rpx;
   font-weight: 800;
-  color: #fff;
+  color: #1a1a1a;
   letter-spacing: 0.5rpx;
   font-variant-numeric: tabular-nums;
 }
 
 .credits-label {
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.35);
+  color: #bbb;
   margin-left: 2rpx;
 }
 
@@ -163,24 +153,23 @@
   align-items: center;
   gap: 2rpx;
   padding: 8rpx 16rpx;
-  background: rgba(255, 255, 255, 0.08);
+  background: #fff;
   border-radius: 8rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.08);
 }
 
 .my-btn:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: #f0f0f0;
 }
 
 .my-btn-text {
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.7);
+  color: #666;
   font-weight: 500;
 }
 
 .my-btn-arrow {
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.4);
+  color: #ccc;
   font-weight: 300;
 }
 
@@ -191,27 +180,26 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  margin-top: 24rpx;
+  margin-top: 20rpx;
 }
 
 .section-header {
   display: flex;
   align-items: center;
-  padding: 0 24rpx 12rpx;
+  padding: 0 28rpx 10rpx;
   flex-shrink: 0;
 }
 
 .section-title {
-  font-size: 24rpx;
-  color: #999;
-  font-weight: 600;
-  letter-spacing: 1rpx;
+  font-size: 26rpx;
+  color: #1a1a1a;
+  font-weight: 700;
 }
 
 .section-badge {
   margin-left: 10rpx;
-  background: #e8e8ec;
-  color: #666;
+  background: #f0f0f0;
+  color: #999;
   font-size: 18rpx;
   min-width: 32rpx;
   height: 32rpx;
@@ -226,7 +214,7 @@
 .filter-row {
   display: flex;
   align-items: center;
-  padding: 0 20rpx 14rpx;
+  padding: 0 24rpx 14rpx;
   flex-shrink: 0;
 }
 
@@ -236,25 +224,44 @@
   flex: 1;
 }
 
+.filter-tab {
+  padding: 8rpx 20rpx;
+  font-size: 22rpx;
+  color: #999;
+  background: #f5f5f5;
+  border-radius: 20rpx;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.filter-tab:active {
+  opacity: 0.8;
+}
+
+.filter-tab-active {
+  background: #1a1a1a;
+  color: #fff;
+  font-weight: 600;
+}
+
 .search-btn {
   width: 56rpx;
   height: 56rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: #f5f5f5;
   border-radius: 50%;
   margin-left: 10rpx;
   flex-shrink: 0;
-  transition: all 0.2s;
 }
 
 .search-btn:active {
-  background: #f0f0f0;
+  background: #eee;
 }
 
 .search-btn-active {
-  background: #1a1a2e;
+  background: #1a1a1a;
 }
 
 .search-btn-active .search-btn-icon {
@@ -271,12 +278,11 @@
 .search-bar {
   display: flex;
   align-items: center;
-  margin: 0 20rpx 14rpx;
+  margin: 0 24rpx 14rpx;
   padding: 0 16rpx;
   height: 64rpx;
-  background: #fff;
+  background: #f5f5f5;
   border-radius: 32rpx;
-  box-shadow: 0 1rpx 4rpx rgba(0, 0, 0, 0.04);
   flex-shrink: 0;
 }
 
@@ -314,26 +320,6 @@
   line-height: 1;
 }
 
-.filter-tab {
-  padding: 8rpx 20rpx;
-  font-size: 22rpx;
-  color: #888;
-  background: #fff;
-  border-radius: 20rpx;
-  font-weight: 500;
-  transition: all 0.2s;
-}
-
-.filter-tab:active {
-  opacity: 0.8;
-}
-
-.filter-tab-active {
-  background: #1a1a2e;
-  color: #fff;
-  font-weight: 600;
-}
-
 /* ── 空状态 ── */
 .empty-state {
   display: flex;
@@ -346,7 +332,7 @@
 
 .empty-icon {
   font-size: 44rpx;
-  color: #d4d4d8;
+  color: #ddd;
 }
 
 .empty-text {
@@ -358,21 +344,23 @@
 .history-list {
   flex: 1;
   overflow-y: auto;
-  padding: 0 20rpx;
+  padding: 0 24rpx;
 }
 
 .history-item {
   display: flex;
   align-items: center;
-  padding: 14rpx 16rpx;
-  background: #fff;
-  border-radius: 14rpx;
-  margin-bottom: 8rpx;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #f5f5f5;
   transition: background 0.15s;
 }
 
+.history-item:last-child {
+  border-bottom: none;
+}
+
 .history-item:active {
-  background: #f5f5f5;
+  background: #fafafa;
 }
 
 .history-thumb-wrap {
@@ -390,12 +378,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f0f2;
+  background: #f5f5f5;
 }
 
 .thumb-icon {
-  font-size: 26rpx;
-  color: #c0c0c4;
+  font-size: 24rpx;
+  color: #ccc;
 }
 
 .history-detail {
@@ -425,7 +413,7 @@
 
 .history-time {
   font-size: 20rpx;
-  color: #b0b0b0;
+  color: #bbb;
 }
 
 /* ── 类型标签 ── */
@@ -467,16 +455,8 @@
 .status-tag {
   margin-left: 10rpx;
   flex-shrink: 0;
-  padding: 4rpx 14rpx;
-  border-radius: 8rpx;
   font-size: 20rpx;
   white-space: nowrap;
-}
-
-.status-completed,
-.status-success,
-.status-done {
-  background: #f0fdf4;
 }
 
 .status-completed .status-text,
@@ -485,18 +465,9 @@
   color: #16a34a;
 }
 
-.status-processing,
-.status-pending {
-  background: #f5f5f5;
-}
-
 .status-processing .status-text,
 .status-pending .status-text {
-  color: #666;
-}
-
-.status-failed {
-  background: #fef2f2;
+  color: #999;
 }
 
 .status-failed .status-text {
@@ -504,15 +475,16 @@
 }
 
 .status-text {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ═══ 底部操作区 ═══ */
 .bottom-section {
   width: 100%;
-  padding: 12rpx 20rpx;
+  padding: 12rpx 24rpx;
   padding-bottom: calc(12rpx + env(safe-area-inset-bottom));
   flex-shrink: 0;
+  border-top: 1rpx solid #f0f0f0;
 }
 
 .logout-btn {
@@ -520,12 +492,10 @@
   align-items: center;
   justify-content: center;
   height: 76rpx;
-  background: #fff;
-  border-radius: 14rpx;
 }
 
 .logout-btn:active {
-  background: #fef2f2;
+  opacity: 0.6;
 }
 
 .logout-text {
@@ -539,7 +509,7 @@
   align-items: center;
   justify-content: center;
   height: 76rpx;
-  background: #1a1a2e;
+  background: #1a1a1a;
   border-radius: 14rpx;
 }
 
