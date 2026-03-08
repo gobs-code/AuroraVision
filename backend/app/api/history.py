@@ -1,3 +1,5 @@
+import json
+import logging
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from typing import Optional
@@ -8,6 +10,7 @@ from app.models import User, Task
 from app.auth import get_current_user
 from app.config import get_settings
 
+logger = logging.getLogger("history")
 router = APIRouter(prefix="/api", tags=["history"])
 
 
@@ -83,35 +86,91 @@ async def get_history(
         thumbnail = None
         thumb_url = ""
 
-        if t.results and isinstance(t.results, dict):
-            main_images = t.results.get("main_images", [])
-            detail_pages = t.results.get("detail_pages", [])
-            video = t.results.get("video") or {}
+        # ── 解析 results（兼容 JSON 字符串和 dict） ──
+        results_data = t.results
+        if isinstance(results_data, str):
+            try:
+                results_data = json.loads(results_data)
+            except (json.JSONDecodeError, TypeError):
+                results_data = None
+        if not isinstance(results_data, dict):
+            results_data = None
+
+        if results_data:
+            main_images = results_data.get("main_images") or []
+            detail_pages = results_data.get("detail_pages") or []
+
+            # 从任意图片列表提取第一个可用 URL
+            def _extract_first_url(img_list):
+                if not isinstance(img_list, list):
+                    return ""
+                for item in img_list:
+                    if isinstance(item, str) and item:
+                        return item
+                    if isinstance(item, dict):
+                        for key in ("url", "image_url", "src", "thumbnail"):
+                            v = item.get(key, "")
+                            if v and isinstance(v, str):
+                                return v
+                return ""
 
             # 优先主图
-            if main_images:
-                first = main_images[0] if isinstance(main_images[0], dict) else {}
-                thumb_url = first.get("url", "") or first.get("image_url", "") or first.get("src", "")
+            thumb_url = _extract_first_url(main_images)
 
-            # 其次详情页（遍历找第一个有 image_url 的）
-            if not thumb_url and detail_pages:
-                for dp in detail_pages:
-                    if isinstance(dp, dict):
-                        u = dp.get("url", "") or dp.get("image_url", "") or dp.get("src", "")
-                        if u:
-                            thumb_url = u
+            # 其次详情页
+            if not thumb_url:
+                thumb_url = _extract_first_url(detail_pages)
+
+            # 视频封面
+            if not thumb_url:
+                video = results_data.get("video")
+                if isinstance(video, dict):
+                    thumb_url = video.get("cover", "") or video.get("thumbnail", "") or video.get("poster", "") or ""
+                elif isinstance(video, str) and video:
+                    # video 本身是 URL，不适合做缩略图
+                    pass
+
+        # ── 解析 input_images（兼容 JSON 字符串和 list） ──
+        input_imgs = t.input_images
+        if isinstance(input_imgs, str):
+            try:
+                input_imgs = json.loads(input_imgs)
+            except (json.JSONDecodeError, TypeError):
+                input_imgs = None
+        if not isinstance(input_imgs, list):
+            input_imgs = []
+
+        # 用上传的原图做缩略图（对所有任务类型都生效）
+        if not thumb_url and input_imgs:
+            for img in input_imgs:
+                if isinstance(img, str) and img:
+                    thumb_url = img
+                    break
+                if isinstance(img, dict):
+                    for key in ("url", "image_url", "src"):
+                        v = img.get(key, "")
+                        if v and isinstance(v, str):
+                            thumb_url = v
                             break
+                if thumb_url:
+                    break
 
-        # 如果结果里没有图片，用上传的原图做缩略图
-        if not thumb_url and t.input_images:
-            input_imgs = t.input_images if isinstance(t.input_images, list) else []
-            if input_imgs:
-                thumb_url = input_imgs[0] if isinstance(input_imgs[0], str) else ""
-
+        # ── 构建完整 URL ──
         if thumb_url and not thumb_url.startswith("http"):
             thumbnail = f"{site_url}{thumb_url}"
         elif thumb_url:
             thumbnail = thumb_url
+
+        if not thumbnail:
+            logger.warning(
+                f"[HISTORY] No thumbnail for task={t.id}, "
+                f"output_types={t.output_types}, status={t.status}, "
+                f"results_keys={list(results_data.keys()) if results_data else None}, "
+                f"main_images_len={len(results_data.get('main_images', [])) if results_data else 0}, "
+                f"detail_pages_len={len(results_data.get('detail_pages', [])) if results_data else 0}, "
+                f"input_images_type={type(t.input_images).__name__}, "
+                f"input_images_len={len(input_imgs)}"
+            )
 
         items.append(HistoryItem(
             id=t.id,
@@ -127,3 +186,51 @@ async def get_history(
         ))
 
     return HistoryListResponse(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get("/history/debug/{task_id}")
+async def debug_task_thumbnail(
+    task_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """临时调试接口：查看任务的原始数据和缩略图提取过程"""
+    result = await db.execute(
+        select(Task).where(Task.id == task_id, Task.user_id == user.id)
+    )
+    task = result.scalar_one_or_none()
+    if not task:
+        return {"error": "task not found"}
+
+    results_raw = task.results
+    results_type = type(results_raw).__name__
+    input_images_raw = task.input_images
+    input_images_type = type(input_images_raw).__name__
+
+    # Parse
+    results_data = results_raw
+    if isinstance(results_data, str):
+        try:
+            results_data = json.loads(results_data)
+        except Exception:
+            results_data = None
+
+    input_imgs = input_images_raw
+    if isinstance(input_imgs, str):
+        try:
+            input_imgs = json.loads(input_imgs)
+        except Exception:
+            input_imgs = None
+
+    return {
+        "task_id": task.id,
+        "status": task.status,
+        "output_types": task.output_types,
+        "results_raw_type": results_type,
+        "results_parsed": results_data,
+        "input_images_raw_type": input_images_type,
+        "input_images_parsed": input_imgs,
+        "main_images_count": len(results_data.get("main_images", [])) if isinstance(results_data, dict) else 0,
+        "detail_pages_count": len(results_data.get("detail_pages", [])) if isinstance(results_data, dict) else 0,
+        "has_video": bool(results_data.get("video")) if isinstance(results_data, dict) else False,
+    }
