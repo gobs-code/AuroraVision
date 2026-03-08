@@ -125,7 +125,7 @@
 
 .credits-side {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6rpx;
 }
 
@@ -135,7 +135,7 @@
 }
 
 .credits-num {
-  font-size: 34rpx;
+  font-size: 28rpx;
   font-weight: 800;
   color: #1a1a1a;
   letter-spacing: 0.5rpx;
