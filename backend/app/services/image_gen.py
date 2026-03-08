@@ -231,29 +231,30 @@ async def generate_main_images(
             out_path = os.path.join(save_dir, out_filename)
 
             text_overlay = scheme.get("text_overlay", "")
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini: {bg_prompt[:100]}... text='{text_overlay}'")
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini: {bg_prompt[:100]}...")
 
-            # Pass text_overlay to Gemini so it renders text natively in the image
+            # Generate clean product photo — NO text overlay on the image
+            # Text overlay info is kept in metadata for frontend display only
+            # Reason: AI models render Chinese text poorly, and e-commerce platforms
+            # penalize images with text overlays (牛皮癣). Clean photos convert better.
             saved = await provider.generate_product_scene(
                 product_image_path=rgba_path,
                 bg_prompt=bg_prompt,
                 save_path=out_path,
-                text_overlay=text_overlay,
             )
 
             if saved and os.path.exists(saved):
                 img = Image.open(saved)
                 # Resize to target platform dimensions
                 img = _resize_to_target(img, target_size)
+                img.save(saved, "PNG", quality=95)
 
-                # Save a CLEAN version (no text) for video generation
+                # Clean version = same as display version (no text on either)
                 clean_filename = f"_clean_{out_filename}"
                 clean_path = os.path.join(save_dir, clean_filename)
                 img.save(clean_path, "PNG", quality=95)
 
-                # Text is now rendered natively by AI — no PIL post-processing needed
                 scheme_style = scheme.get("style", "")
-                img.save(saved, "PNG", quality=95)
 
                 logger.info(f"[IMAGE_GEN] Scheme {idx+1} Gemini done: {out_filename} (clean: {clean_filename})")
                 return {
@@ -358,8 +359,8 @@ async def _fallback_composite(
 
         text_overlay = scheme.get("text_overlay", "")
 
-        # First create clean composite (no text) for video generation
-        clean_composite = composite_with_product(
+        # Clean product composite — no text overlay on image
+        composite = composite_with_product(
             product_rgba=product_rgba,
             background_image=bg_image,
             text_overlay="",
@@ -371,20 +372,8 @@ async def _fallback_composite(
         clean_filename = f"_clean_{filename}"
         filepath = os.path.join(save_dir, filename)
         clean_filepath = os.path.join(save_dir, clean_filename)
-        clean_composite.save(clean_filepath, "PNG", quality=95)
-
-        # Then create display version with text overlay
-        if text_overlay:
-            composite = composite_with_product(
-                product_rgba=product_rgba,
-                background_image=bg_image,
-                text_overlay=text_overlay,
-                target_size=target_size,
-                position="center",
-            )
-            composite.save(filepath, "PNG", quality=95)
-        else:
-            clean_composite.save(filepath, "PNG", quality=95)
+        composite.save(filepath, "PNG", quality=95)
+        composite.save(clean_filepath, "PNG", quality=95)
 
         return {
             "scheme_name": scheme.get("name", f"方案{idx+1}"),
