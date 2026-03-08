@@ -40,57 +40,58 @@ class QwenProvider(AIProvider):
                 "content": [
                     *[{"image": url} for url in image_urls[:3]],
                     {
-                        "text": f"""分析图中商品，然后为它设计5套不同风格的电商主图背景方案。
+                        "text": f"""分析图中商品，然后为它设计5套**完全不同拍摄风格**的电商主图方案。
 
 商品卖点：{selling_points}
 
 ## ⚠️ 核心规则
-- bg_prompt只描述【背景环境】，绝对不要描述商品本身
+- bg_prompt只描述【背景环境+构图+角度】，绝对不要描述商品本身
 - bg_prompt中绝对不要包含任何中文、数字、文案、卖点文字
 - 所有背景必须是**静态**的，禁止动态元素（速度线、运动模糊、爆炸效果、粒子特效）
 - 禁止抽象艺术元素（几何飞溅、霓虹光带、电流效果）
 - 背景要像天猫超级品牌日/京东旗舰店的真实产品照片——专业、高级、有质感
 
-## bg_prompt撰写规范（极其重要！）
+## ⚠️ 最重要：5套方案必须在【构图+角度+景别】上完全不同！
 
-每个bg_prompt必须严格遵循以下专业摄影模板结构：
+不是简单换背景！每套方案的拍摄手法、镜头视角、产品占比、空间关系都要有明显区别。
 
-```
-[Surface/environment description],
-[lighting setup: key light position + color temperature + fill light + rim/back light],
-[foreground elements with shallow depth of field],
-[background elements with bokeh/blur],
-[atmosphere: color grading + mood],
-[camera specs: lens focal length, aperture],
-shot as ultra-realistic commercial product photography, 8K quality,
-no text no characters no words no watermark no logo
-```
+## bg_prompt撰写规范
 
-## 5套方案要求
+每个bg_prompt必须60-90个英文单词，必须包含：
+1. **camera angle & composition**（拍摄角度和构图方式）
+2. **surface/environment**（台面/环境描述）
+3. **lighting setup**（灯光方案）
+4. **foreground & background elements**（前景背景元素）
+5. 末尾必须加 "no text no characters no words no watermark no logo"
 
-每套方案的bg_prompt必须50-80个英文单词，包含完整的灯光方案和层次感。
+## 5套方案——每套的拍摄手法截然不同
 
-### 方案1: 纯净白底（name=纯净白底, style=简约）
-拍摄brief: 纯白无限背景影棚，高反光亚克力台面，三点softbox灯光(5600K key + 4000K fill + rim)
-参考: "Pristine white infinity cove studio setup, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K color temperature with soft key light from upper left at 45 degrees and gentle fill from right, delicate rim light creating luminous edge glow, faint volumetric light rays, ultra-clean f/8 sharp focus commercial photography, 8K resolution, no text no characters no words no watermark no logo"
+### 方案1: 正面棚拍（name=纯净棚拍, style=简约）
+拍摄手法: 经典正面平视，产品居中占画面70%，纯白影棚
+构图: 正面平视 eye-level，产品正中央，留白干净
+参考: "Eye-level front-facing shot, product perfectly centered occupying 70 percent of frame, pristine white infinity cove studio, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K, soft key light from upper left at 45 degrees, gentle fill from right, delicate rim light for edge glow, ultra-clean commercial photography, shot with 85mm f/8, 8K resolution, no text no characters no words no watermark no logo"
 
-### 方案2: 生活场景（name=生活场景, style=场景）
-拍摄brief: 真实生活空间(根据商品品类选择客厅/厨房/浴室/书桌等)，golden hour窗光，层次丰富
-参考: "Elegant modern living room setting, warm walnut wood console table surface, soft golden hour window light streaming from left with visible light rays, ceramic vase with dried eucalyptus in foreground slightly out of focus, cozy textured linen runner beneath, blurred warm-toned interior with soft bokeh in background, shot with 85mm f/2.8 shallow depth of field, editorial lifestyle photography, no text no characters no words no watermark no logo"
+### 方案2: 45°生活场景（name=生活场景, style=场景）
+拍摄手法: 45°俯拍视角，产品偏左放在真实生活场景中，大量环境道具
+构图: 45°高角度俯拍，产品偏左占画面40%，右侧和背景有丰富道具和环境
+参考: "45-degree elevated angle looking down, product placed on left side occupying 40 percent of frame, elegant modern living space with warm walnut wood surface, golden hour window light from left with visible rays, ceramic vase with eucalyptus in right foreground slightly blurred, textured linen cloth, blurred warm interior with soft bokeh, shot with 35mm f/2.8 for wide environmental context, editorial lifestyle photography, no text no characters no words no watermark no logo"
 注意: 根据商品品类选择最合理的生活场景
 
-### 方案3: 轻奢质感（name=轻奢质感, style=轻奢）
-拍摄brief: 深色系大理石/绒布台面，戏剧化灯光，暖色rim light，moody色调
-参考: "Dark emperador marble surface with dramatic gold veining, plush charcoal velvet fabric draped artfully to one side, warm amber rim lighting from behind creating soft product halo glow, deep moody atmosphere with dark teal undertones, small brass decorative object in far corner out of focus, shot with 100mm f/4 lens, cinematic three-point lighting with low key ratio, premium luxury boutique aesthetic, no text no characters no words no watermark no logo"
+### 方案3: 微距特写（name=质感特写, style=轻奢）
+拍摄手法: 超近距离微距，只拍产品局部细节/质感，极浅景深
+构图: 微距近拍，产品局部占满整个画面，f/1.4极浅景深突出材质纹理
+参考: "Extreme close-up macro shot filling entire frame with product surface detail and texture, ultra-shallow f/1.4 depth of field with only sharp focus on front edge, dark emperador marble underneath visible at edges, dramatic single spot light from upper right creating strong highlight and deep shadow on product surface, rich warm amber color grading, cinematic moody atmosphere, shot with 100mm macro lens, premium luxury detail photography, no text no characters no words no watermark no logo"
 
-### 方案4: 渐变梦幻（name=渐变梦幻, style=渐变）
-拍摄brief: 柔和渐变色背景(根据商品配色选择互补色渐变)，光圈散景，梦幻氛围
-参考: "Seamless smooth gradient backdrop transitioning from soft periwinkle blue through gentle lavender to pale blush pink, ethereal volumetric mist floating at base level, delicate circular bokeh light orbs in warm gold scattered across middle ground, soft single-point diffused key light from above, dreamy f/1.8 shallow focus creating romantic atmospheric depth, clean modern studio aesthetic with magical quality, no text no characters no words no watermark no logo"
-注意: 渐变色要根据商品主色调选择和谐的互补色
+### 方案4: 俯拍平摊（name=创意平摊, style=创意）
+拍摄手法: 90°正俯拍（flat lay），产品和配饰整齐排列，像杂志平摊大片
+构图: 正上方90°俯拍 top-down，产品在中央偏上，周围散落相关配饰/道具
+参考: "Perfect top-down 90-degree overhead flat lay shot, product centered in upper portion, surrounded by carefully styled accessories and props arranged in organized scatter pattern on clean matte surface, even soft diffused overhead lighting eliminating harsh shadows, subtle colored paper or fabric backdrop matching product aesthetic, styled like Kinfolk or Cereal magazine editorial, shot with 50mm f/4, flat lay product photography, no text no characters no words no watermark no logo"
+注意: 根据商品品类选择合理的周边配饰道具
 
-### 方案5: 自然清新（name=自然清新, style=自然）
-拍摄brief: 自然材质台面(木/石/亚麻)，真实绿植，golden hour侧光，生机感
-参考: "Sun-drenched natural oak wood table with visible grain texture, fresh green monstera leaf in soft focus foreground, small cluster of dried lavender sprigs nearby, warm golden hour sunlight streaming from right side with gentle lens flare, lush blurred garden greenery with dreamy bokeh in background, rustic raw linen cloth partially visible, shot with 50mm f/2.0, organic lifestyle photography with vibrant warmth and natural color grading, no text no characters no words no watermark no logo"
+### 方案5: 氛围广角（name=氛围大片, style=氛围）
+拍摄手法: 低角度仰拍，产品偏小但气氛震撼，像品牌广告大片
+构图: 低角度仰拍 low-angle，产品在画面下部占30%，上方是壮观的氛围背景
+参考: "Low angle hero shot looking slightly upward, product in lower third of frame appearing powerful and iconic, expansive atmospheric background with smooth gradient sky transitioning from deep teal to warm sunset gold, volumetric fog at base level, delicate golden bokeh particles floating in mid-air, dramatic back light creating radiant halo silhouette around product, epic cinematic color grading, shot with 24mm f/2.0 wide angle, brand campaign advertising aesthetic, no text no characters no words no watermark no logo"
 
 请输出JSON格式（只输出JSON，不要输出其他内容）：
 {{
@@ -103,15 +104,19 @@ no text no characters no words no watermark no logo
   "schemes": [
     {{
       "name": "方案名称",
-      "style": "简约/场景/轻奢/渐变/自然",
+      "style": "简约/场景/轻奢/创意/氛围",
       "description": "方案一句话描述",
-      "bg_prompt": "50-80词英文专业摄影prompt，严格按上述模板结构，末尾必须加 no text no characters no words no watermark no logo",
+      "bg_prompt": "60-90词英文prompt，必须在开头描述camera angle和composition（如eye-level/45-degree/macro/top-down/low-angle），末尾必须加 no text no characters no words no watermark no logo",
       "text_overlay": "4-6字中文促销文案"
     }}
   ]
 }}
 
-⚠️ 最终检查：每个bg_prompt必须包含镜头参数(焦距+光圈)、灯光方案(key+fill/rim)、前景元素、背景元素、色调情绪，以及末尾的 "no text no characters no words no watermark no logo"。
+⚠️ 最终检查清单：
+1. 5个bg_prompt的【拍摄角度】必须全部不同（正面/45°/微距/俯拍/仰拍）
+2. 5个bg_prompt的【产品占比】必须有差异（70%/40%/满屏/居中/30%）
+3. 每个bg_prompt都包含camera angle + composition + lighting + 前景背景 + 色调
+4. 每个bg_prompt末尾有 "no text no characters no words no watermark no logo"
 """
                     },
                 ],
@@ -443,20 +448,18 @@ no text no characters no words no watermark no logo
                 )
 
             prompt_text = (
-                f"You are a world-class commercial product photographer and graphic designer. "
+                f"You are a world-class commercial product photographer. "
                 f"Take this product image (transparent background) and create a photorealistic "
-                f"e-commerce product photograph that looks indistinguishable from a real studio shoot.\n\n"
-                f"CREATIVE DIRECTION:\n{bg_prompt}\n\n"
-                f"PHOTOGRAPHY REQUIREMENTS:\n"
-                f"- Preserve the product EXACTLY as shown — same shape, color, texture, proportions. Do NOT alter, redesign, or reimagine the product\n"
-                f"- Focus on the MAIN product body only — ignore any floating separate parts (loose soles, caps, small accessories)\n"
-                f"- Product is the HERO: properly centered, filling 70-85% of the frame, naturally placed with realistic contact shadow\n"
-                f"- Create depth and dimension: foreground elements slightly out of focus, layered background with bokeh, atmospheric haze or light particles\n"
-                f"- Professional three-point lighting setup: soft key light, fill light to reduce harsh shadows, rim/back light for edge separation\n"
-                f"- Natural realistic shadows beneath the product (contact shadow + soft ambient shadow)\n"
-                f"- Color grading should match the mood described above — rich, cinematic, magazine-quality\n"
-                f"- Ultra-high resolution output, photorealistic commercial photography quality, 8K detail\n"
-                f"- The composition should look like it belongs in a premium brand's product catalog or Tmall flagship store\n"
+                f"e-commerce product photograph.\n\n"
+                f"CREATIVE DIRECTION (follow this EXACTLY — it specifies camera angle, composition, and framing):\n{bg_prompt}\n\n"
+                f"REQUIREMENTS:\n"
+                f"- Preserve the product EXACTLY as shown — same shape, color, texture, proportions. Do NOT alter or reimagine the product\n"
+                f"- Focus on the MAIN product body only — ignore floating separate parts\n"
+                f"- FOLLOW the camera angle and composition described in CREATIVE DIRECTION above (it may specify eye-level, 45-degree, macro close-up, top-down flat lay, or low-angle — obey it precisely)\n"
+                f"- FOLLOW the product size/framing described above (it may say 70%, 40%, or 30% of frame — obey it)\n"
+                f"- Natural realistic shadows and contact shadows\n"
+                f"- Color grading should match the mood described above\n"
+                f"- Photorealistic commercial photography quality\n"
                 f"{text_instruction}\n"
                 f"- Generate the image directly without any explanation"
             )
@@ -1088,38 +1091,38 @@ photorealistic commercial photography, 8K quality
             "features": selling_points.split("，")[:3] if selling_points else ["品质优良"],
             "schemes": [
                 {
-                    "name": "纯净白底",
+                    "name": "纯净棚拍",
                     "style": "简约",
-                    "description": "纯白影棚，专业三点灯光",
-                    "bg_prompt": "Pristine white infinity cove studio setup, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K color temperature with soft key light from upper left at 45 degrees and gentle fill from right, delicate rim light creating luminous edge glow, faint volumetric light rays, ultra-clean f/8 sharp focus commercial photography, 8K resolution, no text no characters no words no watermark no logo",
+                    "description": "经典正面棚拍，纯白影棚",
+                    "bg_prompt": "Eye-level front-facing shot, product perfectly centered occupying 70 percent of frame, pristine white infinity cove studio, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K, soft key light from upper left at 45 degrees, gentle fill from right, delicate rim light for edge glow, ultra-clean commercial photography, shot with 85mm f/8, 8K resolution, no text no characters no words no watermark no logo",
                     "text_overlay": "品质之选",
                 },
                 {
                     "name": "生活场景",
                     "style": "场景",
-                    "description": "温馨生活空间，golden hour光线",
-                    "bg_prompt": "Elegant modern living room setting, warm walnut wood console table surface, soft golden hour window light streaming from left with visible light rays, ceramic vase with dried eucalyptus in foreground slightly out of focus, cozy textured linen runner beneath, blurred warm-toned interior with soft bokeh in background, shot with 85mm f/2.8 shallow depth of field, editorial lifestyle photography, no text no characters no words no watermark no logo",
+                    "description": "45°俯拍，温馨生活空间",
+                    "bg_prompt": "45-degree elevated angle looking down, product placed on left side occupying 40 percent of frame, elegant modern living room with warm walnut wood surface, golden hour window light from left with visible rays, ceramic vase with eucalyptus in right foreground slightly blurred, textured linen cloth, blurred warm interior with soft bokeh, shot with 35mm f/2.8 for wide environmental context, editorial lifestyle photography, no text no characters no words no watermark no logo",
                     "text_overlay": "生活好物",
                 },
                 {
-                    "name": "轻奢质感",
+                    "name": "质感特写",
                     "style": "轻奢",
-                    "description": "深色大理石，戏剧化灯光",
-                    "bg_prompt": "Dark emperador marble surface with dramatic gold veining, plush charcoal velvet fabric draped artfully to one side, warm amber rim lighting from behind creating soft product halo glow, deep moody atmosphere with dark teal undertones, small brass decorative object in far corner out of focus, shot with 100mm f/4 lens, cinematic three-point lighting with low key ratio, premium luxury boutique aesthetic, no text no characters no words no watermark no logo",
+                    "description": "微距特写，极浅景深突出质感",
+                    "bg_prompt": "Extreme close-up macro shot filling entire frame with product surface detail and texture, ultra-shallow f/1.4 depth of field with only sharp focus on front edge, dark emperador marble underneath visible at edges, dramatic single spot light from upper right creating strong highlight and deep shadow on product surface, rich warm amber color grading, cinematic moody atmosphere, shot with 100mm macro lens, premium luxury detail photography, no text no characters no words no watermark no logo",
                     "text_overlay": "匠心品质",
                 },
                 {
-                    "name": "渐变梦幻",
-                    "style": "渐变",
-                    "description": "柔和渐变色，梦幻散景",
-                    "bg_prompt": "Seamless smooth gradient backdrop transitioning from soft periwinkle blue through gentle lavender to pale blush pink, ethereal volumetric mist floating at base level, delicate circular bokeh light orbs in warm gold scattered across middle ground, soft single-point diffused key light from above, dreamy f/1.8 shallow focus creating romantic atmospheric depth, clean modern studio aesthetic with magical quality, no text no characters no words no watermark no logo",
+                    "name": "创意平摊",
+                    "style": "创意",
+                    "description": "90°正俯拍flat lay，杂志风排列",
+                    "bg_prompt": "Perfect top-down 90-degree overhead flat lay shot, product centered in upper portion of frame, surrounded by carefully styled small accessories and props arranged in organized scatter pattern on clean matte white surface, even soft diffused overhead lighting eliminating harsh shadows, subtle natural elements like dried flowers and fabric swatches nearby, styled like Kinfolk magazine editorial, shot with 50mm f/4, flat lay product photography, no text no characters no words no watermark no logo",
                     "text_overlay": "时尚精选",
                 },
                 {
-                    "name": "自然清新",
-                    "style": "自然",
-                    "description": "自然材质台面，golden hour侧光",
-                    "bg_prompt": "Sun-drenched natural oak wood table with visible grain texture, fresh green monstera leaf in soft focus foreground, small cluster of dried lavender sprigs nearby, warm golden hour sunlight streaming from right side with gentle lens flare, lush blurred garden greenery with dreamy bokeh in background, rustic raw linen cloth partially visible, shot with 50mm f/2.0, organic lifestyle photography with vibrant warmth and natural color grading, no text no characters no words no watermark no logo",
+                    "name": "氛围大片",
+                    "style": "氛围",
+                    "description": "低角度仰拍，品牌广告大片感",
+                    "bg_prompt": "Low angle hero shot looking slightly upward, product in lower third of frame appearing powerful and iconic, expansive atmospheric background with smooth gradient transitioning from deep teal to warm sunset gold, volumetric fog at base level, delicate golden bokeh particles floating in mid-air, dramatic back light creating radiant halo silhouette, epic cinematic color grading, shot with 24mm f/2.0 wide angle, brand campaign advertising aesthetic, no text no characters no words no watermark no logo",
                     "text_overlay": "自然之选",
                 },
             ],
