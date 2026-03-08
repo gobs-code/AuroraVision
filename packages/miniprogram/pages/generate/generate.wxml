@@ -99,7 +99,8 @@
       </view>
       <view wx:else class="image-grid">
         <view wx:for="{{images}}" wx:key="index" class="image-item">
-          <image src="{{item.path}}" mode="aspectFill" class="image-thumb" />
+          <image src="{{item.path}}" mode="aspectFill" class="image-thumb"
+            bindtap="previewImage" data-index="{{index}}" />
           <view wx:if="{{item.uploading}}" class="image-loading"><text class="loading-dot">···</text></view>
           <view wx:elif="{{item.url}}" class="image-ok">✓</view>
           <view class="image-del" catchtap="removeImage" data-index="{{index}}">×</view>
@@ -385,7 +386,8 @@
       </view>
       <view class="image-grid" style="margin-bottom: 20rpx;">
         <view wx:for="{{images}}" wx:key="index" class="image-item">
-          <image src="{{item.path}}" mode="aspectFill" class="image-thumb" />
+          <image src="{{item.path}}" mode="aspectFill" class="image-thumb"
+            bindtap="previewImage" data-index="{{index}}" />
           <view wx:if="{{item.uploading}}" class="image-loading"><text class="loading-dot">···</text></view>
           <view wx:elif="{{item.url}}" class="image-ok">✓</view>
           <view class="image-del" catchtap="removeImage" data-index="{{index}}">×</view>

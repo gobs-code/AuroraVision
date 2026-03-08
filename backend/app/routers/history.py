@@ -17,14 +17,14 @@ router = APIRouter(prefix="/api", tags=["history"])
 
 class HistoryItem(BaseModel):
     id: str
-    status: str
-    selling_points: str
-    style: str
-    platform: str
-    output_types: list
-    credits_cost: int
-    created_at: str
-    completed_at: Optional[str]
+    status: str = ""
+    selling_points: str = ""
+    style: str = ""
+    platform: str = ""
+    output_types: list = []
+    credits_cost: int = 0
+    created_at: str = ""
+    completed_at: Optional[str] = None
     thumbnail: Optional[str] = None
 
 
@@ -129,17 +129,31 @@ async def get_history(
         elif thumb_url:
             thumbnail = thumb_url
 
-        items.append(HistoryItem(
-            id=t.id,
-            status=t.status,
-            selling_points=t.selling_points,
-            style=t.style,
-            platform=t.platform,
-            output_types=t.output_types or [],
-            credits_cost=t.credits_cost,
-            created_at=t.created_at.isoformat() if t.created_at else "",
-            completed_at=t.completed_at.isoformat() if t.completed_at else None,
-            thumbnail=thumbnail,
-        ))
+        # 解析 output_types（兼容 JSON 字符串和 list）
+        ot_data = t.output_types
+        if isinstance(ot_data, str):
+            try:
+                ot_data = json.loads(ot_data)
+            except (json.JSONDecodeError, TypeError):
+                ot_data = []
+        if not isinstance(ot_data, list):
+            ot_data = []
+
+        try:
+            items.append(HistoryItem(
+                id=t.id,
+                status=t.status or "",
+                selling_points=t.selling_points or "",
+                style=t.style or "",
+                platform=t.platform or "",
+                output_types=ot_data,
+                credits_cost=t.credits_cost or 0,
+                created_at=t.created_at.isoformat() if t.created_at else "",
+                completed_at=t.completed_at.isoformat() if t.completed_at else None,
+                thumbnail=thumbnail,
+            ))
+        except Exception as e:
+            logger.error(f"[HISTORY] Failed to build HistoryItem for task={t.id}: {e}")
+            continue
 
     return HistoryListResponse(items=items, total=total, page=page, page_size=page_size)

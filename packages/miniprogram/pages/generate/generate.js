@@ -260,6 +260,18 @@ Page({
     });
   },
 
+  previewImage(e) {
+    const idx = e.currentTarget.dataset.index;
+    const { images } = this.data;
+    const urls = images.map(i => i.path || i.url);
+    if (urls.length > 0) {
+      wx.previewImage({
+        current: urls[idx],
+        urls: urls,
+      });
+    }
+  },
+
   removeImage(e) {
     const idx = e.currentTarget.dataset.index;
     const images = [...this.data.images];
