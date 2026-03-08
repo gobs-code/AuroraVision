@@ -117,7 +117,7 @@
           </view>
         </view>
         <view class="history-detail">
-          <text class="history-title">{{item.selling_points || '商品生成'}}</text>
+          <text class="history-title">{{item.displayTitle || '商品生成'}}</text>
           <view class="history-meta">
             <text class="history-time">{{item.timeAgo}}</text>
             <!-- 输出类型标签 -->

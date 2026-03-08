@@ -114,19 +114,35 @@ Page({
       success: (res) => {
         if (res.statusCode === 200 && res.data.items) {
           const baseURL = app.globalData.apiBaseURL.replace("/api", "");
-          const items = res.data.items.map((item) => ({
-            ...item,
-            timeAgo: this._formatTime(item.created_at),
-            thumbnail:
-              item.thumbnail && !item.thumbnail.startsWith("http")
-                ? `${baseURL}${item.thumbnail}`
-                : item.thumbnail,
-            output_types: item.output_types || [],
-            // 中文标签用于显示
-            output_labels: (item.output_types || []).map(
-              (t) => TYPE_LABEL[t] || t
-            ),
-          }));
+          const items = res.data.items.map((item) => {
+            // 截断卖点文本，去掉换行符，限制显示长度
+            let displayTitle = (item.selling_points || "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+            // 视频克隆任务的 selling_points 是视频链接，显示为"爆款复刻"
+            if (displayTitle && (displayTitle.includes("douyin.com") || displayTitle.includes("kuaishou.com") || displayTitle.includes("xiaohongshu.com") || /^\d+\.\d+\s/.test(displayTitle))) {
+              displayTitle = "爆款复刻视频";
+            }
+            if (!displayTitle) {
+              const types = item.output_types || [];
+              if (types.includes("video")) displayTitle = "视频生成";
+              else displayTitle = "商品生成";
+            }
+            if (displayTitle.length > 25) {
+              displayTitle = displayTitle.substring(0, 25) + "...";
+            }
+            return {
+              ...item,
+              timeAgo: this._formatTime(item.created_at),
+              thumbnail:
+                item.thumbnail && !item.thumbnail.startsWith("http")
+                  ? `${baseURL}${item.thumbnail}`
+                  : item.thumbnail,
+              output_types: item.output_types || [],
+              displayTitle,
+              output_labels: (item.output_types || []).map(
+                (t) => TYPE_LABEL[t] || t
+              ),
+            };
+          });
           this.setData({
             historyList: items,
             historyTotal: res.data.total || items.length,

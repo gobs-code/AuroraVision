@@ -130,6 +130,21 @@ async def get_history(
                     # video 本身是 URL，不适合做缩略图
                     pass
 
+            # 爆款复刻（video_clone）任务：从 shot_analysis 取第一帧
+            if not thumb_url:
+                shots = results_data.get("shot_analysis") or []
+                if isinstance(shots, list):
+                    for shot in shots:
+                        if isinstance(shot, dict):
+                            fname = shot.get("frame_filename", "")
+                            furl = shot.get("frame_url", "")
+                            if furl:
+                                thumb_url = furl
+                                break
+                            elif fname and t.id:
+                                thumb_url = f"/api/generated/{t.id}/frames/{fname}"
+                                break
+
         # ── 解析 input_images（兼容 JSON 字符串和 list） ──
         input_imgs = t.input_images
         if isinstance(input_imgs, str):
@@ -182,11 +197,16 @@ async def get_history(
         if not isinstance(ot_data, list):
             ot_data = []
 
+        # 截断过长的 selling_points（视频脚本可能很长）
+        sp = (t.selling_points or "").replace("\r\n", " ").replace("\n", " ").strip()
+        if len(sp) > 50:
+            sp = sp[:50] + "..."
+
         try:
             items.append(HistoryItem(
                 id=t.id,
                 status=t.status or "",
-                selling_points=t.selling_points or "",
+                selling_points=sp,
                 style=t.style or "",
                 platform=t.platform or "",
                 output_types=ot_data,
