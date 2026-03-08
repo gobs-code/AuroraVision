@@ -54,9 +54,8 @@ const DURATION_OPTIONS = [
 ];
 
 const VIDEO_STYLES = [
-  { id: "dynamic", label: "快节奏", icon: "⚡", desc: "快速剪辑" },
-  { id: "smooth", label: "舒缓", icon: "🌊", desc: "品质展示" },
-  { id: "story", label: "故事型", icon: "📖", desc: "情感共鸣" },
+  { id: "product", label: "产品展示", icon: "🎬", desc: "环绕拍摄·特写" },
+  { id: "presenter", label: "人物讲解", icon: "🧑‍💼", desc: "真人手持·展示" },
 ];
 
 const VOICE_OPTIONS = [
@@ -101,7 +100,7 @@ export default function GeneratePage() {
   const [detailModules, setDetailModules] = useState<string[]>(DETAIL_MODULES.map(m => m.id));
   const [detailStyle, setDetailStyle] = useState("modern");
   const [videoDuration, setVideoDuration] = useState(30);
-  const [videoStyle, setVideoStyle] = useState("dynamic");
+  const [videoStyle, setVideoStyle] = useState("product");
   const [voiceOption, setVoiceOption] = useState("female_warm");
   const [sceneCount, setSceneCount] = useState(6);
   const [analyzing, setAnalyzing] = useState(false);

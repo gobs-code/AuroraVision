@@ -22,7 +22,7 @@ class GenerateRequest(BaseModel):
     detail_style: str = "modern"
     # Video config
     video_duration: int = 30
-    video_style: str = "dynamic"
+    video_style: str = "product"  # "product" 产品展示 | "presenter" 人物讲解
     voice_option: str = "female_warm"
     scene_count: int = 6
 
@@ -80,6 +80,7 @@ async def create_generate_task(
         task.id, req.images, req.selling_points, req.style, req.platform, req.output_types,
         ws_manager=ws_manager,
         detail_modules=req.detail_modules, detail_style=req.detail_style,
+        video_style=req.video_style,
     )
 
     return GenerateResponse(task_id=task.id)

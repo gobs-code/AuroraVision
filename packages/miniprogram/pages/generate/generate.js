@@ -24,11 +24,12 @@ Page({
     images: [],
     sellingPoints: "",
     quickTags: [
-      { label: "材质工艺", emoji: "🔧" },
-      { label: "核心功能", emoji: "⚡" },
-      { label: "使用场景", emoji: "🏠" },
-      { label: "目标人群", emoji: "👥" },
-      { label: "规格参数", emoji: "📐" },
+      { label: "材质工艺", icon: "craft" },
+      { label: "核心功能", icon: "function" },
+      { label: "使用场景", icon: "scene" },
+      { label: "目标人群", icon: "audience" },
+      { label: "规格参数", icon: "spec" },
+      { label: "品牌优势", icon: "brand" },
     ],
 
     // ── 主图专属 ──
@@ -41,11 +42,17 @@ Page({
     ],
     style: "简约白底",
     platforms: [
-      "淘宝800×800", "天猫800×800", "京东800×800",
-      "拼多多750×1000", "抖音800×800", "小红书1242×1660",
-      "快手800×800", "1688 750×1000", "亚马逊1600×1600",
+      { name: "淘宝", size: "800×800", icon: "/assets/logos/taobao.png" },
+      { name: "天猫", size: "800×800", icon: "/assets/logos/tmall.png" },
+      { name: "京东", size: "800×800", icon: "/assets/logos/jd.png" },
+      { name: "拼多多", size: "750×1000", icon: "/assets/logos/pinduoduo.png" },
+      { name: "抖音", size: "800×800", icon: "/assets/logos/douyin.png" },
+      { name: "小红书", size: "1242×1660", icon: "/assets/logos/xiaohongshu.png" },
+      { name: "快手", size: "800×800", icon: "/assets/logos/kuaishou.png" },
+      { name: "1688", size: "750×1000", icon: "/assets/logos/ali1688.png" },
+      { name: "亚马逊", size: "1600×1600", icon: "/assets/logos/amazon.png" },
     ],
-    platform: "淘宝800×800",
+    platform: "淘宝",
 
     // ── 详情页专属 ──
     detailLayouts: [
@@ -78,11 +85,10 @@ Page({
     ],
     videoDuration: 30,
     videoStyles: [
-      { name: "动感展示", desc: "镜头切换+特效", value: "dynamic" },
-      { name: "沉浸叙事", desc: "场景化故事感", value: "narrative" },
-      { name: "快闪种草", desc: "快节奏信息流", value: "flash" },
+      { name: "产品展示", desc: "环绕拍摄·产品特写", value: "product" },
+      { name: "人物讲解", desc: "真人模特·手持展示", value: "presenter" },
     ],
-    videoStyle: "dynamic",
+    videoStyle: "product",
     voiceOptions: [
       { name: "温柔女声", value: "female_warm" },
       { name: "磁性男声", value: "male_deep" },
@@ -93,16 +99,21 @@ Page({
 
     generating: false,
     canGenerate: false,
+    analyzing: false,       // AI正在分析图片生成卖点
+    analyzeProgress: 0,     // 进度条 0~100
   },
 
+  _analyzeTask: null,       // 存储分析请求，用于中止
+  _analyzeTimer: null,      // 进度条动画定时器
+
   onLoad() {
-    const sysInfo = wx.getSystemInfoSync();
+    const windowInfo = wx.getWindowInfo();
     const menuBtn = wx.getMenuButtonBoundingClientRect();
-    const statusBarHeight = sysInfo.statusBarHeight;
+    const statusBarHeight = windowInfo.statusBarHeight;
     const menuBtnMarginTop = menuBtn.top - statusBarHeight;
     const navBarHeight = menuBtnMarginTop + menuBtn.height + menuBtnMarginTop;
-    const navBarPaddingRight = sysInfo.windowWidth - menuBtn.left;
-    const scrollHeight = sysInfo.windowHeight - statusBarHeight - navBarHeight;
+    const navBarPaddingRight = windowInfo.windowWidth - menuBtn.left;
+    const scrollHeight = windowInfo.windowHeight - statusBarHeight - navBarHeight;
     this.setData({ statusBarHeight, navBarHeight, navBarPaddingRight, scrollHeight });
   },
 
@@ -116,14 +127,36 @@ Page({
     const key = e.currentTarget.dataset.key;
     const tab = this.data.tabs.find((t) => t.key === key);
     this.setData({ activeTab: key, currentDesc: tab?.desc || "" });
+    // 切换 tab 后，如果图片已上传且卖点为空，自动触发 AI 分析
+    if (this.data.canGenerate && !this.data.analyzing && !this.data.sellingPoints) {
+      this._autoAnalyze();
+    }
   },
 
   openSidebar() {
     wx.navigateTo({ url: "/pages/profile/profile" });
   },
 
+  // ── 登录检查 ──
+  _checkLogin() {
+    if (app.globalData.token) return true;
+    wx.showModal({
+      title: "请先登录",
+      content: "该功能需要登录后使用",
+      confirmText: "去登录",
+      cancelText: "取消",
+      success: (res) => {
+        if (res.confirm) {
+          wx.navigateTo({ url: "/pages/index/index" });
+        }
+      },
+    });
+    return false;
+  },
+
   // ── 图片 ──
   chooseImage() {
+    if (!this._checkLogin()) return;
     const remaining = 5 - this.data.images.length;
     if (remaining <= 0) return;
     wx.chooseMedia({
@@ -146,7 +179,7 @@ Page({
 
   _uploadImage(filePath, index) {
     wx.uploadFile({
-      url: `${app.globalData.apiBaseURL}/upload/image`,
+      url: `${app.globalData.apiBaseURL}/upload`,
       filePath, name: "file",
       header: { Authorization: `Bearer ${app.globalData.token}` },
       success: (res) => {
@@ -157,13 +190,26 @@ Page({
             [`images[${index}].uploading`]: false,
           });
           this._updateCanGenerate();
+        } else if (res.statusCode === 401) {
+          this.removeImage({ currentTarget: { dataset: { index } } });
+          app.clearAuth();
+          this.setData({ userInfo: null });
+          wx.showModal({
+            title: "登录已过期",
+            content: "请重新登录后再上传图片",
+            confirmText: "去登录",
+            cancelText: "取消",
+            success: (r) => {
+              if (r.confirm) wx.navigateTo({ url: "/pages/index/index" });
+            },
+          });
         } else {
-          wx.showToast({ title: "上传失败", icon: "none" });
+          wx.showToast({ title: "上传失败，请重试", icon: "none" });
           this.removeImage({ currentTarget: { dataset: { index } } });
         }
       },
       fail: () => {
-        wx.showToast({ title: "上传失败", icon: "none" });
+        wx.showToast({ title: "网络异常，请重试", icon: "none" });
         this.removeImage({ currentTarget: { dataset: { index } } });
       },
     });
@@ -173,17 +219,105 @@ Page({
     const idx = e.currentTarget.dataset.index;
     const images = [...this.data.images];
     images.splice(idx, 1);
-    this.setData({ images });
+    const update = { images };
+    if (images.length === 0) {
+      update.sellingPoints = "";
+      this._abortAnalyze();
+    }
+    this.setData(update);
     this._updateCanGenerate();
   },
 
   _updateCanGenerate() {
     const { images } = this.data;
-    this.setData({ canGenerate: images.length > 0 && !images.some((i) => i.uploading) });
+    const allDone = images.length > 0 && !images.some((i) => i.uploading);
+    this.setData({ canGenerate: allDone });
+
+    // 图片全部上传完成后，自动触发AI分析
+    if (allDone && !this.data.analyzing && !this.data.sellingPoints) {
+      this._autoAnalyze();
+    }
+  },
+
+  // ── AI自动分析图片生成卖点（非阻塞，可中止）──
+  _autoAnalyze() {
+    const { images } = this.data;
+    const urls = images.filter((i) => i.url).map((i) => i.url);
+    if (!urls.length || !app.globalData.token) return;
+
+    // 如果已有进行中的分析，先中止
+    this._abortAnalyze();
+
+    this.setData({ analyzing: true, analyzeProgress: 0 });
+    this._startProgressAnim();
+
+    this._analyzeTask = wx.request({
+      url: `${app.globalData.apiBaseURL}/analyze-image`,
+      method: "POST",
+      header: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${app.globalData.token}`,
+      },
+      data: { image_urls: urls },
+      success: (res) => {
+        if (res.statusCode === 200 && res.data.selling_points) {
+          // 只在用户还没手动填写时自动填充
+          if (!this.data.sellingPoints) {
+            this.setData({ analyzeProgress: 100 });
+            setTimeout(() => {
+              this.setData({ sellingPoints: res.data.selling_points });
+            }, 200);
+          }
+        }
+      },
+      complete: () => {
+        this._stopProgressAnim();
+        this._analyzeTask = null;
+        this.setData({ analyzing: false, analyzeProgress: 0 });
+      },
+    });
+  },
+
+  // 中止正在进行的AI分析
+  _abortAnalyze() {
+    if (this._analyzeTask) {
+      this._analyzeTask.abort();
+      this._analyzeTask = null;
+    }
+    this._stopProgressAnim();
+    this.setData({ analyzing: false, analyzeProgress: 0 });
+  },
+
+  // 模拟进度条动画（快起慢停，最高到90%等待真实完成）
+  _startProgressAnim() {
+    this._stopProgressAnim();
+    let progress = 0;
+    this._analyzeTimer = setInterval(() => {
+      if (progress < 60) {
+        progress += 8;        // 快速到60%
+      } else if (progress < 85) {
+        progress += 2;        // 中速到85%
+      } else if (progress < 92) {
+        progress += 0.5;      // 慢速到92%
+      }
+      // 卡在92%等待真实返回
+      if (progress > 92) progress = 92;
+      this.setData({ analyzeProgress: Math.round(progress) });
+    }, 300);
+  },
+
+  _stopProgressAnim() {
+    if (this._analyzeTimer) {
+      clearInterval(this._analyzeTimer);
+      this._analyzeTimer = null;
+    }
   },
 
   // ── 输入 ──
   onSellingInput(e) { this.setData({ sellingPoints: e.detail.value }); },
+  clearSellingPoints() {
+    this.setData({ sellingPoints: "" });
+  },
   addTag(e) {
     const label = e.currentTarget.dataset.label;
     const sp = this.data.sellingPoints;
@@ -210,8 +344,14 @@ Page({
 
   // ── 生成 ──
   handleGenerate() {
-    if (!app.globalData.token) { wx.navigateTo({ url: "/pages/index/index" }); return; }
+    if (!this._checkLogin()) return;
     if (this.data.generating || !this.data.canGenerate) return;
+
+    // 如果AI文案还在生成中，直接丢弃
+    if (this.data.analyzing) {
+      this._abortAnalyze();
+    }
+
     this.setData({ generating: true });
 
     const taskId = this._uuid();
@@ -228,7 +368,8 @@ Page({
 
     if (activeTab === "main_image") {
       body.style = style;
-      body.platform = platform;
+      const plat = this.data.platforms.find((p) => p.name === platform);
+      body.platform = plat ? `${plat.name}${plat.size}` : platform;
     } else if (activeTab === "detail_page") {
       body.detail_layout = detailLayout;
       body.detail_modules = detailModules.filter((m) => m.checked).map((m) => m.value);
@@ -240,7 +381,7 @@ Page({
       body.scene_count = 6;
     }
 
-    wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}` });
+    wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${activeTab}` });
     wx.request({
       url: `${app.globalData.apiBaseURL}/generate`,
       method: "POST",

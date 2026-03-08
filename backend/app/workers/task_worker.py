@@ -96,6 +96,7 @@ async def run_generation(
     ws_manager=None,
     detail_modules: list[str] = None,
     detail_style: str = "modern",
+    video_style: str = "product",
 ):
     """Background task to run the full generation pipeline.
     三路并行：主图 / 详情页 / 视频 同时生成，每张图完成立即写入 DB。
@@ -168,7 +169,8 @@ async def run_generation(
                     [],  # 不再依赖主图 clean_url，直接用上传原图
                     progress_callback,
                     uploaded_image_urls=image_urls,
-                    save_partial_fn=save_partial,  # 新参数：增量存储回调
+                    save_partial_fn=save_partial,
+                    video_style=video_style,
                 )
                 return ("video", video_result)
             parallel_tasks.append(_gen_video())

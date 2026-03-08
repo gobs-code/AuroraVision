@@ -30,20 +30,13 @@ def _resolve_local_path(url_or_path: str) -> Optional[str]:
 
 
 def _build_cinematic_prompt(product_info: dict) -> str:
-    """Build a concise, visually focused video prompt for Grok Video.
-
-    Key insight from Grok prompt guides: shorter, more specific prompts
-    with clear camera/motion/style directions produce much better results
-    than long, overly detailed descriptions.
-    """
+    """产品环绕展示风格 prompt"""
     category = product_info.get("category", "product")
     product_name = product_info.get("product_name", "")
     features = product_info.get("features", [])
     colors = product_info.get("colors", [])
 
     product_desc = product_name if product_name else category
-
-    # Pick the most interesting feature for the close-up moment
     hero_feature = features[0] if features else "craftsmanship details"
     color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm cinematic tones"
 
@@ -63,6 +56,30 @@ def _build_cinematic_prompt(product_info: dict) -> str:
     return prompt
 
 
+def _build_presenter_prompt(product_info: dict) -> str:
+    """人物讲解风格 prompt — 真人模特手持产品展示"""
+    category = product_info.get("category", "product")
+    product_name = product_info.get("product_name", "")
+    features = product_info.get("features", [])
+
+    product_desc = product_name if product_name else category
+    hero_feature = features[0] if features else "its premium quality"
+
+    prompt = (
+        f"A young attractive Asian female presenter in a modern bright studio, "
+        f"confidently holding a {product_desc} in her hands and showcasing it to the camera. "
+        f"She smiles naturally and slowly rotates the product, pointing at {hero_feature}, "
+        f"then brings it closer to camera for a detail reveal. "
+        f"Medium shot, waist-up framing, presenter centered in frame. "
+        f"Clean minimal white/light gray studio background with soft professional lighting. "
+        f"Natural smooth hand gestures, like a professional product reviewer or livestream host. "
+        f"The product must look EXACTLY as shown in the reference image — same shape, color, texture. "
+        f"Photorealistic 4K quality, professional product review aesthetic. "
+        f"No text, no watermarks, no logos, no overlays."
+    )
+    return prompt
+
+
 async def generate_video(
     provider: AIProvider,
     task_id: str,
@@ -71,6 +88,7 @@ async def generate_video(
     progress_callback: Optional[Callable] = None,
     uploaded_image_urls: list[str] = None,
     save_partial_fn: Optional[Callable] = None,
+    video_style: str = "product",
 ) -> dict:
     """
     Generate product short video using Grok Video model.
@@ -116,9 +134,13 @@ async def generate_video(
             "video_url": "",
         }
 
-    # Build cinematic video prompt
-    video_prompt = _build_cinematic_prompt(product_info)
-    logger.info(f"[VIDEO_GEN] Video prompt built, length={len(video_prompt)}")
+    # Build video prompt based on style
+    if video_style == "presenter":
+        video_prompt = _build_presenter_prompt(product_info)
+        logger.info(f"[VIDEO_GEN] Using PRESENTER style prompt, length={len(video_prompt)}")
+    else:
+        video_prompt = _build_cinematic_prompt(product_info)
+        logger.info(f"[VIDEO_GEN] Using PRODUCT style prompt, length={len(video_prompt)}")
 
     if progress_callback:
         await progress_callback(88, "正在用 AI 生成电影级视频...")
