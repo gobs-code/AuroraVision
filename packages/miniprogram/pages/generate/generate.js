@@ -704,10 +704,18 @@ Page({
         success: (res) => {
           const d = res.data;
           if (d.status === "analyzed") {
+            // 将相对路径转为完整URL（微信小程序image组件需要绝对URL）
+            const baseURL = app.globalData.apiBaseURL.replace("/api", "");
+            const shots = (d.shots || []).map(shot => {
+              if (shot.frame_url && !shot.frame_url.startsWith("http")) {
+                shot.frame_url = `${baseURL}${shot.frame_url}`;
+              }
+              return shot;
+            });
             this.setData({
               cloneAnalyzing: false,
               cloneAnalyzed: true,
-              cloneShots: d.shots || [],
+              cloneShots: shots,
               cloneTotalShots: d.total_shots || 0,
               cloneEstimatedCredits: d.estimated_credits || 0,
             });
