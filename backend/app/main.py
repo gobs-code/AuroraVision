@@ -37,6 +37,17 @@ async def lifespan(app: FastAPI):
         await db.commit()
         logger.info(f"[STARTUP] Reset credits to 50000 for {result.rowcount} users")
 
+    # 恢复孤儿任务：重启后仍处于 processing/analyzing 的任务标记为 failed
+    async with async_session() as db:
+        orphan_result = await db.execute(text(
+            "UPDATE tasks SET status = 'failed', "
+            "results = json_set(COALESCE(results, '{}'), '$.error', '服务重启，任务中断，请重新提交') "
+            "WHERE status IN ('processing', 'analyzing')"
+        ))
+        await db.commit()
+        if orphan_result.rowcount > 0:
+            logger.warning(f"[STARTUP] Reset {orphan_result.rowcount} orphaned tasks to failed")
+
     yield
     # Shutdown
 
