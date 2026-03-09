@@ -89,7 +89,7 @@ async def analyze_single_frame(frame_path: str) -> Optional[dict]:
         return None
 
 
-async def analyze_shots(frames: list[dict], max_concurrent: int = 3) -> list[dict]:
+async def analyze_shots(frames: list[dict], max_concurrent: int = 5) -> list[dict]:
     """
     批量分析多个镜头帧。
 

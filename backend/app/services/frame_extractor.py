@@ -112,34 +112,52 @@ async def extract_shots(video_path: str, output_dir: str) -> list[dict]:
         step = len(boundaries) / 15
         boundaries = [boundaries[int(i * step)] for i in range(15)]
 
-    # Step 2: 对每个镜头提取关键帧
-    shots = []
+    # Step 2: 并行提取所有关键帧（大幅加速）
+    frame_tasks = []
     for i, start_ts in enumerate(boundaries):
         shot_id = i + 1
-        # 镜头时长 = 到下一个边界的间隔
         if i + 1 < len(boundaries):
             duration = round(boundaries[i + 1] - start_ts, 2)
         else:
             duration = round(total_duration - start_ts, 2) if total_duration > start_ts else 3.0
 
-        # 在镜头开始后 0.5 秒（或镜头中间）提取帧
         extract_ts = start_ts + min(0.5, duration / 2)
         frame_filename = f"frame_{shot_id:03d}.jpg"
         frame_path = os.path.join(output_dir, frame_filename)
 
-        success = await _extract_frame_at(video_path, extract_ts, frame_path)
-        if success:
+        frame_tasks.append({
+            "shot_id": shot_id,
+            "frame_path": frame_path,
+            "frame_filename": frame_filename,
+            "timestamp": start_ts,
+            "duration": max(duration, 0.5),
+            "extract_ts": extract_ts,
+        })
+
+    # 并行提取（最多8个并发，避免FFmpeg进程过多）
+    semaphore = asyncio.Semaphore(8)
+
+    async def _extract_one(task):
+        async with semaphore:
+            success = await _extract_frame_at(video_path, task["extract_ts"], task["frame_path"])
+            return {**task, "_success": success}
+
+    results = await asyncio.gather(*[_extract_one(t) for t in frame_tasks])
+
+    shots = []
+    for r in results:
+        if r["_success"]:
             shots.append({
-                "shot_id": shot_id,
-                "frame_path": frame_path,
-                "frame_filename": frame_filename,
-                "timestamp": start_ts,
-                "duration": max(duration, 0.5),
+                "shot_id": r["shot_id"],
+                "frame_path": r["frame_path"],
+                "frame_filename": r["frame_filename"],
+                "timestamp": r["timestamp"],
+                "duration": r["duration"],
             })
         else:
-            logger.warning(f"[EXTRACTOR] Failed to extract frame for shot {shot_id} at {extract_ts}s")
+            logger.warning(f"[EXTRACTOR] Failed to extract frame for shot {r['shot_id']} at {r['extract_ts']}s")
 
-    logger.info(f"[EXTRACTOR] Extracted {len(shots)} shots from {video_path}")
+    logger.info(f"[EXTRACTOR] Extracted {len(shots)} shots from {video_path} (parallel)")
     return shots
 
 

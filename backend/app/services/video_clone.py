@@ -247,37 +247,60 @@ async def clone_video(
     shot_results = []
     success_clips = []
 
-    # 逐镜头生成（串行，因为 Grok Video API 可能有并发限制）
-    for i, shot in enumerate(shots):
-        # 计算进度 (20% ~ 90% 区间分配给各镜头)
-        progress_start = 20 + int(70 * i / total)
-        progress_end = 20 + int(70 * (i + 1) / total)
+    # 并发生成镜头（最多2并发，平衡速度与API限制）
+    MAX_CONCURRENT_SHOTS = 2
+    semaphore = asyncio.Semaphore(MAX_CONCURRENT_SHOTS)
+    completed_count = 0
+    lock = asyncio.Lock()
+
+    async def _gen_one(i: int, shot: dict) -> dict:
+        nonlocal completed_count
 
         if progress_callback:
             await progress_callback(
-                progress_start,
+                20 + int(70 * i / total),
                 f"正在生成第 {i + 1}/{total} 个镜头..."
             )
 
-        result = await generate_clone_shot(
-            provider=provider,
-            shot=shot,
-            product_image=product_image,
-            product_info=product_info,
-            scene_style=scene_style,
-            output_dir=clips_dir,
-        )
-        shot_results.append(result)
-
-        if result["status"] == "success":
-            success_clips.append(result["video_path"])
-
-        if progress_callback:
-            status_text = "✓" if result["status"] == "success" else "✗"
-            await progress_callback(
-                progress_end,
-                f"镜头 {i + 1}/{total} {status_text}"
+        async with semaphore:
+            result = await generate_clone_shot(
+                provider=provider,
+                shot=shot,
+                product_image=product_image,
+                product_info=product_info,
+                scene_style=scene_style,
+                output_dir=clips_dir,
             )
+
+        async with lock:
+            completed_count += 1
+            if progress_callback:
+                status_text = "✓" if result["status"] == "success" else "✗"
+                await progress_callback(
+                    20 + int(70 * completed_count / total),
+                    f"镜头 {completed_count}/{total} {status_text}"
+                )
+
+        return result
+
+    # 并发执行所有镜头生成
+    gen_results = await asyncio.gather(
+        *[_gen_one(i, shot) for i, shot in enumerate(shots)],
+        return_exceptions=True,
+    )
+
+    # 按顺序整理结果（拼接需要顺序正确）
+    for i, r in enumerate(gen_results):
+        if isinstance(r, Exception):
+            logger.error(f"[CLONE] Shot {i+1} exception: {r}")
+            shot_results.append({
+                "shot_id": i + 1, "video_path": "", "duration": 5.0,
+                "status": "failed", "error": str(r)[:100],
+            })
+        else:
+            shot_results.append(r)
+            if r["status"] == "success":
+                success_clips.append(r["video_path"])
 
     # 拼接
     if not success_clips:
