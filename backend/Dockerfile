@@ -26,6 +26,14 @@ RUN pip install --no-cache-dir -r requirements.txt \
     --trusted-host mirrors.aliyun.com \
     --timeout 120 --retries 3
 
+# Install Playwright Chromium for SPA page video extraction (e.g., Douyin Mall)
+RUN python -m playwright install chromium --with-deps 2>/dev/null || \
+    (apt-get update && apt-get install -y --no-install-recommends \
+    libnss3 libxss1 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+    libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libpango-1.0-0 \
+    libcairo2 libasound2 && rm -rf /var/lib/apt/lists/* && \
+    python -m playwright install chromium)
+
 # Pre-download rembg u2net model during build (not at runtime)
 RUN python -c "from rembg import new_session; new_session('u2net')"
 

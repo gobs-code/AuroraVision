@@ -648,10 +648,11 @@ def _extract_product_info_from_url(url: str) -> dict:
 async def _extract_video_from_ecommerce_page(url: str, save_path: str) -> bool:
     """
     从电商商品页面中提取商品展示视频。
-    支持抖音商城、淘宝、天猫、京东、拼多多、1688等。
+    策略：先用 HTTP 提取（适用于淘宝/京东等SSR页面），
+    失败则用 Playwright 无头浏览器渲染 SPA（适用于抖音商城等）。
     """
+    # ── 策略1: HTTP 直接提取（适用于非SPA页面）──
     try:
-        # 多种UA尝试（有些平台PC版页面数据更全）
         ua_list = [UA_MOBILE, UA_DESKTOP]
         for ua in ua_list:
             headers = {
@@ -665,31 +666,191 @@ async def _extract_video_from_ecommerce_page(url: str, save_path: str) -> bool:
                 ) as client:
                     resp = await client.get(url)
                     if resp.status_code != 200:
-                        logger.warning(f"[ECOMMERCE] Page fetch failed ({ua[:20]}): HTTP {resp.status_code}")
                         continue
-
                     html = resp.text
-                    logger.info(f"[ECOMMERCE] Page fetched ({ua[:20]}), length={len(html)}")
-
-                    # 尝试从页面中提取视频
+                    logger.info(f"[ECOMMERCE] HTTP page fetched ({ua[:20]}), length={len(html)}")
                     video_url = _find_video_url_in_html(html)
                     if video_url:
-                        logger.info(f"[ECOMMERCE] Found video URL: {video_url[:120]}")
+                        logger.info(f"[ECOMMERCE] Found video URL via HTTP: {video_url[:120]}")
                         try:
                             await _download_http(video_url, save_path)
                             if os.path.exists(save_path) and os.path.getsize(save_path) > 1024:
-                                logger.info("[ECOMMERCE] Video download success from product page")
+                                logger.info("[ECOMMERCE] Video download success (HTTP)")
                                 return True
                         except Exception as de:
                             logger.warning(f"[ECOMMERCE] Video download failed: {de}")
             except Exception as e:
-                logger.warning(f"[ECOMMERCE] Fetch attempt failed ({ua[:20]}): {e}")
-
-        logger.warning("[ECOMMERCE] No video found in product page")
-        return False
+                logger.warning(f"[ECOMMERCE] HTTP fetch failed ({ua[:20]}): {e}")
     except Exception as e:
-        logger.error(f"[ECOMMERCE] Extract error: {e}")
+        logger.warning(f"[ECOMMERCE] HTTP extraction error: {e}")
+
+    # ── 策略2: Playwright 无头浏览器（适用于 SPA 页面）──
+    logger.info("[ECOMMERCE] HTTP extraction failed, trying Playwright headless browser...")
+    try:
+        success = await _extract_video_with_playwright(url, save_path)
+        if success:
+            return True
+    except Exception as e:
+        logger.warning(f"[ECOMMERCE] Playwright extraction error: {e}")
+
+    logger.warning("[ECOMMERCE] No video found in product page (all methods exhausted)")
+    return False
+
+
+async def _extract_video_with_playwright(url: str, save_path: str) -> bool:
+    """
+    用 Playwright 无头浏览器渲染 SPA 页面，拦截网络请求中的视频 URL 并下载。
+    适用于抖音商城 (haohuo.jinritemai.com) 等纯 SPA 页面。
+    """
+    try:
+        from playwright.async_api import async_playwright
+    except ImportError:
+        logger.warning("[PLAYWRIGHT] playwright not installed, skipping")
         return False
+
+    video_urls_found = []
+
+    async with async_playwright() as p:
+        try:
+            browser = await p.chromium.launch(
+                headless=True,
+                args=[
+                    "--no-sandbox",
+                    "--disable-setuid-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-gpu",
+                    "--single-process",
+                ]
+            )
+        except Exception as e:
+            logger.error(f"[PLAYWRIGHT] Failed to launch browser: {e}")
+            return False
+
+        try:
+            context = await browser.new_context(
+                user_agent=UA_MOBILE,
+                viewport={"width": 375, "height": 812},
+                locale="zh-CN",
+            )
+
+            page = await context.new_page()
+
+            # 拦截网络请求，捕获视频 URL
+            async def on_response(response):
+                req_url = response.url
+                content_type = response.headers.get("content-type", "")
+                # 检查视频类型的响应
+                if any(vt in content_type for vt in ["video/", "application/octet-stream"]):
+                    if any(kw in req_url.lower() for kw in [".mp4", "video", "vod", "play", "media"]):
+                        logger.info(f"[PLAYWRIGHT] Captured video response: {req_url[:200]}")
+                        video_urls_found.append(req_url)
+                # 也检查 URL 中的视频特征（有些 CDN 不返回正确的 content-type）
+                elif any(kw in req_url.lower() for kw in [".mp4", "/video/tos/", "douyinvod", "bytevcloudcdn"]):
+                    if not any(x in req_url.lower() for x in [".jpg", ".png", ".gif", ".webp", "poster", "cover", "thumb"]):
+                        logger.info(f"[PLAYWRIGHT] Captured potential video URL: {req_url[:200]}")
+                        video_urls_found.append(req_url)
+
+            page.on("response", on_response)
+
+            logger.info(f"[PLAYWRIGHT] Navigating to: {url[:150]}")
+            try:
+                await page.goto(url, wait_until="networkidle", timeout=30000)
+            except Exception:
+                # networkidle 可能超时，但页面可能已经加载了足够内容
+                logger.warning("[PLAYWRIGHT] Navigation timeout, but continuing...")
+
+            # 等待页面动态内容加载
+            await asyncio.sleep(3)
+
+            # 尝试点击视频播放按钮（如果有的话）
+            play_selectors = [
+                'video',
+                '[class*="video"]',
+                '[class*="play"]',
+                '[class*="player"]',
+                '.product-video',
+                '.main-video',
+            ]
+            for selector in play_selectors:
+                try:
+                    el = await page.query_selector(selector)
+                    if el:
+                        await el.click()
+                        logger.info(f"[PLAYWRIGHT] Clicked element: {selector}")
+                        await asyncio.sleep(2)
+                        break
+                except Exception:
+                    pass
+
+            # 从页面 DOM 中提取 video src
+            try:
+                video_srcs = await page.evaluate("""
+                    () => {
+                        const videos = document.querySelectorAll('video, video source');
+                        const srcs = [];
+                        videos.forEach(v => {
+                            if (v.src) srcs.push(v.src);
+                            if (v.currentSrc) srcs.push(v.currentSrc);
+                            const source = v.querySelector && v.querySelector('source');
+                            if (source && source.src) srcs.push(source.src);
+                        });
+                        return [...new Set(srcs)].filter(s => s && s.startsWith('http'));
+                    }
+                """)
+                if video_srcs:
+                    logger.info(f"[PLAYWRIGHT] Found video srcs in DOM: {video_srcs}")
+                    video_urls_found.extend(video_srcs)
+            except Exception as e:
+                logger.warning(f"[PLAYWRIGHT] DOM extraction error: {e}")
+
+            # 也从页面内所有网络请求的 URL 中提取（通过 performance API）
+            try:
+                perf_urls = await page.evaluate("""
+                    () => {
+                        const entries = performance.getEntriesByType('resource');
+                        return entries
+                            .filter(e => e.name.includes('.mp4') || e.name.includes('video') || e.name.includes('vod'))
+                            .map(e => e.name);
+                    }
+                """)
+                if perf_urls:
+                    logger.info(f"[PLAYWRIGHT] Found video URLs via Performance API: {len(perf_urls)}")
+                    video_urls_found.extend(perf_urls)
+            except Exception:
+                pass
+
+        finally:
+            await browser.close()
+
+    # 去重并下载
+    seen = set()
+    unique_urls = []
+    for vu in video_urls_found:
+        # 清理 URL（去掉 blob: 前缀）
+        if vu.startswith("blob:"):
+            continue
+        base = vu.split("?")[0]
+        if base not in seen:
+            seen.add(base)
+            unique_urls.append(vu)
+
+    logger.info(f"[PLAYWRIGHT] Total unique video URLs found: {len(unique_urls)}")
+
+    for video_url in unique_urls:
+        try:
+            logger.info(f"[PLAYWRIGHT] Downloading: {video_url[:150]}")
+            await _download_http(video_url, save_path)
+            if os.path.exists(save_path) and os.path.getsize(save_path) > 10240:
+                logger.info(f"[PLAYWRIGHT] Video download success: {os.path.getsize(save_path)} bytes")
+                return True
+            else:
+                if os.path.exists(save_path):
+                    os.remove(save_path)
+                logger.warning("[PLAYWRIGHT] Downloaded file too small, trying next URL")
+        except Exception as e:
+            logger.warning(f"[PLAYWRIGHT] Download failed: {e}")
+
+    return False
 
 
 def _build_ecommerce_error_message(url: str, platform: str) -> str:
