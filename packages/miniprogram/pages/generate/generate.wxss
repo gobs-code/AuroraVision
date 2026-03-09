@@ -719,20 +719,11 @@
 .vm-bar-tap { opacity: 0.85; transform: scale(0.98); }
 
 /* 产品展示 — 科技蓝 */
-.vm-bar-product {
-  background: linear-gradient(135deg, #e8f4fd 0%, #d0e8ff 100%);
-  border-left: 6rpx solid #4a9eff;
-}
+.vm-bar-product { background: linear-gradient(135deg, #e8f4fd 0%, #d0e8ff 100%); }
 /* 人物讲解 — 暖橙 */
-.vm-bar-presenter {
-  background: linear-gradient(135deg, #fff5eb 0%, #ffe8d0 100%);
-  border-left: 6rpx solid #ff8c42;
-}
+.vm-bar-presenter { background: linear-gradient(135deg, #fff5eb 0%, #ffe8d0 100%); }
 /* 爆款复刻 — 活力紫红 */
-.vm-bar-clone {
-  background: linear-gradient(135deg, #fce8ef 0%, #f8d0e0 100%);
-  border-left: 6rpx solid #e94990;
-}
+.vm-bar-clone { background: linear-gradient(135deg, #fce8ef 0%, #f8d0e0 100%); }
 
 .vm-bar-icon {
   width: 80rpx;
