@@ -134,8 +134,8 @@ async def extract_shots(video_path: str, output_dir: str) -> list[dict]:
             "extract_ts": extract_ts,
         })
 
-    # 并行提取（最多8个并发，避免FFmpeg进程过多）
-    semaphore = asyncio.Semaphore(8)
+    # 并行提取（最多4个并发，平衡速度与磁盘IO稳定性）
+    semaphore = asyncio.Semaphore(4)
 
     async def _extract_one(task):
         async with semaphore:
@@ -178,7 +178,17 @@ async def _extract_frame_at(video_path: str, timestamp: float, output_path: str)
             stderr=asyncio.subprocess.PIPE,
         )
         await asyncio.wait_for(proc.communicate(), timeout=30)
-        return proc.returncode == 0 and os.path.exists(output_path)
+
+        if proc.returncode != 0:
+            return False
+
+        # 等待文件系统刷新（FFmpeg 进程结束后文件可能尚未完全写入磁盘）
+        for _ in range(10):
+            if os.path.exists(output_path) and os.path.getsize(output_path) > 100:
+                return True
+            await asyncio.sleep(0.1)
+
+        return os.path.exists(output_path) and os.path.getsize(output_path) > 100
     except Exception as e:
         logger.error(f"[EXTRACTOR] extract_frame error at {timestamp}s: {e}")
         return False
