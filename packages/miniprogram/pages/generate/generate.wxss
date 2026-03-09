@@ -717,9 +717,22 @@
   transition: all 0.15s;
 }
 .vm-bar-tap { opacity: 0.85; transform: scale(0.98); }
-.vm-bar-product { background: linear-gradient(135deg, #f8f7ff 0%, #f0eefe 100%); }
-.vm-bar-presenter { background: linear-gradient(135deg, #fffaf5 0%, #fef3e6 100%); }
-.vm-bar-clone { background: linear-gradient(135deg, #f8f4ff 0%, #f0e8fd 100%); }
+
+/* 产品展示 — 科技蓝 */
+.vm-bar-product {
+  background: linear-gradient(135deg, #e8f4fd 0%, #d0e8ff 100%);
+  border-left: 6rpx solid #4a9eff;
+}
+/* 人物讲解 — 暖橙 */
+.vm-bar-presenter {
+  background: linear-gradient(135deg, #fff5eb 0%, #ffe8d0 100%);
+  border-left: 6rpx solid #ff8c42;
+}
+/* 爆款复刻 — 活力紫红 */
+.vm-bar-clone {
+  background: linear-gradient(135deg, #fce8ef 0%, #f8d0e0 100%);
+  border-left: 6rpx solid #e94990;
+}
 
 .vm-bar-icon {
   width: 80rpx;
@@ -730,8 +743,11 @@
   justify-content: center;
   font-size: 40rpx;
   flex-shrink: 0;
-  background: rgba(255,255,255,0.7);
 }
+/* 图标背景跟随卡片主色 */
+.vm-bar-product .vm-bar-icon { background: rgba(74,158,255,0.15); }
+.vm-bar-presenter .vm-bar-icon { background: rgba(255,140,66,0.15); }
+.vm-bar-clone .vm-bar-icon { background: rgba(233,73,144,0.15); }
 .vm-bar-body {
   flex: 1;
   min-width: 0;
@@ -775,16 +791,25 @@
   font-size: 18rpx;
   padding: 2rpx 12rpx;
   border-radius: 6rpx;
-  color: #888;
-  background: rgba(255,255,255,0.6);
+  color: #666;
+  background: rgba(255,255,255,0.7);
 }
+/* 标签颜色跟随卡片主色 */
+.vm-bar-product .vm-bar-tag { color: #2b7de9; background: rgba(74,158,255,0.12); }
+.vm-bar-presenter .vm-bar-tag { color: #d06a20; background: rgba(255,140,66,0.12); }
+.vm-bar-clone .vm-bar-tag { color: #c9357a; background: rgba(233,73,144,0.12); }
+
 .vm-bar-arrow {
   font-size: 36rpx;
-  color: #ccc;
+  color: #bbb;
   flex-shrink: 0;
   margin-left: 12rpx;
   font-weight: 300;
 }
+/* 箭头颜色跟随卡片 */
+.vm-bar-product .vm-bar-arrow { color: #4a9eff; }
+.vm-bar-presenter .vm-bar-arrow { color: #ff8c42; }
+.vm-bar-clone .vm-bar-arrow { color: #e94990; }
 
 /* ── 视频：模式指示器（紧凑版）── */
 .vmode-indicator {
