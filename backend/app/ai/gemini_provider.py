@@ -462,3 +462,110 @@ class GeminiProvider(AIProvider):
                 },
             ],
         }
+
+    async def generate_product_video(self, image_path: str, prompt: str,
+                                       save_path: str, video_duration: int = 30) -> str:
+        """Use Google Veo to generate a product video from image + prompt.
+
+        Uses native Gemini API with Veo model for image-to-video generation.
+        Returns saved MP4 path or empty string.
+        """
+        import time
+
+        if not settings.GEMINI_API_KEY:
+            logger.warning("[VEO] No GEMINI_API_KEY configured, skipping")
+            return ""
+
+        try:
+            # 加载并压缩图片
+            local_path = image_path
+            if local_path.startswith("file://"):
+                local_path = local_path[7:]
+
+            from PIL import Image as PILImage
+            import io
+
+            with PILImage.open(local_path) as img:
+                if img.mode in ("RGBA", "P", "LA"):
+                    img = img.convert("RGB")
+                # 缩到最大 720p
+                max_dim = 720
+                if max(img.size) > max_dim:
+                    ratio = max_dim / max(img.size)
+                    new_size = (int(img.width * ratio), int(img.height * ratio))
+                    img = img.resize(new_size, PILImage.LANCZOS)
+
+                buf = io.BytesIO()
+                img.save(buf, format="JPEG", quality=85)
+                image_bytes = buf.getvalue()
+
+            logger.info(f"[VEO] Image prepared: {len(image_bytes) // 1024}KB, prompt: {prompt[:80]}...")
+
+            # 构建图片对象
+            image_obj = types.Image(image_bytes=image_bytes, mime_type="image/jpeg")
+
+            # 选择 Veo 模型（优先 veo-2.0，也支持 veo-3.1）
+            veo_model = getattr(settings, 'VEO_MODEL', 'veo-2.0-generate-001')
+
+            # 调用 Veo 视频生成 API
+            logger.info(f"[VEO] Generating video with model={veo_model}...")
+            operation = await asyncio.to_thread(
+                self.client.models.generate_videos,
+                model=veo_model,
+                prompt=prompt,
+                image=image_obj,
+                config=types.GenerateVideosConfig(
+                    aspect_ratio="9:16",  # 竖屏短视频
+                    number_of_videos=1,
+                ),
+            )
+
+            # 轮询等待生成完成（Veo 生成通常需要 60-180 秒）
+            max_wait = 300  # 最多等 5 分钟
+            poll_interval = 10
+            elapsed = 0
+
+            while not operation.done and elapsed < max_wait:
+                logger.info(f"[VEO] Waiting... ({elapsed}s elapsed)")
+                await asyncio.sleep(poll_interval)
+                elapsed += poll_interval
+                operation = await asyncio.to_thread(
+                    self.client.operations.get,
+                    operation,
+                )
+
+            if not operation.done:
+                logger.error(f"[VEO] Timed out after {max_wait}s")
+                return ""
+
+            # 检查结果
+            if not operation.result or not operation.result.generated_videos:
+                logger.warning(f"[VEO] No video generated. Result: {operation.result}")
+                return ""
+
+            # 下载并保存视频
+            generated_video = operation.result.generated_videos[0]
+            logger.info(f"[VEO] Video generated, downloading...")
+
+            await asyncio.to_thread(
+                self.client.files.download,
+                file=generated_video.video,
+            )
+
+            await asyncio.to_thread(
+                generated_video.video.save,
+                save_path,
+            )
+
+            if os.path.exists(save_path) and os.path.getsize(save_path) > 1024:
+                logger.info(f"[VEO] Video saved: {save_path} ({os.path.getsize(save_path) // 1024}KB)")
+                return save_path
+            else:
+                logger.warning("[VEO] Saved file is empty or too small")
+                return ""
+
+        except Exception as e:
+            logger.error(f"[VEO] Video generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return ""

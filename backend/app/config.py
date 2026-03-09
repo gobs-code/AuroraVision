@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     QWEN_TEXT_MODEL: str = "qwen-max"
     WANX_MODEL: str = "wanx-v1"
 
+    # AI - DashScope Video Generation (Wan image-to-video)
+    # Available: wanx2.1-i2v-turbo (fast), wanx2.1-i2v-plus (quality)
+    WANX_VIDEO_MODEL: str = "wanx2.1-i2v-turbo"
+
     # AI - Google Gemini
     GEMINI_API_KEY: str = ""
     GEMINI_VISION_MODEL: str = "gemini-2.5-flash-preview-05-20"
@@ -39,7 +43,10 @@ class Settings(BaseSettings):
     GEMINI_IMAGE_GEN_API_KEY: str = ""
     GEMINI_IMAGE_GEN_MODEL: str = "gemini-3.1-flash-image-preview"
 
-    # Grok Video Generation (OpenAI-compatible proxy)
+    # Google Veo Video Generation (native Gemini API)
+    VEO_MODEL: str = "veo-2.0-generate-001"
+
+    # Legacy: Grok Video Generation (OpenAI-compatible proxy) — deprecated
     GROK_VIDEO_API_URL: str = "https://api.vectorengine.ai/v1/chat/completions"
     GROK_VIDEO_API_KEY: str = ""
     GROK_VIDEO_MODEL: str = "veo_3_1-fast-components-4K"

@@ -4,7 +4,7 @@ import asyncio
 import base64
 import httpx
 import dashscope
-from dashscope import ImageSynthesis, Generation, MultiModalConversation
+from dashscope import ImageSynthesis, Generation, MultiModalConversation, VideoSynthesis
 from dashscope.utils.oss_utils import OssUtils
 from typing import Optional
 from app.services.ai_provider import AIProvider
@@ -620,18 +620,17 @@ class QwenProvider(AIProvider):
 
     async def generate_product_video(self, image_path: str, prompt: str,
                                        save_path: str, video_duration: int = 30) -> str:
-        """Use Grok Video to generate a product short video from image + prompt.
+        """Use DashScope VideoSynthesis (Wan I2V) to generate video from image + prompt.
 
-        Sends a product image + text prompt to Grok video model via
-        OpenAI-compatible streaming API. Returns saved MP4 path or empty string.
+        Submits async task → polls for completion → downloads video to save_path.
+        Model is configurable via WANX_VIDEO_MODEL in config/env.
+        Returns saved MP4 path or empty string on failure.
         """
-        import re
+        model = settings.WANX_VIDEO_MODEL
+        api_key = settings.QWEN_API_KEY
 
-        api_url = settings.GROK_VIDEO_API_URL
-        api_key = settings.GROK_VIDEO_API_KEY
-
-        if not api_key or not api_url:
-            logger.warning("[GROK-VIDEO] No API key or URL configured, skipping")
+        if not api_key:
+            logger.warning("[WAN-VIDEO] No QWEN_API_KEY configured, skipping")
             return ""
 
         try:
@@ -639,192 +638,99 @@ class QwenProvider(AIProvider):
             if local_path.startswith("file://"):
                 local_path = local_path[7:]
 
-            # 压缩图片到 720p，减少上传体积加速视频生成
-            from PIL import Image
-            import io
-            with Image.open(local_path) as img:
-                # 转 RGB（去掉 alpha 通道减小体积）
-                if img.mode in ("RGBA", "P", "LA"):
-                    img = img.convert("RGB")
-                # 缩到最大 720p
-                max_dim = 720
-                if max(img.size) > max_dim:
-                    ratio = max_dim / max(img.size)
-                    new_size = (int(img.size[0] * ratio), int(img.size[1] * ratio))
-                    img = img.resize(new_size, Image.LANCZOS)
-                buf = io.BytesIO()
-                img.save(buf, format="JPEG", quality=85)
-                img_bytes = buf.getvalue()
-            img_b64 = base64.b64encode(img_bytes).decode("utf-8")
-            img_type = "jpeg"
-            logger.info(f"[GROK-VIDEO] Image compressed to {len(img_bytes)//1024}KB for upload")
+            if not os.path.exists(local_path):
+                logger.error(f"[WAN-VIDEO] Image not found: {local_path}")
+                return ""
 
-            # 映射时长到API支持的秒数区间
-            duration_str = f"{video_duration}s"
+            # Step 1: Upload image to DashScope OSS to get a URL
+            logger.info(f"[WAN-VIDEO] Uploading image to OSS: {local_path[-50:]}")
+            img_url = await self._upload_local_file(local_path)
+            if not img_url:
+                # Fallback: try data URI (some models accept it)
+                from PIL import Image
+                import io
+                with Image.open(local_path) as img:
+                    if img.mode in ("RGBA", "P", "LA"):
+                        img = img.convert("RGB")
+                    max_dim = 720
+                    if max(img.size) > max_dim:
+                        ratio = max_dim / max(img.size)
+                        new_size = (int(img.size[0] * ratio), int(img.size[1] * ratio))
+                        img = img.resize(new_size, Image.LANCZOS)
+                    buf = io.BytesIO()
+                    img.save(buf, format="JPEG", quality=85)
+                    img_bytes = buf.getvalue()
+                img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+                img_url = f"data:image/jpeg;base64,{img_b64}"
+                logger.info(f"[WAN-VIDEO] Using base64 data URI ({len(img_bytes)//1024}KB)")
 
-            request_body = json.dumps({
-                "model": settings.GROK_VIDEO_MODEL,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": f"data:image/{img_type};base64,{img_b64}"
-                                }
-                            },
-                            {
-                                "type": "text",
-                                "text": prompt
-                            }
-                        ]
-                    }
-                ],
-                "stream": True,
-                "generation_config": {
-                    "duration": duration_str,
-                },
-            })
+            # Step 2: Submit async video generation task
+            logger.info(f"[WAN-VIDEO] Submitting task: model={model}, prompt={prompt[:80]}...")
+            response = await asyncio.to_thread(
+                VideoSynthesis.async_call,
+                model=model,
+                prompt=prompt,
+                img_url=img_url,
+                api_key=api_key,
+            )
 
-            headers = {
-                "Accept": "text/event-stream",
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            }
+            if response is None:
+                logger.error("[WAN-VIDEO] API returned None response")
+                return ""
 
-            logger.info(f"[GROK-VIDEO] Generating video: {prompt[:80]}...")
+            if not hasattr(response, 'output') or response.output is None:
+                code = getattr(response, 'code', '?')
+                msg = getattr(response, 'message', '?')
+                status = getattr(response, 'status_code', '?')
+                logger.error(f"[WAN-VIDEO] Submit failed: status={status}, code={code}, message={msg}")
+                return ""
 
-            collected_content = []
-            collected_parts = []
+            task_id = response.output.task_id
+            logger.info(f"[WAN-VIDEO] Task submitted: {task_id}, polling for result...")
 
-            async with httpx.AsyncClient(timeout=300) as client:
-                async with client.stream(
-                    "POST", api_url,
-                    content=request_body,
-                    headers=headers,
-                ) as resp:
-                    if resp.status_code != 200:
-                        body = await resp.aread()
-                        logger.error(f"[GROK-VIDEO] API error: status={resp.status_code}, body={body.decode()[:300]}")
-                        return ""
+            # Step 3: Wait for task completion (blocking poll, run in thread)
+            result = await asyncio.to_thread(
+                VideoSynthesis.wait,
+                task=task_id,
+                api_key=api_key,
+            )
 
-                    async for line in resp.aiter_lines():
-                        if not line:
-                            continue
-                        line = line.strip()
-                        if not line.startswith("data: "):
-                            continue
-                        data_str = line[6:]
-                        if data_str == "[DONE]":
-                            break
+            if result is None:
+                logger.error(f"[WAN-VIDEO] Wait returned None for task {task_id}")
+                return ""
 
-                        try:
-                            data = json.loads(data_str)
-                            if "choices" in data and len(data["choices"]) > 0:
-                                delta = data["choices"][0].get("delta", {})
-                                content = delta.get("content", "")
+            result_status = getattr(result, 'status_code', None)
+            task_status = getattr(result.output, 'task_status', '') if hasattr(result, 'output') and result.output else ''
 
-                                if isinstance(content, str) and content:
-                                    collected_content.append(content)
-                                elif isinstance(content, list):
-                                    collected_parts.extend(content)
-                        except json.JSONDecodeError:
-                            continue
+            if result_status != 200 or task_status not in ('SUCCEEDED',):
+                code = getattr(result, 'code', '?')
+                msg = getattr(result, 'message', '?')
+                logger.error(f"[WAN-VIDEO] Task {task_id} failed: status={result_status}, "
+                            f"task_status={task_status}, code={code}, message={msg}")
+                return ""
 
-            full_content = "".join(collected_content)
-            logger.info(f"[GROK-VIDEO] Stream complete. Content length={len(full_content)}, "
-                        f"parts={len(collected_parts)}")
+            # Step 4: Get video URL and download
+            video_url = getattr(result.output, 'video_url', '')
+            if not video_url:
+                logger.error(f"[WAN-VIDEO] Task {task_id} succeeded but no video_url in output")
+                return ""
 
-            # Try to extract video from multimodal parts
-            for part in collected_parts:
-                if isinstance(part, dict):
-                    # Check for video URL in parts
-                    if part.get("type") == "video_url":
-                        video_url = part.get("video_url", {}).get("url", "")
-                        if video_url.startswith("data:"):
-                            b64_data = video_url.split(",", 1)[1] if "," in video_url else video_url
-                            vid_data = base64.b64decode(b64_data)
-                            with open(save_path, "wb") as f:
-                                f.write(vid_data)
-                            logger.info(f"[GROK-VIDEO] ✅ Saved (part video_url b64): {save_path}")
-                            return save_path
-                        elif video_url.startswith("http"):
-                            async with httpx.AsyncClient(timeout=120) as dl:
-                                dl_resp = await dl.get(video_url)
-                                if dl_resp.status_code == 200:
-                                    with open(save_path, "wb") as f:
-                                        f.write(dl_resp.content)
-                                    logger.info(f"[GROK-VIDEO] ✅ Saved (part URL): {save_path}")
-                                    return save_path
+            logger.info(f"[WAN-VIDEO] Task {task_id} SUCCEEDED, downloading: {video_url[:120]}")
 
-                    # Check inline_data
-                    if "inline_data" in part:
-                        b64_data = part["inline_data"].get("data", "")
-                        if b64_data:
-                            vid_data = base64.b64decode(b64_data)
-                            with open(save_path, "wb") as f:
-                                f.write(vid_data)
-                            logger.info(f"[GROK-VIDEO] ✅ Saved (inline_data): {save_path}")
-                            return save_path
-
-            # Try to extract from text content
-            if full_content:
-                # Check for data URI (video)
-                vid_uri = re.search(r'data:video/[^;]+;base64,([A-Za-z0-9+/=\n]+)', full_content)
-                if vid_uri:
-                    b64_data = vid_uri.group(1).replace("\n", "")
-                    vid_data = base64.b64decode(b64_data)
+            async with httpx.AsyncClient(timeout=120) as dl:
+                dl_resp = await dl.get(video_url)
+                if dl_resp.status_code == 200:
                     with open(save_path, "wb") as f:
-                        f.write(vid_data)
-                    logger.info(f"[GROK-VIDEO] ✅ Saved (text data URI): {save_path}")
+                        f.write(dl_resp.content)
+                    file_size = os.path.getsize(save_path)
+                    logger.info(f"[WAN-VIDEO] ✅ Saved: {save_path} ({file_size//1024}KB)")
                     return save_path
-
-                # Check for markdown video/image link with data URI
-                md_match = re.search(r'\[.*?\]\((data:video/[^)]+)\)', full_content)
-                if md_match:
-                    data_uri = md_match.group(1)
-                    if ";base64," in data_uri:
-                        b64_data = data_uri.split(",", 1)[1]
-                        vid_data = base64.b64decode(b64_data)
-                        with open(save_path, "wb") as f:
-                            f.write(vid_data)
-                        logger.info(f"[GROK-VIDEO] ✅ Saved (markdown data URI): {save_path}")
-                        return save_path
-
-                # Check for HTTP URL to video
-                url_match = re.search(r'(https?://[^\s"\'<>]+\.(?:mp4|webm|mov))', full_content)
-                if url_match:
-                    vid_url = url_match.group(1)
-                    async with httpx.AsyncClient(timeout=120) as dl:
-                        dl_resp = await dl.get(vid_url)
-                        if dl_resp.status_code == 200:
-                            with open(save_path, "wb") as f:
-                                f.write(dl_resp.content)
-                            logger.info(f"[GROK-VIDEO] ✅ Saved (text URL): {save_path}")
-                            return save_path
-
-                # Check for any HTTP URL (might not have extension)
-                any_url = re.search(r'(https?://[^\s"\'<>)]+)', full_content)
-                if any_url:
-                    vid_url = any_url.group(1)
-                    async with httpx.AsyncClient(timeout=120) as dl:
-                        dl_resp = await dl.get(vid_url)
-                        if dl_resp.status_code == 200:
-                            content_type = dl_resp.headers.get("content-type", "")
-                            if "video" in content_type or len(dl_resp.content) > 100000:
-                                with open(save_path, "wb") as f:
-                                    f.write(dl_resp.content)
-                                logger.info(f"[GROK-VIDEO] ✅ Saved (generic URL): {save_path}")
-                                return save_path
-
-            logger.warning(f"[GROK-VIDEO] Could not extract video. "
-                          f"content_len={len(full_content)}, parts={len(collected_parts)}, "
-                          f"content_preview={full_content[:300]}")
-            return ""
+                else:
+                    logger.error(f"[WAN-VIDEO] Download failed: status={dl_resp.status_code}")
+                    return ""
 
         except Exception as e:
-            logger.error(f"[GROK-VIDEO] Generation error: {e}")
+            logger.error(f"[WAN-VIDEO] Generation error: {e}")
             import traceback
             logger.error(traceback.format_exc())
             return ""
