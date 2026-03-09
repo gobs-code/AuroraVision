@@ -112,6 +112,9 @@
       >
         <view class="history-thumb-wrap">
           <image wx:if="{{item.thumbnail}}" class="history-thumb" src="{{item.thumbnail}}" mode="aspectFill" />
+          <view wx:elif="{{item.output_types && item.output_types.length === 1 && item.output_types[0] === 'video'}}" class="history-thumb thumb-empty thumb-video">
+            <text class="thumb-icon-video">▶</text>
+          </view>
           <view wx:else class="history-thumb thumb-empty">
             <text class="thumb-icon">✦</text>
           </view>

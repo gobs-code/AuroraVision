@@ -383,6 +383,15 @@
   color: #ccc;
 }
 
+.thumb-video {
+  background: #f0f0ff;
+}
+
+.thumb-icon-video {
+  font-size: 28rpx;
+  color: #8b5cf6;
+}
+
 .history-detail {
   flex: 1;
   min-width: 0;
