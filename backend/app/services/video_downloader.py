@@ -456,16 +456,11 @@ async def _download_platform(url: str, save_path: str, platform: str) -> bool:
     # ── 电商平台：先尝试提取商品页面视频 ──
     if platform in ("taobao", "jd", "pinduoduo", "alibaba_1688", "vip", "dewu", "suning"):
         logger.info(f"[DOWNLOADER] E-commerce platform ({platform}), trying page video extraction")
-        # 短链先 resolve
         resolved = await _resolve_short_url(url)
         success = await _extract_video_from_ecommerce_page(resolved, save_path)
         if success:
             return True
-        pname = _get_platform_display_name(platform)
-        raise ValueError(
-            f"这是{pname}的商品链接，页面中未找到可用视频。"
-            f"请在{pname}APP中找到商品的短视频，点击分享按钮复制视频链接后重试"
-        )
+        raise ValueError(_build_ecommerce_error_message(resolved, platform))
 
     # ── 抖音系：专用 API → yt-dlp → 页面提取 ──
     if platform in ("douyin", "huoshan"):
@@ -592,6 +587,64 @@ async def _resolve_short_url(url: str) -> str:
 # 电商商品页视频提取
 # ═══════════════════════════════════════════════════════════════════
 
+def _extract_product_info_from_url(url: str) -> dict:
+    """
+    从电商商品页URL参数中提取商品信息。
+    抖音商城分享链接的URL参数中包含 goods_detail JSON。
+    返回: {title, images, price_min, price_max, product_id} 或空dict
+    """
+    try:
+        parsed = urlparse(url)
+        params = parse_qs(parsed.query)
+
+        info = {}
+
+        # 提取 product_id
+        for key in ['id', 'product_id', 'goods_id', 'item_id']:
+            if key in params:
+                info['product_id'] = params[key][0]
+                break
+
+        # 提取 goods_detail（抖音商城分享链接特有）
+        if 'goods_detail' in params:
+            try:
+                gd_raw = params['goods_detail'][0]
+                gd_json = unquote(gd_raw)
+                gd = json.loads(gd_json)
+                if gd.get('title'):
+                    info['title'] = gd['title']
+                if gd.get('sales'):
+                    info['sales'] = gd['sales']
+                if gd.get('min_price'):
+                    info['price_min'] = gd['min_price'] / 100
+                if gd.get('max_price'):
+                    info['price_max'] = gd['max_price'] / 100
+                img = gd.get('img', {})
+                url_list = img.get('url_list', [])
+                if url_list:
+                    info['images'] = url_list
+            except Exception as e:
+                logger.warning(f"[ECOMMERCE] Failed to parse goods_detail: {e}")
+
+        # 从 detail_schema 中提取嵌套的 product_id
+        if not info.get('product_id') and 'detail_schema' in params:
+            try:
+                schema = unquote(unquote(params['detail_schema'][0]))
+                m = re.search(r'product_id[=%]3D(\d+)', schema)
+                if m:
+                    info['product_id'] = m.group(1)
+            except:
+                pass
+
+        if info:
+            logger.info(f"[ECOMMERCE] Extracted product info: title={info.get('title', 'N/A')[:30]}, "
+                        f"id={info.get('product_id', 'N/A')}")
+        return info
+    except Exception as e:
+        logger.warning(f"[ECOMMERCE] URL info extraction failed: {e}")
+        return {}
+
+
 async def _extract_video_from_ecommerce_page(url: str, save_path: str) -> bool:
     """
     从电商商品页面中提取商品展示视频。
@@ -637,6 +690,35 @@ async def _extract_video_from_ecommerce_page(url: str, save_path: str) -> bool:
     except Exception as e:
         logger.error(f"[ECOMMERCE] Extract error: {e}")
         return False
+
+
+def _build_ecommerce_error_message(url: str, platform: str) -> str:
+    """
+    构建电商商品链接的友好错误信息。
+    尝试从URL中提取商品名称，使错误提示更具体。
+    """
+    pname = _get_platform_display_name(platform)
+    info = _extract_product_info_from_url(url)
+
+    if info.get('title'):
+        title = info['title']
+        if len(title) > 30:
+            title = title[:30] + "..."
+        msg = (
+            f"检测到这是{pname}商品「{title}」的链接，"
+            f"但商品详情页中没有可提取的视频。\n"
+            f"爆款复刻需要视频链接，您可以：\n"
+            f"1. 在{pname}APP中找到该商品的带货短视频，分享视频链接\n"
+            f"2. 直接上传本地视频文件"
+        )
+    else:
+        msg = (
+            f"这是{pname}的商品链接，页面中未找到可用视频。\n"
+            f"爆款复刻需要视频链接，您可以：\n"
+            f"1. 在{pname}APP中找到商品的带货短视频，点击分享复制链接\n"
+            f"2. 直接上传本地视频文件"
+        )
+    return msg
 
 
 def _find_video_url_in_html(html: str) -> Optional[str]:
@@ -735,10 +817,7 @@ async def _download_douyin_api(url: str, save_path: str) -> bool:
             success = await _extract_video_from_ecommerce_page(resolved_url, save_path)
             if success:
                 return True
-            raise ValueError(
-                "这是一个商品链接，页面中未找到可用视频。"
-                "请在抖音APP中找到商品的短视频，点击分享按钮复制视频链接后重试"
-            )
+            raise ValueError(_build_ecommerce_error_message(resolved_url, "douyin"))
 
         # Step 2: 提取 video_id
         video_id = None
@@ -877,11 +956,7 @@ async def _download_ytdlp(url: str, save_path: str, platform: str) -> bool:
                 success = await _extract_video_from_ecommerce_page(resolved, save_path)
                 if success:
                     return True
-                pname = _get_platform_display_name(platform)
-                raise ValueError(
-                    f"这是一个商品链接，页面中未找到可用视频。"
-                    f"请在APP中找到商品的短视频，点击分享复制视频链接后重试"
-                )
+                raise ValueError(_build_ecommerce_error_message(resolved, platform))
             url = resolved
 
     try:
