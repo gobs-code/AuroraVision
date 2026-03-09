@@ -96,8 +96,8 @@ def _is_direct_video_url(url: str) -> bool:
 def _is_platform_url(url: str) -> bool:
     """判断是否是需要解析的短视频平台链接。"""
     platforms = [
-        # 抖音
-        "douyin.com", "iesdouyin.com", "v.douyin",
+        # 抖音 & 抖音电商
+        "douyin.com", "iesdouyin.com", "v.douyin", "jinritemai.com",
         # 快手
         "kuaishou.com", "gifshow.com", "v.kuaishou",
         # 小红书
@@ -117,7 +117,7 @@ def _is_platform_url(url: str) -> bool:
 def _detect_platform(url: str) -> str:
     """检测URL属于哪个平台，返回平台名称。"""
     url_lower = url.lower()
-    if any(k in url_lower for k in ["douyin.com", "iesdouyin.com"]):
+    if any(k in url_lower for k in ["douyin.com", "iesdouyin.com", "jinritemai.com"]):
         return "douyin"
     if any(k in url_lower for k in ["kuaishou.com", "gifshow.com"]):
         return "kuaishou"
@@ -268,7 +268,11 @@ async def download_video(url: str, save_dir: str) -> tuple[Optional[str], dict]:
             }
             pname = platform_names.get(platform, "短视频")
             logger.info(f"[DOWNLOADER] Platform download ({pname}): {url[:100]}")
-            success = await _download_ytdlp(url, raw_path)
+            try:
+                success = await _download_ytdlp(url, raw_path)
+            except ValueError as ve:
+                # 明确的用户提示错误（如电商商品链接）
+                return None, {"error": str(ve)}
             if not success:
                 return None, {"error": f"{pname}视频解析失败，请尝试在APP内复制视频直链或直接上传本地视频"}
 
@@ -356,6 +360,100 @@ async def _resolve_short_url(url: str) -> str:
         return url
 
 
+def _is_ecommerce_product_url(url: str) -> bool:
+    """
+    检测URL是否是电商平台的商品页面链接（而非视频链接）。
+    """
+    ecommerce_domains = [
+        "haohuo.jinritemai.com",   # 抖音商城（好货）
+        "jinritemai.com",           # 抖音电商（今日特卖）
+        "mall.jinritemai.com",      # 抖音商城
+        "buyin.jinritemai.com",     # 抖音电商
+        "ec.snssdk.com",            # 抖音电商旧域名
+        "market.m.taobao.com",      # 淘宝商品
+        "item.taobao.com",          # 淘宝商品
+        "detail.tmall.com",         # 天猫商品
+        "item.jd.com",              # 京东商品
+        "mobile.yangkeduo.com",     # 拼多多商品
+        "yangkeduo.com",            # 拼多多商品
+    ]
+    url_lower = url.lower()
+    return any(domain in url_lower for domain in ecommerce_domains)
+
+
+async def _extract_video_from_ecommerce_page(url: str, save_path: str) -> bool:
+    """
+    尝试从电商商品页面中提取商品展示视频并下载。
+    电商商品页通常嵌有商品主图视频，可以直接提取。
+    """
+    try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+                          "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "zh-CN,zh;q=0.9",
+        }
+        async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers=headers) as client:
+            resp = await client.get(url)
+            if resp.status_code != 200:
+                logger.warning(f"[ECOMMERCE] Page fetch failed: HTTP {resp.status_code}")
+                return False
+
+            html = resp.text
+            logger.info(f"[ECOMMERCE] Page fetched, length={len(html)}")
+
+            # 电商商品页面中常见的视频URL模式
+            video_patterns = [
+                # 抖音商城 / 今日特卖商品视频
+                r'"video_url":\s*"([^"]+)"',
+                r'"videoUrl":\s*"([^"]+)"',
+                r'"video_src":\s*"([^"]+)"',
+                r'"videoSrc":\s*"([^"]+)"',
+                r'"mainVideoUrl":\s*"([^"]+)"',
+                r'"playUrl":\s*"([^"]+)"',
+                r'"play_url":\s*"([^"]+)"',
+                # HTML5 video 标签
+                r'<video[^>]+src="(https?://[^"]+\.mp4[^"]*)"',
+                r'<source[^>]+src="(https?://[^"]+\.mp4[^"]*)"',
+                # og:video meta
+                r'<meta[^>]+property="og:video"[^>]+content="([^"]+)"',
+                r'<meta[^>]+content="([^"]+)"[^>]+property="og:video"',
+                # 通用视频CDN链接
+                r'"(https?://[^"]*(?:vod|video|cdn)[^"]*\.mp4[^"]*)"',
+                # 抖音电商视频CDN
+                r'"(https?://v[^"]*douyinvod[^"]*)"',
+                r'"(https?://[^"]*tosv[^"]*\.com/[^"]*)"',
+            ]
+
+            for pattern in video_patterns:
+                match = re.search(pattern, html)
+                if match:
+                    video_url = match.group(1)
+                    video_url = video_url.replace("\\u002F", "/").replace("\\/", "/")
+                    if video_url.startswith("//"):
+                        video_url = "https:" + video_url
+
+                    # 确保是视频URL
+                    if not any(kw in video_url.lower() for kw in [".mp4", "video", "vod", "play"]):
+                        continue
+
+                    logger.info(f"[ECOMMERCE] Found video URL: {video_url[:120]}")
+                    try:
+                        await _download_http(video_url, save_path)
+                        if os.path.exists(save_path) and os.path.getsize(save_path) > 1024:
+                            logger.info(f"[ECOMMERCE] Video download success from product page")
+                            return True
+                    except Exception as de:
+                        logger.warning(f"[ECOMMERCE] Video download failed: {de}")
+                        continue
+
+        logger.warning("[ECOMMERCE] No video found in product page")
+        return False
+    except Exception as e:
+        logger.error(f"[ECOMMERCE] Extract error: {e}")
+        return False
+
+
 async def _download_douyin_api(url: str, save_path: str) -> bool:
     """
     抖音专用下载：通过 API 接口获取无水印视频。
@@ -365,6 +463,20 @@ async def _download_douyin_api(url: str, save_path: str) -> bool:
         # Step 1: 解析短链获取完整URL
         resolved_url = await _resolve_short_url(url)
         logger.info(f"[DOUYIN] Resolved URL: {resolved_url}")
+
+        # Step 1.5: 检测是否跳转到了电商商品页面
+        if _is_ecommerce_product_url(resolved_url):
+            logger.info(f"[DOUYIN] Detected e-commerce product page, trying to extract video: {resolved_url}")
+            # 尝试从商品页面提取视频
+            success = await _extract_video_from_ecommerce_page(resolved_url, save_path)
+            if success:
+                return True
+            # 提取失败，抛出明确的错误提示
+            logger.warning(f"[DOUYIN] No video found in product page: {resolved_url}")
+            raise ValueError(
+                "这是一个商品链接，页面中未找到可用视频。"
+                "请在抖音APP中找到商品的短视频，点击分享按钮复制视频链接后重试"
+            )
 
         # Step 2: 提取 video_id
         video_id = None
@@ -483,6 +595,9 @@ async def _download_douyin_api(url: str, save_path: str) -> bool:
 
         return False
 
+    except ValueError:
+        # 明确的用户提示错误（如电商商品链接），向上传播
+        raise
     except Exception as e:
         logger.error(f"[DOUYIN] Download error: {e}")
         return False
@@ -495,10 +610,14 @@ async def _download_ytdlp(url: str, save_path: str) -> bool:
     # ── 抖音优先用专用 API 下载 ──
     if platform == "douyin":
         logger.info("[DOWNLOADER] Trying Douyin API download first...")
-        success = await _download_douyin_api(url, save_path)
-        if success:
-            return True
-        logger.info("[DOWNLOADER] Douyin API failed, falling back to yt-dlp...")
+        try:
+            success = await _download_douyin_api(url, save_path)
+            if success:
+                return True
+            logger.info("[DOWNLOADER] Douyin API failed, falling back to yt-dlp...")
+        except ValueError:
+            # 明确的用户提示（如商品链接），向上传播
+            raise
 
     # 微信视频号需要特殊处理 — yt-dlp 不直接支持
     if platform == "wechat_channels":
