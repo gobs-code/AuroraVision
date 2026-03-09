@@ -356,19 +356,157 @@ async def _resolve_short_url(url: str) -> str:
         return url
 
 
+async def _download_douyin_api(url: str, save_path: str) -> bool:
+    """
+    抖音专用下载：通过 API 接口获取无水印视频。
+    流程: 短链 → 解析video_id → 调用API → 下载视频
+    """
+    try:
+        # Step 1: 解析短链获取完整URL
+        resolved_url = await _resolve_short_url(url)
+        logger.info(f"[DOUYIN] Resolved URL: {resolved_url}")
+
+        # Step 2: 提取 video_id
+        video_id = None
+        # 匹配 /video/7xxxx 或 /note/7xxxx 或 aweme_id=xxx
+        id_patterns = [
+            r'/video/(\d+)',
+            r'/note/(\d+)',
+            r'aweme_id=(\d+)',
+            r'/(\d{15,})',  # 15位以上数字
+        ]
+        for pat in id_patterns:
+            m = re.search(pat, resolved_url)
+            if m:
+                video_id = m.group(1)
+                break
+
+        if not video_id:
+            logger.warning(f"[DOUYIN] Cannot extract video_id from: {resolved_url}")
+            return False
+
+        logger.info(f"[DOUYIN] video_id: {video_id}")
+
+        # Step 3: 调用抖音 API 获取视频信息
+        api_headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Referer": "https://www.douyin.com/",
+            "Accept": "application/json, text/plain, */*",
+        }
+
+        video_url = None
+
+        # 方法A: iesdouyin API（旧接口，部分仍可用）
+        api_url = f"https://www.iesdouyin.com/web/api/v2/aweme/iteminfo/?item_ids={video_id}"
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True, headers=api_headers) as client:
+            try:
+                resp = await client.get(api_url)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    items = data.get("item_list", [])
+                    if items:
+                        video_info = items[0].get("video", {})
+                        play_addr = video_info.get("play_addr", {})
+                        url_list = play_addr.get("url_list", [])
+                        if url_list:
+                            video_url = url_list[0].replace("playwm", "play")
+                            logger.info(f"[DOUYIN] API-A got video URL")
+            except Exception as e:
+                logger.warning(f"[DOUYIN] API-A failed: {e}")
+
+        # 方法B: 从页面SSR数据中提取
+        if not video_url:
+            try:
+                mobile_headers = {
+                    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+                                  "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "zh-CN,zh;q=0.9",
+                    "Cookie": "msToken=abcdefg",
+                }
+                async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers=mobile_headers) as client:
+                    resp = await client.get(resolved_url)
+                    html = resp.text
+
+                    # 从 SSR 数据中提取
+                    ssr_patterns = [
+                        r'"playApi":\s*"([^"]+)"',
+                        r'"playAddr":\s*\[\{"src":\s*"([^"]+)"',
+                        r'"play_addr".*?"url_list":\s*\["([^"]+)"',
+                        r'"download_addr".*?"url_list":\s*\["([^"]+)"',
+                        r'"bit_rate".*?"play_addr".*?"url_list":\s*\["([^"]+)"',
+                        r'src="(https://v[^"]*douyinvod[^"]*)"',
+                        r'src="(https://[^"]*\.mp4[^"]*)"',
+                    ]
+                    for pat in ssr_patterns:
+                        m = re.search(pat, html)
+                        if m:
+                            candidate = m.group(1)
+                            candidate = candidate.replace("\\u002F", "/").replace("\\/", "/")
+                            if candidate.startswith("//"):
+                                candidate = "https:" + candidate
+                            if "mp4" in candidate or "video" in candidate or "douyinvod" in candidate:
+                                video_url = candidate
+                                logger.info(f"[DOUYIN] SSR extract got video URL")
+                                break
+            except Exception as e:
+                logger.warning(f"[DOUYIN] SSR extract failed: {e}")
+
+        if not video_url:
+            logger.warning("[DOUYIN] All API methods failed, no video URL found")
+            return False
+
+        # Step 4: 下载视频
+        logger.info(f"[DOUYIN] Downloading video: {video_url[:100]}")
+        dl_headers = {
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+                          "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            "Referer": "https://www.douyin.com/",
+        }
+        async with httpx.AsyncClient(timeout=60, follow_redirects=True, headers=dl_headers) as client:
+            async with client.stream("GET", video_url) as resp:
+                if resp.status_code >= 400:
+                    logger.error(f"[DOUYIN] Download HTTP {resp.status_code}")
+                    return False
+                total = 0
+                with open(save_path, "wb") as f:
+                    async for chunk in resp.aiter_bytes(chunk_size=65536):
+                        f.write(chunk)
+                        total += len(chunk)
+                        if total > MAX_VIDEO_SIZE:
+                            raise ValueError("视频文件超过100MB")
+
+        if os.path.exists(save_path) and os.path.getsize(save_path) > 1024:
+            logger.info(f"[DOUYIN] Download success: {total} bytes")
+            return True
+
+        return False
+
+    except Exception as e:
+        logger.error(f"[DOUYIN] Download error: {e}")
+        return False
+
+
 async def _download_ytdlp(url: str, save_path: str) -> bool:
     """用 yt-dlp 下载短视频平台的视频。支持多种平台特殊处理。"""
     platform = _detect_platform(url)
+
+    # ── 抖音优先用专用 API 下载 ──
+    if platform == "douyin":
+        logger.info("[DOWNLOADER] Trying Douyin API download first...")
+        success = await _download_douyin_api(url, save_path)
+        if success:
+            return True
+        logger.info("[DOWNLOADER] Douyin API failed, falling back to yt-dlp...")
 
     # 微信视频号需要特殊处理 — yt-dlp 不直接支持
     if platform == "wechat_channels":
         logger.warning("[DOWNLOADER] WeChat Channels detected, trying redirect resolve first")
         resolved = await _resolve_short_url(url)
-        # 尝试从页面提取视频直链
         success = await _try_extract_video_from_page(resolved, save_path)
         if success:
             return True
-        # 回退到 yt-dlp 尝试
         logger.info("[DOWNLOADER] Page extract failed, trying yt-dlp as fallback")
 
     # 先尝试解析短链获取完整URL（提高yt-dlp成功率）
@@ -378,7 +516,6 @@ async def _download_ytdlp(url: str, save_path: str) -> bool:
             url = resolved
 
     try:
-        # 基础参数
         cmd = [
             "yt-dlp",
             "--no-playlist",
@@ -391,11 +528,11 @@ async def _download_ytdlp(url: str, save_path: str) -> bool:
             "--extractor-retries", "3",
         ]
 
-        # 平台特殊参数
         if platform == "douyin":
             cmd.extend([
                 "--user-agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) "
                                 "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
+                "--add-header", "Referer:https://www.douyin.com/",
             ])
         elif platform == "kuaishou":
             cmd.extend([
@@ -436,7 +573,6 @@ async def _download_ytdlp(url: str, save_path: str) -> bool:
         return False
     except FileNotFoundError:
         logger.error("[DOWNLOADER] yt-dlp not installed! Install with: pip install yt-dlp")
-        # 回退到页面提取
         return await _try_extract_video_from_page(url, save_path)
     except Exception as e:
         logger.error(f"[DOWNLOADER] yt-dlp error: {e}")
