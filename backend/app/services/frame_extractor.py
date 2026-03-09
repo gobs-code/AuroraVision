@@ -106,11 +106,11 @@ async def extract_shots(video_path: str, output_dir: str) -> list[dict]:
         boundaries = [round(i * seg_len, 2) for i in range(int(total_duration / seg_len))]
         logger.info(f"[EXTRACTOR] No scene changes detected, splitting by {seg_len:.1f}s segments")
 
-    # 限制最多 15 个镜头
-    if len(boundaries) > 15:
+    # 限制最多 8 个镜头（减少分析和生成时间）
+    if len(boundaries) > 8:
         # 均匀抽样
-        step = len(boundaries) / 15
-        boundaries = [boundaries[int(i * step)] for i in range(15)]
+        step = len(boundaries) / 8
+        boundaries = [boundaries[int(i * step)] for i in range(8)]
 
     # Step 2: 并行提取所有关键帧（大幅加速）
     frame_tasks = []

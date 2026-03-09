@@ -238,6 +238,14 @@ async def clone_video(
         "success_shots": int,
     }
     """
+    # ── 限制最大镜头数，避免生成时间过长 ──
+    MAX_CLONE_SHOTS = 5
+    if len(shots) > MAX_CLONE_SHOTS:
+        # 均匀抽样保留关键镜头
+        step = len(shots) / MAX_CLONE_SHOTS
+        shots = [shots[int(i * step)] for i in range(MAX_CLONE_SHOTS)]
+        logger.info(f"[CLONE] Trimmed to {MAX_CLONE_SHOTS} shots for faster generation")
+
     total = len(shots)
     clips_dir = os.path.join("./generated", task_id, "clips")
     video_dir = os.path.join("./generated", task_id, "video")
@@ -247,20 +255,39 @@ async def clone_video(
     shot_results = []
     success_clips = []
 
-    # 并发生成镜头（最多2并发，平衡速度与API限制）
-    MAX_CONCURRENT_SHOTS = 2
+    # 并发生成镜头（4并发，DashScope 异步任务无压力）
+    MAX_CONCURRENT_SHOTS = 4
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_SHOTS)
     completed_count = 0
     lock = asyncio.Lock()
 
+    # 后台进度条：镜头生成期间持续递增，防止用户觉得卡住
+    _gen_done = asyncio.Event()
+
+    async def _tick_clone_progress():
+        """在镜头生成期间每8秒递增进度，避免长时间停在某个数字"""
+        p = 25
+        hints = [
+            "AI 正在渲染镜头画面...",
+            "视频帧合成中，请稍候...",
+            "精细生成中，画面越来越好...",
+            "即将完成镜头生成...",
+        ]
+        hint_idx = 0
+        while not _gen_done.is_set() and p < 85:
+            try:
+                await asyncio.wait_for(_gen_done.wait(), timeout=8)
+                break
+            except asyncio.TimeoutError:
+                if progress_callback:
+                    await progress_callback(p, hints[hint_idx % len(hints)])
+                p += 1
+                hint_idx += 1
+
+    tick_task = asyncio.create_task(_tick_clone_progress())
+
     async def _gen_one(i: int, shot: dict) -> dict:
         nonlocal completed_count
-
-        if progress_callback:
-            await progress_callback(
-                20 + int(70 * i / total),
-                f"正在生成第 {i + 1}/{total} 个镜头..."
-            )
 
         async with semaphore:
             result = await generate_clone_shot(
@@ -276,8 +303,9 @@ async def clone_video(
             completed_count += 1
             if progress_callback:
                 status_text = "✓" if result["status"] == "success" else "✗"
+                pct = 25 + int(65 * completed_count / total)
                 await progress_callback(
-                    20 + int(70 * completed_count / total),
+                    pct,
                     f"镜头 {completed_count}/{total} {status_text}"
                 )
 
@@ -288,6 +316,9 @@ async def clone_video(
         *[_gen_one(i, shot) for i, shot in enumerate(shots)],
         return_exceptions=True,
     )
+
+    _gen_done.set()
+    await tick_task
 
     # 按顺序整理结果（拼接需要顺序正确）
     for i, r in enumerate(gen_results):

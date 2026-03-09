@@ -29,8 +29,8 @@ class Settings(BaseSettings):
     WANX_MODEL: str = "wanx-v1"
 
     # AI - DashScope Video Generation (Wan image-to-video)
-    # Available: wanx2.1-i2v-turbo (fast), wanx2.1-i2v-plus (quality)
-    WANX_VIDEO_MODEL: str = "wanx2.1-i2v-turbo"
+    # Available: wan2.6-i2v-flash (fastest), wanx2.1-i2v-turbo (balanced), wanx2.1-i2v-plus (quality)
+    WANX_VIDEO_MODEL: str = "wan2.6-i2v-flash"
 
     # AI - Google Gemini
     GEMINI_API_KEY: str = ""

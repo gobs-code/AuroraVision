@@ -672,6 +672,7 @@ class QwenProvider(AIProvider):
                 prompt=prompt,
                 img_url=img_url,
                 api_key=api_key,
+                extend_prompt=False,  # 跳过prompt扩展，加速提交
             )
 
             if response is None:
@@ -688,11 +689,14 @@ class QwenProvider(AIProvider):
             task_id = response.output.task_id
             logger.info(f"[WAN-VIDEO] Task submitted: {task_id}, polling for result...")
 
-            # Step 3: Wait for task completion (blocking poll, run in thread)
-            result = await asyncio.to_thread(
-                VideoSynthesis.wait,
-                task=task_id,
-                api_key=api_key,
+            # Step 3: Wait for task completion (blocking poll, run in thread, 5min timeout)
+            result = await asyncio.wait_for(
+                asyncio.to_thread(
+                    VideoSynthesis.wait,
+                    task=task_id,
+                    api_key=api_key,
+                ),
+                timeout=300,  # 5分钟超时
             )
 
             if result is None:
@@ -729,6 +733,9 @@ class QwenProvider(AIProvider):
                     logger.error(f"[WAN-VIDEO] Download failed: status={dl_resp.status_code}")
                     return ""
 
+        except asyncio.TimeoutError:
+            logger.error(f"[WAN-VIDEO] Timed out after 300s waiting for video generation")
+            return ""
         except Exception as e:
             logger.error(f"[WAN-VIDEO] Generation error: {e}")
             import traceback

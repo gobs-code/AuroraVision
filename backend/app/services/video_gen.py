@@ -272,7 +272,7 @@ async def generate_video(
         hints = ["AI 渲染画面中...", "视频合成处理中...", "精细优化帧画面...", "即将完成..."]
         while not _progress_done.is_set() and p <= 96:
             try:
-                await asyncio.wait_for(_progress_done.wait(), timeout=8)
+                await asyncio.wait_for(_progress_done.wait(), timeout=6)
                 break  # event set, stop
             except asyncio.TimeoutError:
                 if progress_callback:
