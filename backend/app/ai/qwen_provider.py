@@ -665,7 +665,9 @@ class QwenProvider(AIProvider):
                 logger.info(f"[WAN-VIDEO] Using base64 data URI ({len(img_bytes)//1024}KB)")
 
             # Step 2: Submit async video generation task
-            logger.info(f"[WAN-VIDEO] Submitting task: model={model}, prompt={prompt[:80]}...")
+            # wan2.6-i2v-flash 最长支持 ~15s，限制在合理范围内
+            clip_duration = min(video_duration, 10)  # 单片段最长10秒（兼顾速度和时长）
+            logger.info(f"[WAN-VIDEO] Submitting task: model={model}, duration={clip_duration}s, prompt={prompt[:80]}...")
             response = await asyncio.to_thread(
                 VideoSynthesis.async_call,
                 model=model,
@@ -673,6 +675,7 @@ class QwenProvider(AIProvider):
                 img_url=img_url,
                 api_key=api_key,
                 extend_prompt=False,  # 跳过prompt扩展，加速提交
+                duration=clip_duration,
             )
 
             if response is None:
