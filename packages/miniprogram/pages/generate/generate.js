@@ -740,12 +740,11 @@ Page({
   handleCloneGenerate() {
     if (!this._checkLogin()) return;
     if (!this.data.cloneAnalyzed || !this.data.cloneTaskId) return;
+    if (this.data.generating) return;
+    this.data.generating = true; // 防重复点击，不触发渲染
 
-    // 立即跳转，不等待 setData 渲染
     const taskId = this.data.cloneTaskId;
     wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=video` });
-
-    this.setData({ generating: true });
     wx.request({
       url: `${app.globalData.apiBaseURL}/video-clone/generate`,
       method: "POST",
@@ -756,7 +755,7 @@ Page({
         product_info: this.data.sellingPoints,
         scene_style: this.data.cloneSceneStyle,
       },
-      complete: () => { this.setData({ generating: false }); },
+      complete: () => { this.data.generating = false; },
     });
   },
 
@@ -764,8 +763,8 @@ Page({
   handleGenerate() {
     if (!this._checkLogin()) return;
     if (this.data.generating || !this.data.canGenerate) return;
+    this.data.generating = true; // 防重复点击，不触发渲染
 
-    // 如果AI文案还在生成中，直接丢弃
     if (this.data.analyzing) {
       this._abortAnalyze();
     }
@@ -775,10 +774,7 @@ Page({
             videoDuration, videoStyle, voiceOption,
             detailLayout, detailModules, detailTone } = this.data;
 
-    // 立即跳转，不等待 setData 渲染
     wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${activeTab}` });
-
-    this.setData({ generating: true });
 
     const body = {
       task_id: taskId,
@@ -814,7 +810,7 @@ Page({
       method: "POST",
       header: { "Content-Type": "application/json", Authorization: `Bearer ${app.globalData.token}` },
       data: body,
-      complete: () => { this.setData({ generating: false }); },
+      complete: () => { this.data.generating = false; },
     });
   },
 
