@@ -741,20 +741,21 @@ Page({
     if (!this._checkLogin()) return;
     if (!this.data.cloneAnalyzed || !this.data.cloneTaskId) return;
 
-    this.setData({ generating: true });
-    const body = {
-      task_id: this.data.cloneTaskId,
-      product_images: this.data.images.filter((i) => i.url).map((i) => i.url),
-      product_info: this.data.sellingPoints,
-      scene_style: this.data.cloneSceneStyle,
-    };
+    // 立即跳转，不等待 setData 渲染
+    const taskId = this.data.cloneTaskId;
+    wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=video` });
 
-    wx.navigateTo({ url: `/pages/result/result?taskId=${this.data.cloneTaskId}&outputType=video` });
+    this.setData({ generating: true });
     wx.request({
       url: `${app.globalData.apiBaseURL}/video-clone/generate`,
       method: "POST",
       header: { "Content-Type": "application/json", Authorization: `Bearer ${app.globalData.token}` },
-      data: body,
+      data: {
+        task_id: taskId,
+        product_images: this.data.images.filter((i) => i.url).map((i) => i.url),
+        product_info: this.data.sellingPoints,
+        scene_style: this.data.cloneSceneStyle,
+      },
       complete: () => { this.setData({ generating: false }); },
     });
   },
@@ -769,12 +770,15 @@ Page({
       this._abortAnalyze();
     }
 
-    this.setData({ generating: true });
-
     const taskId = this._uuid();
     const { activeTab, images, sellingPoints, style, platform,
             videoDuration, videoStyle, voiceOption,
             detailLayout, detailModules, detailTone } = this.data;
+
+    // 立即跳转，不等待 setData 渲染
+    wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${activeTab}` });
+
+    this.setData({ generating: true });
 
     const body = {
       task_id: taskId,
@@ -799,14 +803,12 @@ Page({
       if (videoStyle === "presenter") {
         body.presenter_style = this.data.presenterStyle;
         body.presenter_role = this.data.presenterRole;
-        // 将分段脚本组合发送
         const enabledSegs = this.data.scriptSegments.filter(s => s.enabled && s.content);
         body.script_segments = enabledSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
         body.selling_points = enabledSegs.map(s => `【${s.label}】${s.content}`).join("\n");
       }
     }
 
-    wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${activeTab}` });
     wx.request({
       url: `${app.globalData.apiBaseURL}/generate`,
       method: "POST",
