@@ -667,15 +667,20 @@ class QwenProvider(AIProvider):
             # Step 2: Submit async video generation task
             # wan2.6-i2v-flash 最长支持 ~15s，限制在合理范围内
             clip_duration = min(video_duration, 10)  # 单片段最长10秒（兼顾速度和时长）
+            # 强化去文字指令
+            clean_prompt = prompt.rstrip(". ") + ". ABSOLUTELY NO text, subtitles, captions, labels, watermarks, logos, or any written characters in the video."
+            neg_prompt = "text, subtitles, captions, words, letters, characters, numbers, watermark, logo, label, title, overlay, writing, Chinese text, English text"
+
             logger.info(f"[WAN-VIDEO] Submitting task: model={model}, duration={clip_duration}s, prompt={prompt[:80]}...")
             response = await asyncio.to_thread(
                 VideoSynthesis.async_call,
                 model=model,
-                prompt=prompt,
+                prompt=clean_prompt,
                 img_url=img_url,
                 api_key=api_key,
-                extend_prompt=False,  # 跳过prompt扩展，加速提交
+                extend_prompt=False,
                 duration=clip_duration,
+                negative_prompt=neg_prompt,
             )
 
             if response is None:
