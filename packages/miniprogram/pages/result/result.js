@@ -89,7 +89,7 @@ Page({
     this._startPolling();
     this._startTipRotation();
 
-    // 视频步骤动画（内联避免方法注册问题）
+    // 视频步骤动画（立即显示第一步，4秒切换一步）
     if (outputType === "video") {
       var that = this;
       var vsIdx = 0;
@@ -102,7 +102,7 @@ Page({
           var li = (vsIdx - VIDEO_STEPS.length) % VIDEO_LOOP_TEXTS.length;
           that.setData({ videoStepText: VIDEO_LOOP_TEXTS[li] });
         }
-      }, 8000);
+      }, 4000);
     }
   },
 

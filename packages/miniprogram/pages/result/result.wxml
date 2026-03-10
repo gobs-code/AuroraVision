@@ -169,20 +169,20 @@
           <video src="{{videoUrl}}" class="result-video" controls show-center-play-btn
             poster="{{mainImages[0].url || ''}}" object-fit="cover" />
         </view>
-        <!-- 帧动画：渲染阶段(step>=3)才显示 -->
-        <view wx:elif="{{videoStep >= 3}}" class="video-gen-box">
+        <!-- 帧动画：立即显示，逐步点亮 -->
+        <view wx:else class="video-gen-box">
           <view class="vg-frames">
+            <view class="vg-frame vg-frame-active">
+              <view class="vg-frame-inner {{videoStep <= 1 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 2 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 2 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
             <view class="vg-frame {{videoStep >= 3 ? 'vg-frame-active' : ''}}">
               <view class="vg-frame-inner {{videoStep === 3 ? 'vg-frame-pulse' : ''}}"></view>
             </view>
-            <view class="vg-frame {{videoStep >= 3 ? 'vg-frame-active' : ''}}">
-              <view class="vg-frame-inner"></view>
-            </view>
             <view class="vg-frame {{videoStep >= 4 ? 'vg-frame-active' : ''}}">
               <view class="vg-frame-inner {{videoStep === 4 ? 'vg-frame-pulse' : ''}}"></view>
-            </view>
-            <view class="vg-frame {{videoStep >= 4 ? 'vg-frame-active' : ''}}">
-              <view class="vg-frame-inner"></view>
             </view>
             <view class="vg-frame {{videoStep >= 5 ? 'vg-frame-active' : ''}}">
               <view class="vg-frame-inner {{videoStep === 5 ? 'vg-frame-pulse' : ''}}"></view>
