@@ -344,12 +344,15 @@ async def generate_main_images(
         if r and not isinstance(r, Exception):
             results.append(r)
 
-    # ── Step 4: 去重 — 移除感知哈希过于相似的图片 ──
+    # ── Step 4: 去重 — 移除感知哈希过于相似的图片（白底图豁免）──
     if len(results) > 1:
         try:
             hashes = []
             valid_results = []
             for r in results:
+                # 白底图是平台硬性要求，不参与去重
+                is_white_bg = r.get("style", "") == "白底" or r.get("scheme_name", "") == "白底图"
+
                 # 从 URL 解析本地路径
                 url = r.get("url", "")
                 local_path = url.replace(f"/api/generated/", "./generated/")
@@ -357,13 +360,20 @@ async def generate_main_images(
                     valid_results.append(r)
                     continue
 
-                # 检查图片有效性
+                # 检查图片有效性（白底图也需要有效性检查）
                 if not _check_image_valid(local_path):
                     logger.warning(f"[IMAGE_GEN] Skipping invalid/blank image: {url}")
                     continue
 
                 img = Image.open(local_path)
                 h = _perceptual_hash(img)
+
+                # 白底图跳过相似度检查，直接保留
+                if is_white_bg:
+                    hashes.append(h)
+                    valid_results.append(r)
+                    logger.info(f"[IMAGE_GEN] White background image kept (skip dedup): {r.get('scheme_name')}")
+                    continue
 
                 # 检查与已保留图片的相似度
                 is_dup = False
