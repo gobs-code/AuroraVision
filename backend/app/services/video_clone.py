@@ -49,6 +49,12 @@ def _build_clone_shot_prompt(
         "轻奢质感": "luxurious dark marble premium setting",
         "创意平摊": "styled flat lay arrangement on textured surface",
         "氛围大片": "dramatic cinematic atmospheric setting",
+        # 新版电商主图方案名
+        "电商首图": "clean white minimalist studio",
+        "场景展示": "warm lifestyle home environment",
+        "细节展示": "close-up product detail studio setting",
+        "多角度": "clean white studio multi-angle view",
+        "白底图": "pure white background product photo",
     }
     scene_text = scene_map.get(scene_style, "professional studio setting")
     base_prompt = base_prompt.replace("[SCENE]", scene_text)

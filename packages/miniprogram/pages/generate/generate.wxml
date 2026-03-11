@@ -372,7 +372,13 @@
       <scroll-view scroll-x class="clone-frames-scroll">
         <view class="clone-frames-row">
           <view wx:for="{{cloneShots}}" wx:key="shot_id" class="clone-frame-card">
-            <image class="clone-frame-img" src="{{item.frame_url}}" mode="aspectFill" />
+            <image wx:if="{{item.frame_url && !item._loadErr}}" class="clone-frame-img"
+              src="{{item.frame_url}}" mode="aspectFill" lazy-load
+              binderror="onCloneFrameError" data-idx="{{index}}" />
+            <view wx:else class="clone-frame-img clone-frame-placeholder">
+              <text class="clone-frame-ph-icon">🎬</text>
+              <text class="clone-frame-ph-text">镜头{{item.shot_id}}</text>
+            </view>
             <text class="clone-frame-desc">{{item.analysis.description || '镜头' + item.shot_id}}</text>
             <text class="clone-frame-time">{{item.duration}}s · {{item.analysis.framing || ''}}</text>
           </view>
@@ -424,20 +430,18 @@
 
       <!-- 爆款复刻模式的生成按钮 -->
       <block wx:if="{{activeTab === 'video' && videoStyle === 'clone'}}">
-        <button class="btn-generate {{cloneAnalyzed ? '' : 'btn-disabled'}}"
+        <button class="btn-generate {{cloneAnalyzed ? '' : 'btn-disabled'}} {{btnTapped ? 'btn-tapped' : ''}}"
           bindtap="handleCloneGenerate" disabled="{{!cloneAnalyzed || generating}}">
-          <text wx:if="{{generating}}">生成中...</text>
-          <text wx:else>开始爆款复刻</text>
+          <text>开始爆款复刻</text>
           <text class="btn-sub">{{cloneEstimatedCredits}} 积分 · 约 {{cloneTotalShots * 30}}s</text>
         </button>
       </block>
 
       <!-- 常规模式的生成按钮 -->
       <block wx:else>
-        <button class="btn-generate {{canGenerate ? '' : 'btn-disabled'}}"
+        <button class="btn-generate {{canGenerate ? '' : 'btn-disabled'}} {{btnTapped ? 'btn-tapped' : ''}}"
           bindtap="handleGenerate" disabled="{{!canGenerate || generating}}">
-          <text wx:if="{{generating}}">生成中...</text>
-          <text wx:else>立即生成</text>
+          <text>立即生成</text>
           <text class="btn-sub">5 积分 · 约 30s</text>
         </button>
       </block>

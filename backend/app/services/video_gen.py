@@ -30,57 +30,88 @@ async def _get_video_duration_seconds(video_path: str) -> float:
         return 0.0
 
 
-async def _ensure_video_duration(video_path: str, target_duration: int, output_dir: str) -> str:
+async def _trim_static_opening(video_path: str, output_dir: str) -> str:
     """
-    检查视频时长，如果比目标时长短太多，使用 ffmpeg 循环拼接到目标时长。
-    允许 ±2 秒的误差。
+    检测并裁剪视频开头的静止/冻结帧。
+    使用 FFmpeg freezedetect 滤镜找到第一个"解冻"时刻，然后从那里开始裁剪。
+    如果没有检测到静止帧，返回原视频。
     """
     import subprocess
 
     actual = await _get_video_duration_seconds(video_path)
     if actual <= 0:
-        logger.warning("[VIDEO_GEN] Cannot determine video duration, skipping extension")
         return video_path
 
-    logger.info(f"[VIDEO_GEN] Video actual={actual:.1f}s, target={target_duration}s")
-
-    # 如果实际时长已经接近目标（误差 ≤ 2秒），不处理
-    if actual >= target_duration - 2:
-        return video_path
-
-    # 用 ffmpeg -stream_loop 循环拼接到目标时长
-    loop_count = int(target_duration / actual) + 1  # 多循环一次确保够长
-    extended_path = os.path.join(output_dir, f"extended_{os.path.basename(video_path)}")
-
+    # Step 1: 用 freezedetect 检测静止帧区域（噪声阈值 -40dB，最短静止时长 0.5s）
     try:
-        cmd = [
+        detect_cmd = [
+            "ffmpeg", "-i", video_path,
+            "-vf", "freezedetect=n=-40dB:d=0.5",
+            "-f", "null", "-"
+        ]
+        result = await asyncio.to_thread(
+            subprocess.run, detect_cmd,
+            capture_output=True, text=True, timeout=30,
+        )
+        stderr = result.stderr
+
+        # 解析 freezedetect 输出，找 freeze_end（开头静止帧结束时刻）
+        # 格式: [freezedetect ... ] freeze_end: 1.500000 freeze_duration: 1.500000
+        freeze_end = 0.0
+        for line in stderr.split("\n"):
+            if "freeze_end" in line and "freeze_duration" in line:
+                try:
+                    # 提取第一个 freeze_end 的时间
+                    parts = line.split("freeze_end:")[1].strip().split()
+                    end_time = float(parts[0])
+                    # 只关心开头的静止帧（前3秒内开始的）
+                    if end_time <= 3.0:
+                        freeze_end = end_time
+                    break  # 只处理第一个freeze区间
+                except (IndexError, ValueError):
+                    pass
+
+        if freeze_end < 0.3:
+            logger.info(f"[VIDEO_GEN] No significant static opening detected (freeze_end={freeze_end:.2f}s)")
+            return video_path
+
+        # Step 2: 从 freeze_end 开始裁剪（留 0.1s 过渡）
+        trim_start = max(0, freeze_end - 0.1)
+        trimmed_path = os.path.join(output_dir, f"trimmed_{os.path.basename(video_path)}")
+
+        trim_cmd = [
             "ffmpeg", "-y",
-            "-stream_loop", str(loop_count),
+            "-ss", f"{trim_start:.3f}",
             "-i", video_path,
-            "-t", str(target_duration),
             "-c:v", "libx264",
             "-preset", "fast",
             "-crf", "23",
             "-c:a", "aac",
             "-movflags", "+faststart",
-            extended_path,
+            trimmed_path,
         ]
-        logger.info(f"[VIDEO_GEN] Extending video: loop={loop_count}, target={target_duration}s")
-        result = await asyncio.to_thread(
-            subprocess.run, cmd,
-            capture_output=True, text=True, timeout=120,
+        logger.info(f"[VIDEO_GEN] Trimming static opening: {trim_start:.2f}s → end (original={actual:.1f}s)")
+        trim_result = await asyncio.to_thread(
+            subprocess.run, trim_cmd,
+            capture_output=True, text=True, timeout=60,
         )
-        if result.returncode == 0 and os.path.exists(extended_path):
-            final_dur = await _get_video_duration_seconds(extended_path)
-            logger.info(f"[VIDEO_GEN] ✅ Extended video: {actual:.1f}s → {final_dur:.1f}s")
-            # 删除原始短视频，返回拼接后的
-            os.remove(video_path)
-            return extended_path
+
+        if trim_result.returncode == 0 and os.path.exists(trimmed_path):
+            new_dur = await _get_video_duration_seconds(trimmed_path)
+            if new_dur >= 2.0:  # 确保裁剪后至少还有2秒
+                logger.info(f"[VIDEO_GEN] ✅ Trimmed static opening: {actual:.1f}s → {new_dur:.1f}s (cut {trim_start:.1f}s)")
+                os.remove(video_path)
+                return trimmed_path
+            else:
+                logger.warning(f"[VIDEO_GEN] Trimmed video too short ({new_dur:.1f}s), keeping original")
+                os.remove(trimmed_path)
+                return video_path
         else:
-            logger.error(f"[VIDEO_GEN] ffmpeg extend failed: {result.stderr[:300]}")
+            logger.warning(f"[VIDEO_GEN] Trim failed: {trim_result.stderr[:200]}")
             return video_path
+
     except Exception as e:
-        logger.error(f"[VIDEO_GEN] Video extension error: {e}")
+        logger.warning(f"[VIDEO_GEN] Static trim error: {e}")
         return video_path
 
 
@@ -114,29 +145,17 @@ def _build_cinematic_prompt(product_info: dict, video_duration: int = 30) -> str
     hero_feature = features[0] if features else "craftsmanship details"
     color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm cinematic tones"
 
-    # 根据时长调整镜头运动描述
-    if video_duration <= 15:
-        motion_desc = (
-            f"Quick elegant dolly shot orbiting the product, "
-            f"starting from a close-up revealing {hero_feature}, "
-            f"then pulling back to show the full product. Fast-paced yet smooth."
-        )
-    elif video_duration >= 60:
-        motion_desc = (
-            f"Slow cinematic dolly shot orbiting the product on a clean elevated surface, "
-            f"camera starts from a low angle close-up revealing {hero_feature}, "
-            f"slowly pulls back and orbits a full 360 degrees showing every angle and detail. "
-            f"Multiple smooth transitions between macro close-ups and wide establishing shots."
-        )
-    else:
-        motion_desc = (
-            f"Smooth slow-motion dolly shot orbiting the product on a clean elevated surface, "
-            f"camera starts from a low angle close-up revealing {hero_feature}, "
-            f"then slowly pulls back and orbits 180 degrees to show the full product from all angles."
-        )
+    motion_desc = (
+        f"The camera is ALREADY IN MOTION from the very first frame — smooth elegant dolly shot "
+        f"orbiting the product on a clean elevated surface. "
+        f"Starting from a low angle close-up revealing {hero_feature}, "
+        f"then pulling back and orbiting to show the full product from multiple angles."
+    )
 
     prompt = (
-        f"Cinematic premium product commercial for {product_desc}, exactly {video_duration} seconds long. "
+        f"Cinematic premium product commercial for {product_desc}. "
+        f"CRITICAL: The camera must be MOVING from the very first frame. No static opening. "
+        f"No freeze frames. Continuous motion throughout the entire video. "
         f"{motion_desc} "
         f"Professional studio three-point lighting with soft key light, warm rim light creating "
         f"golden edge highlights, and subtle fill light. Shallow depth of field with creamy bokeh background. "
@@ -144,8 +163,7 @@ def _build_cinematic_prompt(product_info: dict, video_duration: int = 30) -> str
         f"Smooth continuous camera motion, no cuts, no jumps. "
         f"The product must remain EXACTLY as shown — do not modify, reshape, or distort it. "
         f"Photorealistic 4K quality, luxury brand commercial aesthetic. "
-        f"No text, no watermarks, no logos, no overlays. "
-        f"IMPORTANT: The video must be exactly {video_duration} seconds in duration."
+        f"No text, no watermarks, no logos, no overlays."
     )
     return prompt
 
@@ -159,37 +177,28 @@ def _build_presenter_prompt(product_info: dict, video_duration: int = 30) -> str
     product_desc = product_name if product_name else category
     hero_feature = features[0] if features else "its premium quality"
 
-    # 根据时长调整展示节奏
-    if video_duration <= 15:
-        action_desc = (
-            f"quickly holding a {product_desc} and showcasing it to the camera with a confident smile, "
-            f"briefly pointing at {hero_feature}."
-        )
-    elif video_duration >= 60:
-        action_desc = (
-            f"confidently holding a {product_desc} in her hands and showcasing it to the camera. "
-            f"She smiles naturally and slowly rotates the product, carefully pointing at {hero_feature}, "
-            f"demonstrating it from multiple angles, then brings it closer to camera for a detailed reveal, "
-            f"and finally holds it up again for a full view."
-        )
-    else:
-        action_desc = (
-            f"confidently holding a {product_desc} in her hands and showcasing it to the camera. "
-            f"She smiles naturally and slowly rotates the product, pointing at {hero_feature}, "
-            f"then brings it closer to camera for a detail reveal."
-        )
+    action_desc = (
+        f"ALREADY IN MOTION — she is actively holding and rotating a {product_desc}, "
+        f"showcasing it to the camera with a confident smile, "
+        f"pointing at {hero_feature}, then bringing it closer for a detailed reveal."
+    )
 
     prompt = (
-        f"A young attractive Asian female presenter in a modern bright studio, "
-        f"exactly {video_duration} seconds long. "
+        f"A young attractive Asian female presenter in a modern bright studio. "
+        f"CRITICAL: Motion and action must begin from the very first frame. No static opening. "
+        f"No freeze frames. The presenter is already moving when the video starts. "
         f"{action_desc} "
         f"Medium shot, waist-up framing, presenter centered in frame. "
-        f"Clean minimal white/light gray studio background with soft professional lighting. "
+        f"The presenter's face and upper body must be FULLY VISIBLE and UNOBSTRUCTED at all times. "
+        f"CLEAN simple background ONLY — solid white or light gray studio wall. "
+        f"ABSOLUTELY NO floating images, product screenshots, comparison graphics, phone screens, "
+        f"price tags, UI elements, picture-in-picture, or any overlaid visual elements in the scene. "
+        f"The ONLY objects in the frame are: the presenter and the single product she is holding. "
+        f"Nothing should block or cover the presenter's body. "
         f"Natural smooth hand gestures, like a professional product reviewer or livestream host. "
         f"The product must look EXACTLY as shown in the reference image — same shape, color, texture. "
         f"Photorealistic 4K quality, professional product review aesthetic. "
-        f"No text, no watermarks, no logos, no overlays. "
-        f"IMPORTANT: The video must be exactly {video_duration} seconds in duration."
+        f"No text, no watermarks, no logos, no overlays, no graphics, no split screen."
     )
     return prompt
 
@@ -292,12 +301,12 @@ async def generate_video(
     _progress_done.set()
     await tick_task
 
-    # 检查视频实际时长，如果太短则循环拼接到目标时长
+    # 后处理：裁剪开头的静止帧（I2V模型常见问题）
     if saved and os.path.exists(saved):
-        saved = await _ensure_video_duration(saved, video_duration, output_dir)
+        saved = await _trim_static_opening(saved, output_dir)
 
     if saved and os.path.exists(saved):
-        # 更新文件名（可能被 _ensure_video_duration 改了）
+        # 更新文件名（可能被 _trim_static_opening 改了）
         video_filename = os.path.basename(saved)
         video_url = f"/api/generated/{task_id}/video/{video_filename}"
         logger.info(f"[VIDEO_GEN] ✅ Grok Video generated: {video_url}")

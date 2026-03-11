@@ -106,6 +106,26 @@ Page({
     }
   },
 
+  onShow() {
+    // 页面重新可见时，如果任务还没完成，恢复轮询
+    const { status, taskId } = this.data;
+    if (!taskId) return;
+    if (status === "pending" || status === "processing") {
+      if (!this._timer) {
+        this._startPolling();
+      }
+      if (!this._tipTimer) {
+        this._startTipRotation();
+      }
+    }
+  },
+
+  onHide() {
+    // 页面不可见时暂停轮询，节省资源
+    this._stopPolling();
+    this._stopTipRotation();
+  },
+
   onUnload() {
     this._stopPolling();
     this._stopTipRotation();
@@ -114,9 +134,14 @@ Page({
 
   // ── 提示语轮播 ──
   _startTipRotation() {
+    if (this._tipTimer) return; // 防止重复启动
+    this._tipIndex = this._tipIndex || 0;
     this._tipTimer = setInterval(() => {
-      this._tipIndex = (this._tipIndex + 1) % TIPS.length;
-      this.setData({ tip: TIPS[this._tipIndex] });
+      this._tipIndex = ((this._tipIndex || 0) + 1) % TIPS.length;
+      const tip = TIPS[this._tipIndex];
+      if (tip !== undefined) {
+        this.setData({ tip });
+      }
     }, 5000);
   },
 
@@ -295,6 +320,48 @@ Page({
     return "完成！";
   },
 
+  // ── 通用图片加载失败：自动重试一次，仍失败则显示重试按钮 ──
+  _handleImgError(listKey, idx) {
+    const item = this.data[listKey][idx];
+    if (!item) return;
+    if (!item._retried) {
+      const retryUrl = item.url + (item.url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+      this.setData({
+        [`${listKey}[${idx}]._retried`]: true,
+        [`${listKey}[${idx}].displayUrl`]: retryUrl,
+      });
+    } else {
+      this.setData({ [`${listKey}[${idx}]._failed`]: true });
+    }
+  },
+
+  _retryImg(listKey, idx) {
+    const item = this.data[listKey][idx];
+    if (!item) return;
+    const retryUrl = item.url + (item.url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+    this.setData({
+      [`${listKey}[${idx}]._failed`]: false,
+      [`${listKey}[${idx}]._retried`]: false,
+      [`${listKey}[${idx}].displayUrl`]: retryUrl,
+    });
+  },
+
+  onMainImgError(e) {
+    this._handleImgError('mainImages', e.currentTarget.dataset.idx);
+  },
+
+  onDetailImgError(e) {
+    this._handleImgError('detailImages', e.currentTarget.dataset.idx);
+  },
+
+  retryMainImg(e) {
+    this._retryImg('mainImages', e.currentTarget.dataset.idx);
+  },
+
+  retryDetailImg(e) {
+    this._retryImg('detailImages', e.currentTarget.dataset.idx);
+  },
+
   // ── 预览图片（自定义全屏预览器）──
   previewImage(e) {
     const url = e.currentTarget.dataset.url;
@@ -360,31 +427,34 @@ Page({
 
   // ── 保存到相册 ──
   saveImages() {
-    const urls = [
+    const imageUrls = [
       ...this.data.mainImages.map((i) => i.url),
       ...this.data.detailImages.map((i) => i.url),
     ];
+    const videoUrl = this.data.videoUrl;
+    const totalItems = imageUrls.length + (videoUrl ? 1 : 0);
 
-    if (urls.length === 0) {
-      wx.showToast({ title: "没有可保存的图片", icon: "none" });
+    if (totalItems === 0) {
+      wx.showToast({ title: "没有可保存的内容", icon: "none" });
       return;
     }
 
-    wx.showLoading({ title: `正在下载 ${urls.length} 张图片...` });
+    wx.showLoading({ title: `正在下载 ${totalItems} 项内容...` });
 
-    // 并行下载所有图片
+    // 并行下载所有内容（图片 + 视频）
     let downloadCount = 0;
-    const tempPaths = [];
+    const allUrls = [...imageUrls];
+    if (videoUrl) allUrls.push(videoUrl);
 
-    const downloadPromises = urls.map((url) => {
+    const downloadPromises = allUrls.map((url) => {
       return new Promise((resolve) => {
         wx.downloadFile({
           url,
           success: (res) => {
             downloadCount++;
-            wx.showLoading({ title: `下载中 ${downloadCount}/${urls.length}` });
+            wx.showLoading({ title: `下载中 ${downloadCount}/${totalItems}` });
             if (res.statusCode === 200) {
-              resolve(res.tempFilePath);
+              resolve({ path: res.tempFilePath, isVideo: url === videoUrl });
             } else {
               resolve(null);
             }
@@ -394,27 +464,45 @@ Page({
       });
     });
 
-    Promise.all(downloadPromises).then((paths) => {
-      const validPaths = paths.filter(Boolean);
-      if (validPaths.length === 0) {
+    Promise.all(downloadPromises).then((items) => {
+      const validItems = items.filter(Boolean);
+      if (validItems.length === 0) {
         wx.hideLoading();
         wx.showToast({ title: "下载失败", icon: "none" });
         return;
       }
 
-      wx.showLoading({ title: `正在保存 ${validPaths.length} 张...` });
+      wx.showLoading({ title: `正在保存 ${validItems.length} 项...` });
       let saved = 0;
       let done = 0;
 
-      validPaths.forEach((filePath) => {
-        wx.saveImageToPhotosAlbum({
-          filePath,
+      validItems.forEach((item) => {
+        const saveMethod = item.isVideo
+          ? wx.saveVideoToPhotosAlbum
+          : wx.saveImageToPhotosAlbum;
+
+        saveMethod({
+          filePath: item.path,
           success: () => { saved++; },
+          fail: (err) => {
+            // 权限被拒绝时提示
+            if (err.errMsg && err.errMsg.includes("auth deny")) {
+              wx.showModal({
+                title: "需要相册权限",
+                content: "请在设置中允许保存到相册",
+                confirmText: "去设置",
+                success: (r) => {
+                  if (r.confirm) wx.openSetting();
+                },
+              });
+            }
+          },
           complete: () => {
             done++;
-            if (done >= validPaths.length) {
+            if (done >= validItems.length) {
               wx.hideLoading();
-              wx.showToast({ title: `已保存 ${saved} 张`, icon: "success" });
+              const label = saved === 1 && item.isVideo ? "视频已保存" : `已保存 ${saved} 项`;
+              wx.showToast({ title: label, icon: "success" });
             }
           },
         });
@@ -429,5 +517,22 @@ Page({
     } else {
       wx.reLaunch({ url: "/pages/generate/generate" });
     }
+  },
+
+  // ── 分享 ──
+  onShareAppMessage() {
+    const { outputType } = this.data;
+    const typeMap = { main_image: "商品主图", detail_page: "详情页", video: "短视频" };
+    const typeName = typeMap[outputType] || "内容";
+    return {
+      title: `看看 AI 生成的${typeName}效果 — 巨量视界 AI`,
+      path: "/pages/index/index",
+    };
+  },
+
+  onShareTimeline() {
+    return {
+      title: "巨量视界 AI — AI 电商内容生成平台",
+    };
   },
 });

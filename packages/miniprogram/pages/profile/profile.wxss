@@ -463,6 +463,9 @@
   flex-shrink: 0;
   font-size: 20rpx;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
 }
 
 .status-completed .status-text,
@@ -472,8 +475,21 @@
 }
 
 .status-processing .status-text,
-.status-pending .status-text {
-  color: #999;
+.status-pending .status-text,
+.status-analyzing .status-text {
+  color: #6366f1;
+}
+
+.status-pulse {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #6366f1;
+  animation: statusPulse 1.2s ease-in-out infinite;
+}
+@keyframes statusPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
 }
 
 .status-failed .status-text {

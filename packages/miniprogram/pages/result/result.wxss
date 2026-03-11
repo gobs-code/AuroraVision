@@ -366,6 +366,28 @@
   height: 100%;
 }
 
+/* 图片加载失败重试蒙层 */
+.img-retry-mask {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(245, 245, 250, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  border-radius: 16rpx;
+}
+.img-retry-icon {
+  font-size: 48rpx;
+  color: #6366f1;
+  margin-bottom: 8rpx;
+}
+.img-retry-text {
+  font-size: 22rpx;
+  color: #888;
+}
+
 .img-overlay {
   position: absolute;
   bottom: 0;
@@ -499,10 +521,12 @@
 
 /* ── 详情页 ── */
 .detail-item {
+  position: relative;
   margin-bottom: 12rpx;
   border-radius: 18rpx;
   overflow: hidden;
   background: #f8f7ff;
+  min-height: 200rpx;
 }
 
 .detail-img {

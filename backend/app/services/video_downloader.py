@@ -94,7 +94,7 @@ ECOMMERCE_DOMAINS = [
     "mall.jinritemai.com",
     "buyin.jinritemai.com",
     "ec.snssdk.com",
-    # 淘宝 / 天猫
+    # 淘宝 / 天猫（含短链）
     "item.taobao.com",
     "detail.tmall.com",
     "market.m.taobao.com",
@@ -102,10 +102,13 @@ ECOMMERCE_DOMAINS = [
     "a.m.taobao.com",
     "s.click.taobao.com",
     "uland.taobao.com",
-    # 京东
+    "e.tb.cn",             # 淘宝新版短链
+    "m.tb.cn",             # 淘宝移动端短链
+    # 京东（含短链）
     "item.jd.com",
     "item.m.jd.com",
     "u.jd.com",
+    "3.cn",                # 京东短链
     # 拼多多
     "mobile.yangkeduo.com",
     "yangkeduo.com",
@@ -128,7 +131,9 @@ ECOMMERCE_DOMAINS = [
 SHORT_URL_DOMAINS = [
     "v.douyin.com", "v.kuaishou.com", "xhslink.com", "xhs.cn",
     "b23.tv", "t.cn", "vm.tiktok.com",
-    "s.click.taobao.com", "u.jd.com", "p.pinduoduo.com",
+    "s.click.taobao.com", "e.tb.cn", "m.tb.cn",  # 淘宝短链
+    "u.jd.com", "3.cn",                            # 京东短链
+    "p.pinduoduo.com",
 ]
 
 # ═══════════════════════════════════════════════════════════════════
@@ -212,9 +217,9 @@ def _detect_platform(url: str) -> str:
     # 先检查电商平台 → 映射到对应系
     if any(d in url_lower for d in ["jinritemai.com", "ec.snssdk.com"]):
         return "douyin"  # 抖音电商归入抖音系
-    if any(d in url_lower for d in ["taobao.com", "tmall.com"]):
+    if any(d in url_lower for d in ["taobao.com", "tmall.com", "e.tb.cn", "m.tb.cn", "tb.cn"]):
         return "taobao"
-    if any(d in url_lower for d in ["jd.com", "u.jd.com"]):
+    if any(d in url_lower for d in ["jd.com", "u.jd.com", "3.cn"]):
         return "jd"
     if any(d in url_lower for d in ["yangkeduo.com", "pinduoduo.com"]):
         return "pinduoduo"

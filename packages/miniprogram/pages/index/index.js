@@ -236,4 +236,18 @@ Page({
   _goWebview() {
     wx.reLaunch({ url: "/pages/generate/generate" });
   },
+
+  // ── 分享 ──
+  onShareAppMessage() {
+    return {
+      title: "巨量视界 AI — AI 一键生成电商主图/详情页/短视频",
+      path: "/pages/index/index",
+    };
+  },
+
+  onShareTimeline() {
+    return {
+      title: "巨量视界 AI — AI 电商内容生成平台",
+    };
+  },
 });

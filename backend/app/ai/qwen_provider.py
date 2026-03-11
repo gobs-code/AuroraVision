@@ -33,65 +33,55 @@ class QwenProvider(AIProvider):
         messages = [
             {
                 "role": "system",
-                "content": [{"text": "你是顶级商业摄影师兼电商视觉总监，精通三点灯光、商业产品摄影和色彩理论。你设计的背景方案要像给专业摄影棚的拍摄brief——包含灯光参数、材质、色温、景深描述。商品会单独抠图合成到背景上，你只需设计背景环境。"}],
+                "content": [{"text": "你是资深电商运营+产品摄影师，在天猫、京东、淘宝上操盘过大量爆款商品的主图设计。你非常了解电商平台的主图规范：第1张是首图（决定点击率）、第2张是场景/卖点图、第3张是细节图、第4张是多角度图、第5张是白底图（平台推荐必须）。你设计的背景方案必须像真实电商平台上在售商品的主图——干净、专业、真实，绝不做艺术化处理。商品会单独抠图合成到背景上，你只需设计背景环境。"}],
             },
             {
                 "role": "user",
                 "content": [
                     *[{"image": url} for url in image_urls[:3]],
                     {
-                        "text": f"""分析图中商品，然后为它设计5套**完全不同拍摄风格**的电商主图方案。
+                        "text": f"""分析图中商品，然后为它设计5套电商主图方案。
 
 商品卖点：{selling_points}
 
-## ⚠️ 核心规则
+## ⚠️ 核心规则（必须严格遵守）
 - bg_prompt只描述【背景环境+构图+角度】，绝对不要描述商品本身
 - bg_prompt中绝对不要包含任何中文、数字、文案、卖点文字
 - 所有背景必须是**静态**的，禁止动态元素（速度线、运动模糊、爆炸效果、粒子特效）
-- 禁止抽象艺术元素（几何飞溅、霓虹光带、电流效果）
-- 背景要像天猫超级品牌日/京东旗舰店的真实产品照片——专业、高级、有质感
+- 禁止抽象艺术元素（几何飞溅、霓虹光带、电流效果、雾气、光晕、金色粒子、梦幻光效）
+- ⚠️ 必须像天猫旗舰店/京东自营店真实在售商品的主图——你打开淘宝/天猫/京东，看到的真实商品主图长什么样，就生成什么样
 
-## ⚠️ 最重要：5套方案必须在【构图+角度+景别】上完全不同！
+## ⚠️ 重要：参照真实电商平台的5张主图逻辑
 
-不是简单换背景！每套方案的拍摄手法、镜头视角、产品占比、空间关系都要有明显区别。
+淘宝/天猫/京东的5张主图有明确的行业规范，不是随意拍5个不同角度。请严格按以下逻辑设计：
 
-## bg_prompt撰写规范
+## 5张主图方案——遵循电商行业标准
 
-每个bg_prompt必须60-90个英文单词，必须包含：
-1. **camera angle & composition**（拍摄角度和构图方式）
-2. **surface/environment**（台面/环境描述）
-3. **lighting setup**（灯光方案）
-4. **foreground & background elements**（前景背景元素）
-5. 末尾必须加 "no text no characters no words no watermark no logo"
+### 方案1: 首图点击（name=电商首图, style=首图）
+这是搜索结果中第一个看到的图，决定点击率。
+要求: 正面平视，产品居中占画面60-70%，背景干净简洁（纯色/浅渐变），突出产品本身
+参考: "Eye-level front-facing shot, product centered occupying 65 percent of frame, clean solid light gray to white gradient background, product placed on clean white surface, soft even studio lighting from above and both sides eliminating harsh shadows, product fully visible with every detail sharp, clean commercial e-commerce product photography like Tmall flagship store listing, NO human NO model NO mannequin, product displayed as physical item, shot with 85mm f/8, no text no characters no words no watermark no logo"
 
-## 5套方案——每套的拍摄手法截然不同
+### 方案2: 卖点场景（name=场景展示, style=场景）
+展示产品在真实使用场景中的样子，让买家产生代入感。
+要求: 45°俯拍，产品放在与品类匹配的真实场景中（桌面/厨房/客厅/办公桌等），搭配2-3个场景道具
+参考: "45-degree elevated angle, product placed as physical item on left side occupying 40 percent of frame, realistic everyday setting matching product category — wooden desk with coffee cup and notebook for tech products OR kitchen counter with fresh ingredients for food products OR living room coffee table for home goods, warm natural window light from left side, shallow depth of field blurring background slightly, product in sharp focus, realistic lifestyle product photography, NO human NO model NO mannequin, no text no characters no words no watermark no logo"
+注意: 必须根据商品品类选择最合理的场景——数码产品放办公桌、食品放厨房、家居用品放客厅。服装品类展示平铺/折叠/悬挂，绝不展示人穿着。
 
-### 方案1: 正面棚拍（name=纯净棚拍, style=简约）
-拍摄手法: 经典正面平视，产品居中占画面70%，纯白影棚
-构图: 正面平视 eye-level，产品正中央，留白干净
-参考: "Eye-level front-facing shot, product perfectly centered occupying 70 percent of frame, pristine white infinity cove studio, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K, soft key light from upper left at 45 degrees, gentle fill from right, delicate rim light for edge glow, ultra-clean commercial photography, shot with 85mm f/8, 8K resolution, no text no characters no words no watermark no logo"
+### 方案3: 细节特写（name=细节展示, style=细节）
+展示产品的材质、工艺、关键设计细节，建立品质信任感。
+要求: 近景但产品仍可辨认（占画面50-60%），浅景深聚焦产品某个关键细节（接口/面料/按钮/logo/瓶口等），背景虚化
+参考: "Close-up three-quarter angle shot, product fully visible as physical item occupying 55 percent of frame, camera focused on key product detail area showing texture and craftsmanship, shallow depth of field f/2.8 with background softly blurred, neutral light background, clean bright studio lighting highlighting surface texture and material quality, professional product detail photography for e-commerce listing, NO human NO model NO mannequin, no text no characters no words no watermark no logo"
 
-### 方案2: 45°生活场景（name=生活场景, style=场景）
-拍摄手法: 45°俯拍视角，产品偏左放在真实生活场景中，大量环境道具
-构图: 45°高角度俯拍，产品偏左占画面40%，右侧和背景有丰富道具和环境
-参考: "45-degree elevated angle looking down, product placed on left side occupying 40 percent of frame, elegant modern living space with warm walnut wood surface, golden hour window light from left with visible rays, ceramic vase with eucalyptus in right foreground slightly blurred, textured linen cloth, blurred warm interior with soft bokeh, shot with 35mm f/2.8 for wide environmental context, editorial lifestyle photography, no text no characters no words no watermark no logo"
-注意: 根据商品品类选择最合理的生活场景
+### 方案4: 侧面/背面展示（name=多角度, style=角度）
+从不同角度展示产品，让买家全面了解产品外观。
+要求: 3/4侧面角度或背面，产品占画面60%，背景干净，展示产品正面看不到的设计元素
+参考: "Three-quarter side view or back angle shot, product fully visible as physical item occupying 60 percent of frame showing side or back design details not visible from front, clean pure white or very light gray background, even soft studio lighting from multiple directions, product on simple clean surface, standard e-commerce multi-angle product photography, NO human NO model NO mannequin, no text no characters no words no watermark no logo"
 
-### 方案3: 微距特写（name=质感特写, style=轻奢）
-拍摄手法: 超近距离微距，只拍产品局部细节/质感，极浅景深
-构图: 微距近拍，产品局部占满整个画面，f/1.4极浅景深突出材质纹理
-参考: "Extreme close-up macro shot filling entire frame with product surface detail and texture, ultra-shallow f/1.4 depth of field with only sharp focus on front edge, dark emperador marble underneath visible at edges, dramatic single spot light from upper right creating strong highlight and deep shadow on product surface, rich warm amber color grading, cinematic moody atmosphere, shot with 100mm macro lens, premium luxury detail photography, no text no characters no words no watermark no logo"
-
-### 方案4: 俯拍平摊（name=创意平摊, style=创意）
-拍摄手法: 90°正俯拍（flat lay），产品和配饰整齐排列，像杂志平摊大片
-构图: 正上方90°俯拍 top-down，产品在中央偏上，周围散落相关配饰/道具
-参考: "Perfect top-down 90-degree overhead flat lay shot, product centered in upper portion, surrounded by carefully styled accessories and props arranged in organized scatter pattern on clean matte surface, even soft diffused overhead lighting eliminating harsh shadows, subtle colored paper or fabric backdrop matching product aesthetic, styled like Kinfolk or Cereal magazine editorial, shot with 50mm f/4, flat lay product photography, no text no characters no words no watermark no logo"
-注意: 根据商品品类选择合理的周边配饰道具
-
-### 方案5: 氛围广角（name=氛围大片, style=氛围）
-拍摄手法: 低角度仰拍，产品偏小但气氛震撼，像品牌广告大片
-构图: 低角度仰拍 low-angle，产品在画面下部占30%，上方是壮观的氛围背景
-参考: "Low angle hero shot looking slightly upward, product in lower third of frame appearing powerful and iconic, expansive atmospheric background with smooth gradient sky transitioning from deep teal to warm sunset gold, volumetric fog at base level, delicate golden bokeh particles floating in mid-air, dramatic back light creating radiant halo silhouette around product, epic cinematic color grading, shot with 24mm f/2.0 wide angle, brand campaign advertising aesthetic, no text no characters no words no watermark no logo"
+### 方案5: 白底图（name=白底图, style=白底）
+⚠️ 第五张必须是白底图！这是淘宝/天猫/京东的硬性要求，白底图才能被平台首页推荐算法抓取。
+要求: 纯白背景RGB(255,255,255)，正面平视，产品居中占画面70-80%，无阴影无道具，绝对干净
+参考: "Eye-level front-facing shot, product perfectly centered as physical item occupying 75 percent of frame, pure solid white background RGB 255 255 255, absolutely no shadow no reflection no surface visible, product floating on pure white, flat even lighting from all sides eliminating all shadows completely, ultra-clean white background product photo required by Tmall and JD platform standards, NO human NO model NO mannequin, no text no characters no words no watermark no logo"
 
 请输出JSON格式（只输出JSON，不要输出其他内容）：
 {{
@@ -104,19 +94,25 @@ class QwenProvider(AIProvider):
   "schemes": [
     {{
       "name": "方案名称",
-      "style": "简约/场景/轻奢/创意/氛围",
+      "style": "首图/场景/细节/角度/白底",
       "description": "方案一句话描述",
-      "bg_prompt": "60-90词英文prompt，必须在开头描述camera angle和composition（如eye-level/45-degree/macro/top-down/low-angle），末尾必须加 no text no characters no words no watermark no logo",
-      "text_overlay": "4-6字中文促销文案"
+      "bg_prompt": "60-90词英文prompt，必须在开头描述camera angle和composition，末尾必须加 no text no characters no words no watermark no logo",
+      "text_overlay": "4-6字中文促销文案（方案5白底图此字段留空字符串）"
     }}
   ]
 }}
 
 ⚠️ 最终检查清单：
-1. 5个bg_prompt的【拍摄角度】必须全部不同（正面/45°/微距/俯拍/仰拍）
-2. 5个bg_prompt的【产品占比】必须有差异（70%/40%/满屏/居中/30%）
-3. 每个bg_prompt都包含camera angle + composition + lighting + 前景背景 + 色调
-4. 每个bg_prompt末尾有 "no text no characters no words no watermark no logo"
+1. 方案1=首图（正面、浅色干净背景、产品居中占大比例）
+2. 方案2=场景图（45°角、真实生活场景+道具、根据品类选场景）
+3. 方案3=细节图（近景、浅景深聚焦细节、产品仍可辨认）
+4. 方案4=多角度（侧面/背面/3/4角度、白色或浅色背景）
+5. 方案5=白底图（纯白背景、正面、无阴影、产品占75%以上）⚠️ 这是平台硬性要求！
+6. 每个bg_prompt末尾有 "no text no characters no words no watermark no logo"
+7. ❗ 严禁生成模特穿着/佩戴/使用商品的图片！所有bg_prompt中必须加入 "NO human NO model NO mannequin, product displayed as physical item"。即使是服装品类，也必须展示衣物本身（平铺/折叠/悬挂），绝不能出现人穿着。
+8. 每张图必须看起来像真实电商平台在售商品的主图——不允许艺术化、梦幻化、电影化的风格
+9. 禁止出现以下元素：雾气(fog/mist)、光粒子(particles/bokeh)、光晕(halo/glow)、渐变天空(gradient sky)、戏剧性灯光(dramatic/cinematic lighting)、任何非真实摄影元素
+10. 方案2的场景必须与商品品类匹配（数码→办公桌、食品→厨房、家居→客厅、美妆→梳妆台）
 """
                     },
                 ],
@@ -395,7 +391,8 @@ class QwenProvider(AIProvider):
             return []
 
     async def generate_product_scene(self, product_image_path: str, bg_prompt: str,
-                                       save_path: str, text_overlay: str = "") -> str:
+                                       save_path: str, text_overlay: str = "",
+                                       product_identity: str = "") -> str:
         """Use Gemini 3.1 Flash Image Preview to generate a product photo with background.
 
         Sends the product RGBA image + prompt to Gemini via OpenAI-compatible streaming API.
@@ -447,19 +444,28 @@ class QwenProvider(AIProvider):
                     f"- Do NOT add any text overlays, brand names, or annotations\n"
                 )
 
+            # 产品身份描述
+            identity_line = ""
+            if product_identity:
+                identity_line = f"\nPRODUCT IDENTITY: This is a {product_identity}. The generated image MUST clearly show this exact product.\n"
+
             prompt_text = (
                 f"You are a world-class commercial product photographer. "
-                f"Take this product image (transparent background) and create a photorealistic "
-                f"e-commerce product photograph.\n\n"
-                f"CREATIVE DIRECTION (follow this EXACTLY — it specifies camera angle, composition, and framing):\n{bg_prompt}\n\n"
-                f"REQUIREMENTS:\n"
-                f"- Preserve the product EXACTLY as shown — same shape, color, texture, proportions. Do NOT alter or reimagine the product\n"
-                f"- Focus on the MAIN product body only — ignore floating separate parts\n"
-                f"- FOLLOW the camera angle and composition described in CREATIVE DIRECTION above (it may specify eye-level, 45-degree, macro close-up, top-down flat lay, or low-angle — obey it precisely)\n"
-                f"- FOLLOW the product size/framing described above (it may say 70%, 40%, or 30% of frame — obey it)\n"
-                f"- Natural realistic shadows and contact shadows\n"
-                f"- Color grading should match the mood described above\n"
-                f"- Photorealistic commercial photography quality\n"
+                f"Take the attached product image (transparent background) and place it into a photorealistic "
+                f"e-commerce product photograph with the described background scene.\n"
+                f"{identity_line}\n"
+                f"CREATIVE DIRECTION:\n{bg_prompt}\n\n"
+                f"CRITICAL REQUIREMENTS:\n"
+                f"- The ENTIRE product must be clearly visible and recognizable in the final image — do NOT crop, obscure, or replace the product\n"
+                f"- Preserve the product EXACTLY as shown — same shape, color, texture, proportions, every detail. Do NOT alter, redesign, or reimagine the product in any way\n"
+                f"- The product must occupy a significant portion of the frame (at least 30%% of the image area) — it must be the clear hero/subject\n"
+                f"- Do NOT generate a different object. Do NOT hallucinate product details. The attached image IS the product — reproduce it faithfully\n"
+                f"- STRICTLY FORBIDDEN: Do NOT show the product being WORN by any person, model, or mannequin. "
+                f"Do NOT generate a human body, face, or limbs in the image. "
+                f"The product must be displayed as a PHYSICAL ITEM — flat lay, folded, draped, hung, or placed on a surface. "
+                f"This is STILL LIFE product photography, NOT fashion/lifestyle photography.\n"
+                f"- Natural realistic shadows and contact shadows beneath the product\n"
+                f"- Photorealistic commercial photography quality, like a real photo from a Tmall flagship store\n"
                 f"{text_instruction}\n"
                 f"- Generate the image directly without any explanation"
             )
@@ -665,11 +671,12 @@ class QwenProvider(AIProvider):
                 logger.info(f"[WAN-VIDEO] Using base64 data URI ({len(img_bytes)//1024}KB)")
 
             # Step 2: Submit async video generation task
-            # wan2.6-i2v-flash 最长支持 ~15s，限制在合理范围内
-            clip_duration = min(video_duration, 10)  # 单片段最长10秒（兼顾速度和时长）
-            # 强化去文字指令
-            clean_prompt = prompt.rstrip(". ") + ". ABSOLUTELY NO text, subtitles, captions, labels, watermarks, logos, or any written characters in the video."
-            neg_prompt = "text, subtitles, captions, words, letters, characters, numbers, watermark, logo, label, title, overlay, writing, Chinese text, English text"
+            # wan2.6-i2v-flash 用 5s 出片质量最佳（动态更强，无静止开头）
+            # 过长的 duration 容易导致开头冻结帧
+            clip_duration = min(video_duration, 5)  # 5秒是 flash 模型的最佳时长
+            # 强化去文字 + 去遮挡指令
+            clean_prompt = prompt.rstrip(". ") + ". ABSOLUTELY NO text, subtitles, captions, labels, watermarks, logos, written characters, floating images, overlaid graphics, or picture-in-picture in the video."
+            neg_prompt = "text, subtitles, captions, words, letters, characters, numbers, watermark, logo, label, title, overlay, writing, Chinese text, English text, floating images, screenshot, picture-in-picture, split screen, graphics overlay, UI elements, price tag, comparison image"
 
             logger.info(f"[WAN-VIDEO] Submitting task: model={model}, duration={clip_duration}s, prompt={prompt[:80]}...")
             response = await asyncio.to_thread(
@@ -1038,39 +1045,39 @@ photorealistic commercial photography, 8K quality
             "features": selling_points.split("，")[:3] if selling_points else ["品质优良"],
             "schemes": [
                 {
-                    "name": "纯净棚拍",
-                    "style": "简约",
-                    "description": "经典正面棚拍，纯白影棚",
-                    "bg_prompt": "Eye-level front-facing shot, product perfectly centered occupying 70 percent of frame, pristine white infinity cove studio, glossy acrylic surface with subtle mirror reflection, three-point softbox lighting at 5600K, soft key light from upper left at 45 degrees, gentle fill from right, delicate rim light for edge glow, ultra-clean commercial photography, shot with 85mm f/8, 8K resolution, no text no characters no words no watermark no logo",
+                    "name": "电商首图",
+                    "style": "首图",
+                    "description": "正面居中，干净背景，突出产品",
+                    "bg_prompt": "Eye-level front-facing shot, product centered occupying 65 percent of frame, clean solid light gray to white gradient background, product placed on clean white surface, soft even studio lighting from above and both sides eliminating harsh shadows, product fully visible with every detail sharp, clean commercial e-commerce product photography like Tmall flagship store listing, NO human NO model NO mannequin, product displayed as physical item, shot with 85mm f/8, no text no characters no words no watermark no logo",
                     "text_overlay": "品质之选",
                 },
                 {
-                    "name": "生活场景",
+                    "name": "场景展示",
                     "style": "场景",
-                    "description": "45°俯拍，温馨生活空间",
-                    "bg_prompt": "45-degree elevated angle looking down, product placed on left side occupying 40 percent of frame, elegant modern living room with warm walnut wood surface, golden hour window light from left with visible rays, ceramic vase with eucalyptus in right foreground slightly blurred, textured linen cloth, blurred warm interior with soft bokeh, shot with 35mm f/2.8 for wide environmental context, editorial lifestyle photography, no text no characters no words no watermark no logo",
+                    "description": "45°俯拍，真实生活场景搭配道具",
+                    "bg_prompt": "45-degree elevated angle, product placed as physical item on left side occupying 40 percent of frame, realistic everyday setting with warm wooden desk surface, coffee cup and notebook nearby, warm natural window light from left side, shallow depth of field blurring background slightly, product in sharp focus, realistic lifestyle product photography, NO human NO model NO mannequin, no text no characters no words no watermark no logo",
                     "text_overlay": "生活好物",
                 },
                 {
-                    "name": "质感特写",
-                    "style": "轻奢",
-                    "description": "微距特写，极浅景深突出质感",
-                    "bg_prompt": "Extreme close-up macro shot filling entire frame with product surface detail and texture, ultra-shallow f/1.4 depth of field with only sharp focus on front edge, dark emperador marble underneath visible at edges, dramatic single spot light from upper right creating strong highlight and deep shadow on product surface, rich warm amber color grading, cinematic moody atmosphere, shot with 100mm macro lens, premium luxury detail photography, no text no characters no words no watermark no logo",
+                    "name": "细节展示",
+                    "style": "细节",
+                    "description": "近景展示材质工艺细节",
+                    "bg_prompt": "Close-up three-quarter angle shot, product fully visible as physical item occupying 55 percent of frame, camera focused on key product detail area showing texture and craftsmanship, shallow depth of field f/2.8 with background softly blurred, neutral light background, clean bright studio lighting highlighting surface texture and material quality, professional product detail photography for e-commerce listing, NO human NO model NO mannequin, no text no characters no words no watermark no logo",
                     "text_overlay": "匠心品质",
                 },
                 {
-                    "name": "创意平摊",
-                    "style": "创意",
-                    "description": "90°正俯拍flat lay，杂志风排列",
-                    "bg_prompt": "Perfect top-down 90-degree overhead flat lay shot, product centered in upper portion of frame, surrounded by carefully styled small accessories and props arranged in organized scatter pattern on clean matte white surface, even soft diffused overhead lighting eliminating harsh shadows, subtle natural elements like dried flowers and fabric swatches nearby, styled like Kinfolk magazine editorial, shot with 50mm f/4, flat lay product photography, no text no characters no words no watermark no logo",
-                    "text_overlay": "时尚精选",
+                    "name": "多角度",
+                    "style": "角度",
+                    "description": "侧面/3/4角度展示产品全貌",
+                    "bg_prompt": "Three-quarter side view shot, product fully visible as physical item occupying 60 percent of frame showing side design details not visible from front, clean pure white or very light gray background, even soft studio lighting from multiple directions, product on simple clean surface, standard e-commerce multi-angle product photography, NO human NO model NO mannequin, no text no characters no words no watermark no logo",
+                    "text_overlay": "全方位展示",
                 },
                 {
-                    "name": "氛围大片",
-                    "style": "氛围",
-                    "description": "低角度仰拍，品牌广告大片感",
-                    "bg_prompt": "Low angle hero shot looking slightly upward, product in lower third of frame appearing powerful and iconic, expansive atmospheric background with smooth gradient transitioning from deep teal to warm sunset gold, volumetric fog at base level, delicate golden bokeh particles floating in mid-air, dramatic back light creating radiant halo silhouette, epic cinematic color grading, shot with 24mm f/2.0 wide angle, brand campaign advertising aesthetic, no text no characters no words no watermark no logo",
-                    "text_overlay": "自然之选",
+                    "name": "白底图",
+                    "style": "白底",
+                    "description": "纯白底，平台推荐抓取专用",
+                    "bg_prompt": "Eye-level front-facing shot, product perfectly centered as physical item occupying 75 percent of frame, pure solid white background RGB 255 255 255, absolutely no shadow no reflection no surface visible, product floating on pure white, flat even lighting from all sides eliminating all shadows completely, ultra-clean white background product photo required by Tmall and JD platform standards, NO human NO model NO mannequin, no text no characters no words no watermark no logo",
+                    "text_overlay": "",
                 },
             ],
         }

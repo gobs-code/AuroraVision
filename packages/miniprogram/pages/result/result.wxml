@@ -93,7 +93,12 @@
           <view wx:for="{{mainImages}}" wx:key="index"
             class="result-item fade-in-up"
             bindtap="previewImage" data-url="{{item.url}}">
-            <image src="{{item.url}}" mode="aspectFill" class="result-img" lazy-load />
+            <image src="{{item.displayUrl || item.url}}" mode="aspectFill" class="result-img"
+              lazy-load binderror="onMainImgError" data-idx="{{index}}" />
+            <view wx:if="{{item._failed}}" class="img-retry-mask" catchtap="retryMainImg" data-idx="{{index}}">
+              <text class="img-retry-icon">↻</text>
+              <text class="img-retry-text">点击重试</text>
+            </view>
             <view class="img-overlay">
               <text class="img-index">{{index + 1}}</text>
             </view>
@@ -129,7 +134,12 @@
         <view wx:for="{{detailImages}}" wx:key="index"
           class="detail-item fade-in-up"
           bindtap="previewImage" data-url="{{item.url}}">
-          <image src="{{item.url}}" mode="widthFix" class="detail-img" lazy-load />
+          <image src="{{item.displayUrl || item.url}}" mode="widthFix" class="detail-img"
+            lazy-load binderror="onDetailImgError" data-idx="{{index}}" />
+          <view wx:if="{{item._failed}}" class="img-retry-mask" catchtap="retryDetailImg" data-idx="{{index}}">
+            <text class="img-retry-icon">↻</text>
+            <text class="img-retry-text">点击重试</text>
+          </view>
         </view>
         <view wx:for="{{detailPlaceholders}}" wx:key="index"
           class="detail-skel skel-delay-{{index}}">

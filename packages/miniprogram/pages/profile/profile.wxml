@@ -136,7 +136,8 @@
           </view>
         </view>
         <view class="status-tag status-{{item.status === 'success' || item.status === 'completed' || item.status === 'done' ? 'success' : item.status}}">
-          <text class="status-text">{{item.status === 'success' || item.status === 'completed' || item.status === 'done' ? '已完成' : item.status === 'failed' || item.status === 'error' ? '失败' : item.status === 'processing' ? '生成中' : '排队中'}}</text>
+          <view wx:if="{{item.status === 'processing' || item.status === 'pending' || item.status === 'analyzing'}}" class="status-pulse"></view>
+          <text class="status-text">{{item.status === 'success' || item.status === 'completed' || item.status === 'done' ? '已完成' : item.status === 'failed' || item.status === 'error' ? '失败' : item.status === 'processing' || item.status === 'analyzing' ? '生成中' : '排队中'}}</text>
         </view>
       </view>
     </scroll-view>

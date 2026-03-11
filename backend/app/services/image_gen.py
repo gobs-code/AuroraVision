@@ -17,6 +17,37 @@ settings = get_settings()
 MAX_MAIN_IMAGES = 5
 
 
+def _perceptual_hash(img: Image.Image, hash_size: int = 16) -> int:
+    """计算感知哈希（pHash）用于检测相似图片。"""
+    gray = img.convert("L").resize((hash_size, hash_size), Image.LANCZOS)
+    pixels = list(gray.getdata())
+    avg = sum(pixels) / len(pixels)
+    return sum(1 << i for i, p in enumerate(pixels) if p > avg)
+
+
+def _hamming_distance(h1: int, h2: int) -> int:
+    """两个哈希值的汉明距离（越小越相似）。"""
+    return bin(h1 ^ h2).count("1")
+
+
+def _check_image_valid(img_path: str, min_size_kb: int = 20) -> bool:
+    """检查生成的图片是否有效（非空、非纯色）。"""
+    try:
+        if not os.path.exists(img_path):
+            return False
+        if os.path.getsize(img_path) < min_size_kb * 1024:
+            return False
+        img = Image.open(img_path)
+        # 检查是否几乎纯色（标准差极低）
+        gray = img.convert("L")
+        arr = np.array(gray)
+        if arr.std() < 5:  # 几乎纯白/纯黑
+            return False
+        return True
+    except Exception:
+        return False
+
+
 def _parse_target_size(platform: str) -> tuple[int, int]:
     """Parse target image dimensions from platform string."""
     size_map = {
@@ -220,6 +251,16 @@ async def generate_main_images(
     num_schemes = len(schemes)
     logger.info(f"[IMAGE_GEN] Generating {num_schemes} images with Gemini Flash")
 
+    # 构建产品身份描述，传给 Gemini 让它知道产品是什么
+    product_category = product_info.get("category", "商品")
+    product_name = product_info.get("product_name", "")
+    product_appearance = product_info.get("appearance", "")
+    product_identity = f"{product_category}"
+    if product_name:
+        product_identity += f" ({product_name})"
+    if product_appearance:
+        product_identity += f" — {product_appearance}"
+
     async def gen_one_gemini(idx: int, scheme: dict):
         """Generate a product scene using Gemini Flash Image Preview."""
         try:
@@ -233,18 +274,22 @@ async def generate_main_images(
             text_overlay = scheme.get("text_overlay", "")
             logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini: {bg_prompt[:100]}...")
 
-            # Generate clean product photo — NO text overlay on the image
-            # Text overlay info is kept in metadata for frontend display only
-            # Reason: AI models render Chinese text poorly, and e-commerce platforms
-            # penalize images with text overlays (牛皮癣). Clean photos convert better.
             saved = await provider.generate_product_scene(
                 product_image_path=rgba_path,
                 bg_prompt=bg_prompt,
                 save_path=out_path,
+                product_identity=product_identity,
             )
 
             if saved and os.path.exists(saved):
                 img = Image.open(saved)
+                # 确保 RGB 模式，去除透明通道（避免前端显示棋盘格）
+                if img.mode == "RGBA":
+                    rgb_bg = Image.new("RGB", img.size, (255, 255, 255))
+                    rgb_bg.paste(img, mask=img.split()[3])
+                    img = rgb_bg
+                elif img.mode != "RGB":
+                    img = img.convert("RGB")
                 # Resize to target platform dimensions
                 img = _resize_to_target(img, target_size)
                 img.save(saved, "PNG", quality=95)
@@ -299,10 +344,51 @@ async def generate_main_images(
         if r and not isinstance(r, Exception):
             results.append(r)
 
+    # ── Step 4: 去重 — 移除感知哈希过于相似的图片 ──
+    if len(results) > 1:
+        try:
+            hashes = []
+            valid_results = []
+            for r in results:
+                # 从 URL 解析本地路径
+                url = r.get("url", "")
+                local_path = url.replace(f"/api/generated/", "./generated/")
+                if not os.path.exists(local_path):
+                    valid_results.append(r)
+                    continue
+
+                # 检查图片有效性
+                if not _check_image_valid(local_path):
+                    logger.warning(f"[IMAGE_GEN] Skipping invalid/blank image: {url}")
+                    continue
+
+                img = Image.open(local_path)
+                h = _perceptual_hash(img)
+
+                # 检查与已保留图片的相似度
+                is_dup = False
+                for existing_h in hashes:
+                    dist = _hamming_distance(h, existing_h)
+                    if dist < 50:  # 汉明距离 < 50 认为过于相似（256位中，~20%相似度阈值）
+                        logger.warning(f"[IMAGE_GEN] Duplicate detected (hamming={dist}): {r.get('scheme_name')}")
+                        is_dup = True
+                        break
+
+                if not is_dup:
+                    hashes.append(h)
+                    valid_results.append(r)
+
+            removed = len(results) - len(valid_results)
+            if removed > 0:
+                logger.warning(f"[IMAGE_GEN] Dedup: removed {removed} similar/invalid images, kept {len(valid_results)}")
+            results = valid_results
+        except Exception as e:
+            logger.error(f"[IMAGE_GEN] Dedup check failed (non-fatal): {e}")
+
     if progress_callback:
         await progress_callback(65, f"主图 {len(results)}/{num_schemes} 生成完成")
 
-    logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} images via Gemini Flash")
+    logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} images via Gemini Flash (after dedup)")
 
     # ── Fallback: if all failed, try old composite approach ──
     if len(results) == 0:
@@ -505,6 +591,13 @@ async def generate_detail_pages(
             image_modules.append((idx, module, module_result))
         results.append(module_result)
 
+    # 产品身份描述
+    detail_product_identity = ""
+    if product_info:
+        cat = product_info.get("category", "")
+        pname = product_info.get("product_name", "")
+        detail_product_identity = f"{cat} ({pname})" if pname else cat
+
     if image_modules and rgba_path:
         sem = asyncio.Semaphore(2)
 
@@ -520,10 +613,18 @@ async def generate_detail_pages(
                         product_image_path=rgba_path,
                         bg_prompt=bg_prompt,
                         save_path=scene_path,
+                        product_identity=detail_product_identity,
                     )
                     if saved and os.path.exists(saved):
                         # Compose complete banner: product image + integrated text
                         scene_img = Image.open(saved)
+                        # 确保 RGB 模式，去除可能的透明通道
+                        if scene_img.mode == "RGBA":
+                            rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
+                            rgb_bg.paste(scene_img, mask=scene_img.split()[3])
+                            scene_img = rgb_bg
+                        elif scene_img.mode != "RGB":
+                            scene_img = scene_img.convert("RGB")
                         banner = compose_detail_banner(
                             product_image=scene_img,
                             title=mod.get("title", ""),

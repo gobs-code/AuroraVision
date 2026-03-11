@@ -168,7 +168,9 @@ Page({
 
   onShow() {
     const userInfo = app.globalData.userInfo || wx.getStorageSync("userInfo");
-    this.setData({ userInfo });
+    this.setData({ userInfo, btnTapped: false });
+    // 从结果页返回时重置生成锁，允许用户再次发起新任务
+    this.data.generating = false;
     if (app.globalData.token) app.validateToken(app.globalData.token);
   },
 
@@ -232,8 +234,47 @@ Page({
         this._updateCanGenerate();
         newImages.forEach((img, i) => {
           const idx = this.data.images.length - newImages.length + i;
-          this._uploadImage(img.path, idx);
+          this._compressAndUpload(img.path, idx);
         });
+      },
+    });
+  },
+
+  // 先压缩再上传：大幅减小文件体积，加快上传速度
+  _compressAndUpload(filePath, index) {
+    wx.getImageInfo({
+      src: filePath,
+      success: (info) => {
+        // 图片较小（宽高都 ≤ 1500 且文件 < 500KB）直接上传
+        const needCompress = info.width > 1500 || info.height > 1500;
+        if (!needCompress) {
+          this._uploadImage(filePath, index);
+          return;
+        }
+        // 压缩：quality=80 足够保留商品细节，体积大幅缩小
+        wx.compressImage({
+          src: filePath,
+          quality: 80,
+          compressedWidth: info.width > info.height
+            ? Math.min(info.width, 2000)
+            : undefined,
+          compressedHeight: info.height >= info.width
+            ? Math.min(info.height, 2000)
+            : undefined,
+          success: (comp) => {
+            // 压缩成功，用压缩后的路径上传
+            this.setData({ [`images[${index}].path`]: comp.tempFilePath });
+            this._uploadImage(comp.tempFilePath, index);
+          },
+          fail: () => {
+            // 压缩失败，用原图上传
+            this._uploadImage(filePath, index);
+          },
+        });
+      },
+      fail: () => {
+        // 获取信息失败，直接上传原图
+        this._uploadImage(filePath, index);
       },
     });
   },
@@ -737,26 +778,40 @@ Page({
     this.setData({ cloneSceneStyle: e.currentTarget.dataset.name });
   },
 
+  // ── 分镜帧图加载失败 ──
+  onCloneFrameError(e) {
+    const idx = e.currentTarget.dataset.idx;
+    const key = `cloneShots[${idx}]._loadErr`;
+    this.setData({ [key]: true });
+  },
+
   handleCloneGenerate() {
     if (!this._checkLogin()) return;
     if (!this.data.cloneAnalyzed || !this.data.cloneTaskId) return;
     if (this.data.generating) return;
     this.data.generating = true; // 防重复点击，不触发渲染
 
+    // ① 立即跳转
     const taskId = this.data.cloneTaskId;
+    wx.vibrateShort({ type: "light" });
     wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=video` });
-    wx.request({
-      url: `${app.globalData.apiBaseURL}/video-clone/generate`,
-      method: "POST",
-      header: { "Content-Type": "application/json", Authorization: `Bearer ${app.globalData.token}` },
-      data: {
-        task_id: taskId,
-        product_images: this.data.images.filter((i) => i.url).map((i) => i.url),
-        product_info: this.data.sellingPoints,
-        scene_style: this.data.cloneSceneStyle,
-      },
-      complete: () => { this.data.generating = false; },
-    });
+
+    // ② 延后发请求
+    setTimeout(() => {
+      this.setData({ btnTapped: true });
+      wx.request({
+        url: `${app.globalData.apiBaseURL}/video-clone/generate`,
+        method: "POST",
+        header: { "Content-Type": "application/json", Authorization: `Bearer ${app.globalData.token}` },
+        data: {
+          task_id: taskId,
+          product_images: this.data.images.filter((i) => i.url).map((i) => i.url),
+          product_info: this.data.sellingPoints,
+          scene_style: this.data.cloneSceneStyle,
+        },
+        complete: () => { this.data.generating = false; },
+      });
+    }, 0);
   },
 
   // ── 生成 ──
@@ -765,53 +820,72 @@ Page({
     if (this.data.generating || !this.data.canGenerate) return;
     this.data.generating = true; // 防重复点击，不触发渲染
 
-    if (this.data.analyzing) {
-      this._abortAnalyze();
-    }
-
+    // ① 立即跳转 — 在任何 setData / abort 之前
     const taskId = this._uuid();
-    const { activeTab, images, sellingPoints, style, platform,
-            videoDuration, videoStyle, voiceOption,
-            detailLayout, detailModules, detailTone } = this.data;
-
+    const { activeTab } = this.data;
+    wx.vibrateShort({ type: "light" });
     wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${activeTab}` });
 
-    const body = {
-      task_id: taskId,
-      images: images.map((i) => i.url),
-      selling_points: sellingPoints,
-      output_types: [activeTab],
-    };
+    // ② 延后处理：动画 + 中止分析 + 发请求（不阻塞跳转）
+    setTimeout(() => {
+      this.setData({ btnTapped: true });
+      if (this.data.analyzing) this._abortAnalyze();
 
-    if (activeTab === "main_image") {
-      body.style = style;
-      const plat = this.data.platforms.find((p) => p.name === platform);
-      body.platform = plat ? `${plat.name}${plat.size}` : platform;
-    } else if (activeTab === "detail_page") {
-      body.detail_layout = detailLayout;
-      body.detail_modules = detailModules.filter((m) => m.checked).map((m) => m.value);
-      body.detail_tone = detailTone;
-    } else if (activeTab === "video") {
-      body.video_duration = videoDuration;
-      body.video_style = videoStyle;
-      body.voice_option = voiceOption;
-      body.scene_count = 6;
-      if (videoStyle === "presenter") {
-        body.presenter_style = this.data.presenterStyle;
-        body.presenter_role = this.data.presenterRole;
-        const enabledSegs = this.data.scriptSegments.filter(s => s.enabled && s.content);
-        body.script_segments = enabledSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
-        body.selling_points = enabledSegs.map(s => `【${s.label}】${s.content}`).join("\n");
+      const { images, sellingPoints, style, platform,
+              videoDuration, videoStyle, voiceOption,
+              detailLayout, detailModules, detailTone } = this.data;
+
+      const body = {
+        task_id: taskId,
+        images: images.map((i) => i.url),
+        selling_points: sellingPoints,
+        output_types: [activeTab],
+      };
+
+      if (activeTab === "main_image") {
+        body.style = style;
+        const plat = this.data.platforms.find((p) => p.name === platform);
+        body.platform = plat ? `${plat.name}${plat.size}` : platform;
+      } else if (activeTab === "detail_page") {
+        body.detail_layout = detailLayout;
+        body.detail_modules = detailModules.filter((m) => m.checked).map((m) => m.value);
+        body.detail_tone = detailTone;
+      } else if (activeTab === "video") {
+        body.video_duration = videoDuration;
+        body.video_style = videoStyle;
+        body.voice_option = voiceOption;
+        body.scene_count = 6;
+        if (videoStyle === "presenter") {
+          body.presenter_style = this.data.presenterStyle;
+          body.presenter_role = this.data.presenterRole;
+          const enabledSegs = this.data.scriptSegments.filter(s => s.enabled && s.content);
+          body.script_segments = enabledSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
+          body.selling_points = enabledSegs.map(s => `【${s.label}】${s.content}`).join("\n");
+        }
       }
-    }
 
-    wx.request({
-      url: `${app.globalData.apiBaseURL}/generate`,
-      method: "POST",
-      header: { "Content-Type": "application/json", Authorization: `Bearer ${app.globalData.token}` },
-      data: body,
-      complete: () => { this.data.generating = false; },
-    });
+      wx.request({
+        url: `${app.globalData.apiBaseURL}/generate`,
+        method: "POST",
+        header: { "Content-Type": "application/json", Authorization: `Bearer ${app.globalData.token}` },
+        data: body,
+        complete: () => { this.data.generating = false; },
+      });
+    }, 0);
+  },
+
+  // ── 分享 ──
+  onShareAppMessage() {
+    return {
+      title: "巨量视界 AI — AI 一键生成电商主图/详情页/短视频",
+      path: "/pages/index/index",
+    };
+  },
+
+  onShareTimeline() {
+    return {
+      title: "巨量视界 AI — AI 电商内容生成平台",
+    };
   },
 
   _uuid() {

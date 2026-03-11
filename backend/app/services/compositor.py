@@ -298,6 +298,14 @@ def compose_detail_banner(
     - selling_point: image top (60%), text bottom (40%) with styled background
     - scene: similar to selling_point but with different text styling
     """
+    # 确保输入图片是 RGB 模式（去除透明通道，避免棋盘格）
+    if product_image.mode == "RGBA":
+        bg = Image.new("RGB", product_image.size, (255, 255, 255))
+        bg.paste(product_image, mask=product_image.split()[3])
+        product_image = bg
+    elif product_image.mode != "RGB":
+        product_image = product_image.convert("RGB")
+
     if not title:
         return product_image
 

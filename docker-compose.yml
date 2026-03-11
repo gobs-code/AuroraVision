@@ -9,6 +9,8 @@ services:
       - ./nginx/wx-verify:/var/www/wx-verify:ro
       - certbot_www:/var/www/certbot:ro
       - certbot_conf:/etc/letsencrypt:ro
+      - backend_generated:/var/www/generated:ro
+      - backend_uploads:/var/www/uploads:ro
     depends_on:
       - web
       - backend

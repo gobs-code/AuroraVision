@@ -250,9 +250,12 @@ Page({
   openTask(e) {
     const taskId = e.currentTarget.dataset.id;
     if (!taskId) return;
+    // 获取该任务的输出类型，优先取第一个
+    const item = this.data.filteredList.find(h => h.id === taskId);
+    const outputType = (item && item.output_types && item.output_types[0]) || "main_image";
     this.setData({ show: false });
     setTimeout(() => {
-      wx.redirectTo({ url: `/pages/result/result?taskId=${taskId}` });
+      wx.redirectTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${outputType}` });
     }, 300);
   },
 
@@ -306,5 +309,19 @@ Page({
     setTimeout(() => {
       wx.reLaunch({ url: "/pages/index/index" });
     }, 300);
+  },
+
+  // ── 分享 ──
+  onShareAppMessage() {
+    return {
+      title: "巨量视界 AI — AI 一键生成电商主图/详情页/短视频",
+      path: "/pages/index/index",
+    };
+  },
+
+  onShareTimeline() {
+    return {
+      title: "巨量视界 AI — AI 电商内容生成平台",
+    };
   },
 });
