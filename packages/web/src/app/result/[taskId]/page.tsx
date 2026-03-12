@@ -6,7 +6,8 @@ import Link from "next/link";
 import {
   ArrowLeft, Download, RefreshCw, Image, FileText, Video,
   Loader2, CheckCircle, XCircle, Edit3, Sparkles,
-  ChevronLeft, ChevronRight, ZoomIn, DownloadCloud
+  ChevronLeft, ChevronRight, ZoomIn, DownloadCloud,
+  RotateCw, Share2, Copy, ExternalLink, Wand2
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { cn, getStatusText } from "@auroravision/shared/utils";
@@ -283,11 +284,27 @@ export default function ResultPage() {
         </div>
         <div className="flex items-center gap-2">
           {isSuccess && totalCount > 0 && (
-            <button type="button" disabled={batchDownloading} onClick={downloadAllImages}
-              className="btn-primary text-xs sm:text-sm py-2 px-4">
-              {batchDownloading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <DownloadCloud className="w-4 h-4 mr-1.5" />}
-              {batchDownloading ? "下载中..." : `保存全部 (${totalCount})`}
-            </button>
+            <>
+              <button type="button" disabled={batchDownloading} onClick={downloadAllImages}
+                className="btn-primary text-xs sm:text-sm py-2 px-4">
+                {batchDownloading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <DownloadCloud className="w-4 h-4 mr-1.5" />}
+                {batchDownloading ? "下载中..." : `保存全部 (${totalCount})`}
+              </button>
+              <Link href="/generate" className="btn-secondary text-xs sm:text-sm py-2 px-4">
+                <RotateCw className="w-4 h-4 mr-1.5" />再次生成
+              </Link>
+              <button type="button" onClick={() => {
+                navigator.clipboard.writeText(window.location.href);
+                toast.success("链接已复制");
+              }} className="btn-secondary text-xs sm:text-sm py-2 px-3" title="分享链接">
+                <Share2 className="w-4 h-4" />
+              </button>
+            </>
+          )}
+          {isFailed && (
+            <Link href="/generate" className="btn-primary text-xs sm:text-sm py-2 px-4">
+              <RotateCw className="w-4 h-4 mr-1.5" />重新生成
+            </Link>
           )}
           <button type="button" onClick={async () => { setRefreshing(true); await fetchTask(); setRefreshing(false); toast.success("已刷新"); }} disabled={refreshing} className="btn-secondary text-xs sm:text-sm py-2 px-4">
             <RefreshCw className={`w-4 h-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />{refreshing ? "刷新中..." : "刷新"}
@@ -295,16 +312,47 @@ export default function ResultPage() {
         </div>
       </div>
 
-      {/* Progress bar with tip */}
+      {/* Progress bar with timeline steps */}
       {isProcessing && (
-        <div className="mb-6 sm:mb-8 bg-white rounded-2xl p-4 border border-gray-100">
+        <div className="mb-6 sm:mb-8 bg-white rounded-2xl p-5 border border-gray-100">
+          {/* Step indicators */}
+          <div className="flex items-center justify-between mb-4">
+            {[
+              { label: "分析商品", threshold: 10 },
+              { label: "生成方案", threshold: 25 },
+              { label: "渲染内容", threshold: 50 },
+              { label: "优化输出", threshold: 80 },
+              { label: "完成", threshold: 100 },
+            ].map((step, i) => {
+              const isActive = progress >= step.threshold;
+              const isCurrent = progress >= step.threshold && (i === 4 || progress < [10, 25, 50, 80, 100][i + 1]);
+              return (
+                <div key={i} className="flex flex-col items-center flex-1">
+                  <div className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-500",
+                    isActive ? "bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-lg shadow-violet-500/30" :
+                      "bg-gray-100 text-gray-400"
+                  )}>
+                    {isActive ? <CheckCircle className="w-4 h-4" /> : i + 1}
+                  </div>
+                  <span className={cn("text-[10px] mt-1", isCurrent ? "text-violet-600 font-semibold" : isActive ? "text-gray-600" : "text-gray-400")}>
+                    {step.label}
+                  </span>
+                  {i < 4 && (
+                    <div className="absolute" style={{ display: "none" }} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {/* Progress bar */}
           <div className="flex items-center justify-between text-sm mb-1">
             <span className="text-gray-600 font-medium">{progressText}</span>
-            <span className="font-semibold text-blue-600">{progress}%</span>
+            <span className="font-semibold text-violet-600">{progress}%</span>
           </div>
           <p className="text-xs text-gray-400 mb-2.5">{tip}</p>
           <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-cyan-500 rounded-full transition-all duration-700 ease-out relative"
+            <div className="h-full bg-gradient-to-r from-violet-500 via-purple-500 to-indigo-500 rounded-full transition-all duration-700 ease-out relative"
               style={{ width: `${progress}%` }}>
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]" />
             </div>

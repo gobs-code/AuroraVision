@@ -23,9 +23,32 @@ const VIDEO_STEPS = [
 
 const VIDEO_LOOP_TEXTS = ["持续渲染中...", "AI 精细调整画面...", "即将完成..."];
 
+const TIMELINE_STEPS = [
+  { step: 1, label: "分析商品" },
+  { step: 2, label: "生成方案" },
+  { step: 3, label: "渲染内容" },
+  { step: 4, label: "优化输出" },
+  { step: 5, label: "完成" },
+];
+
+function buildTimelineData(progress) {
+  let activeStep = 1;
+  if (progress >= 90) activeStep = 5;
+  else if (progress >= 65) activeStep = 4;
+  else if (progress >= 40) activeStep = 3;
+  else if (progress >= 20) activeStep = 2;
+  return TIMELINE_STEPS.map((s) => ({
+    ...s,
+    active: s.step <= activeStep,
+    current: s.step === activeStep,
+    done: s.step < activeStep,
+  }));
+}
+
 Page({
   data: {
     taskId: "",
+    sceneType: "main_image",
     outputType: "main_image", // main_image | detail_page | video
     status: "pending",       // pending | processing | success | failed
     progress: 0,
@@ -45,6 +68,8 @@ Page({
     // 视频生成步骤动画
     videoStep: 0,
     videoStepText: "准备素材中...",
+    // 5 步时间线
+    timelineSteps: buildTimelineData(0),
     // 自定义图片预览
     previewVisible: false,
     previewUrls: [],
@@ -68,6 +93,7 @@ Page({
 
     const initData = {
       taskId: options.taskId || "",
+      sceneType: options.sceneType || "main_image",
       outputType,
       statusBarHeight,
       navBarHeight,
@@ -75,6 +101,7 @@ Page({
       scrollHeight,
       mainPlaceholders: [],
       detailPlaceholders: [],
+      timelineSteps: buildTimelineData(0),
     };
 
     // 根据生成类型初始化骨架屏
@@ -205,6 +232,7 @@ Page({
             status: "processing",
             progress,
             progressText: task.progress_text || this._getDefaultHint(progress),
+            timelineSteps: buildTimelineData(progress),
           });
         } else if (status === "success" || status === "completed" || status === "done") {
           this._stopPolling();
@@ -508,6 +536,18 @@ Page({
         });
       });
     });
+  },
+
+  // ── 重新生成（跳回生成页） ──
+  regenerate() {
+    wx.reLaunch({ url: "/pages/generate/generate" });
+  },
+
+  // ── 分享结果 ──
+  shareResult() {
+    // 触发微信分享菜单
+    wx.showShareMenu({ withShareTicket: true, menus: ["shareAppMessage", "shareTimeline"] });
+    wx.showToast({ title: "点击右上角分享", icon: "none" });
   },
 
   goBack() {

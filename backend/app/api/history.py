@@ -16,6 +16,8 @@ router = APIRouter(prefix="/api", tags=["history"])
 
 class HistoryItem(BaseModel):
     id: str
+    task_type: str = "generate"
+    scene_type: str = "main_image"
     status: str = ""
     selling_points: str = ""
     style: str = ""
@@ -205,6 +207,8 @@ async def get_history(
         try:
             items.append(HistoryItem(
                 id=t.id,
+                task_type=t.task_type or "generate",
+                scene_type=getattr(t, "scene_type", None) or "main_image",
                 status=t.status or "",
                 selling_points=sp,
                 style=t.style or "",

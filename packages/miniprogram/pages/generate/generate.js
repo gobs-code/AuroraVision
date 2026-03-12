@@ -11,14 +11,17 @@ Page({
     scrollHeight: 0,
     userInfo: null,
 
-    // Tabs
+    // Tabs — 6 场景
     tabs: [
+      { key: "product_video", label: "带货视频", desc: "确保产品不变形，细节真实，提升转化", badge: "推荐" },
+      { key: "talking_head", label: "口播视频", desc: "数字人分身，多语言多情绪口播" },
       { key: "main_image", label: "商品主图", desc: "AI 一键生成 5 套电商主图" },
       { key: "detail_page", label: "详情页", desc: "AI 智能生成详情页模块" },
-      { key: "video", label: "短视频", desc: "AI 生成产品展示视频", badge: "热门" },
+      { key: "viral_clone", label: "爆款复刻", desc: "分析爆款视频结构，AI 一键复刻同款效果", badge: "HOT" },
+      { key: "livestream_clip", label: "引流直播间", desc: "即将上线", badge: "即将上线" },
     ],
-    activeTab: "main_image",
-    currentDesc: "AI 一键生成 5 套电商主图",
+    activeTab: "product_video",
+    currentDesc: "确保产品不变形，细节真实，提升转化",
 
     // 图片预览
     previewVisible: false,
@@ -36,6 +39,74 @@ Page({
       { label: "规格参数", icon: "spec" },
       { label: "品牌优势", icon: "brand" },
     ],
+
+    // ── 多模态输入 ──
+    referenceLink: "",
+    referenceVideoUrl: "",
+    linkParsing: false,
+
+    // ── 带货视频：拍摄模式 ──
+    productVideoModes: [
+      { value: "rotate_360", label: "360°旋转", desc: "多角度全方位展示" },
+      { value: "closeup", label: "产品特写", desc: "放大细节展示质感" },
+      { value: "feature_demo", label: "功能演示", desc: "动态演示产品功能" },
+      { value: "lifestyle", label: "场景化展示", desc: "生活场景中展示" },
+      { value: "unboxing", label: "开箱展示", desc: "模拟开箱拆封过程" },
+    ],
+    productVideoMode: "rotate_360",
+
+    // ── 口播视频：数字人形象 ──
+    avatarOptions: [
+      { key: "model_female_01", label: "职业女性", desc: "专业干练" },
+      { key: "model_female_02", label: "时尚达人", desc: "潮流种草" },
+      { key: "model_male_01", label: "专业男士", desc: "稳重可靠" },
+      { key: "model_foreign_01", label: "外籍模特", desc: "跨境电商" },
+    ],
+    avatarType: "model_female_01",
+
+    // ── 口播视频：情绪 ──
+    emotionOptions: [
+      { key: "joyful", label: "喜悦" },
+      { key: "professional", label: "专业" },
+      { key: "urgent", label: "紧迫" },
+      { key: "gentle", label: "温柔" },
+      { key: "exciting", label: "激昂" },
+      { key: "warm", label: "温暖" },
+    ],
+    voiceEmotion: "professional",
+
+    // ── 口播视频：语言 ──
+    languageOptions: [
+      { key: "zh", label: "中文" },
+      { key: "en", label: "English" },
+      { key: "es", label: "Español" },
+      { key: "ja", label: "日本語" },
+      { key: "ko", label: "한국어" },
+      { key: "yue", label: "粤语" },
+    ],
+    targetLanguage: "zh",
+
+    // ── 品类增强 ──
+    categoryOptions: [
+      { key: "clothing", label: "服装鞋帽" },
+      { key: "beauty", label: "美妆护肤" },
+      { key: "food", label: "食品饮料" },
+      { key: "electronics", label: "3C数码" },
+      { key: "home", label: "家居家纺" },
+      { key: "jewelry", label: "珠宝首饰" },
+      { key: "other", label: "其他" },
+    ],
+    qualityCategory: "",
+
+    // ── 适用平台（视频）──
+    videoPlatforms: [
+      { key: "douyin", label: "抖音", ratio: "9:16" },
+      { key: "kuaishou", label: "快手", ratio: "9:16" },
+      { key: "xiaohongshu", label: "小红书", ratio: "9:16" },
+      { key: "wechat_video", label: "视频号", ratio: "9:16" },
+      { key: "tiktok", label: "TikTok", ratio: "9:16" },
+    ],
+    videoPlatform: "douyin",
 
     // ── 主图专属 ──
     styles: [
@@ -82,24 +153,17 @@ Page({
     ],
     detailTone: "professional",
 
-    // ── 视频专属 ──
+    // ── 视频时长 ──
     durations: [
       { value: 15, label: "15s", desc: "快节奏种草" },
       { value: 30, label: "30s", desc: "标准推荐" },
       { value: 60, label: "60s", desc: "深度展示" },
     ],
     videoDuration: 30,
-    videoModes: [
-      { value: "product", name: "产品展示", desc: "AI 自动生成环绕拍摄·产品特写视频", icon: "📸", tag: "", features: ["多角度展示", "场景自选", "智能配音"] },
-      { value: "presenter", name: "人物讲解", desc: "AI 生成真人模特手持展示讲解视频", icon: "🎙️", tag: "", features: ["自动脚本", "多种人设", "展示方式"] },
-      { value: "clone", name: "爆款复刻", desc: "分析爆款视频结构·AI 一键复刻同款效果", icon: "✨", tag: "HOT", features: ["智能分镜", "一键复刻", "风格迁移"] },
-    ],
-    videoModeSelected: false,   // 是否已选择模式
-    videoStyle: "",             // 未选择前为空
 
-    // ── 人物讲解专属 ──
-    scriptFilling: false,       // 是否正在逐段填充
-    scriptFilledIdx: -1,        // 当前正在填充的段落索引
+    // ── 口播视频：脚本分段 ──
+    scriptFilling: false,
+    scriptFilledIdx: -1,
     scriptSegments: [
       { key: "opening", label: "开场白", icon: "👋", placeholder: "嗨～大家好，今天给大家分享一款超好用的...", content: "", enabled: true },
       { key: "intro", label: "产品介绍", icon: "📦", placeholder: "这是一款XXX材质的...", content: "", enabled: true },
@@ -113,30 +177,23 @@ Page({
       { name: "半身出镜", desc: "半身入镜自然展示", value: "halfbody", icon: "🧑" },
     ],
     presenterStyle: "handheld",
-    presenterRoles: [
-      { name: "职业女性", desc: "专业干练", value: "pro_female", icon: "👩‍💼" },
-      { name: "时尚达人", desc: "潮流种草", value: "fashion", icon: "💃" },
-      { name: "邻家女生", desc: "亲和真实", value: "girl_next_door", icon: "👧" },
-      { name: "专业男士", desc: "稳重可靠", value: "pro_male", icon: "👨‍💼" },
-    ],
-    presenterRole: "pro_female",
 
-    // ── 各模式独立图片存储 ──
-    productModeImages: [],        // 产品展示模式图片
-    presenterModeImages: [],      // 人物讲解模式图片
-    cloneModeImages: [],          // 爆款复刻模式图片
+    // ── 各场景独立图片存储 ──
+    productVideoModeImages: [],
+    talkingHeadModeImages: [],
+    cloneModeImages: [],
 
     // ── 爆款复刻专属 ──
-    cloneVideoUrl: "",            // 用户输入的视频链接
-    cloneUploadId: "",            // 上传视频的 file_id
-    cloneUploadName: "",          // 上传视频文件名
-    cloneAnalyzing: false,        // 是否正在分析
-    cloneAnalyzed: false,         // 分析是否完成
-    cloneTaskId: "",              // 分析任务ID
-    cloneShots: [],               // 分析出的镜头列表
+    cloneVideoUrl: "",
+    cloneUploadId: "",
+    cloneUploadName: "",
+    cloneAnalyzing: false,
+    cloneAnalyzed: false,
+    cloneTaskId: "",
+    cloneShots: [],
     cloneTotalShots: 0,
     cloneEstimatedCredits: 0,
-    cloneProductImages: [],       // 用户指定的替换产品图
+    cloneProductImages: [],
     cloneSceneStyle: "简约白底",
     voiceOptions: [
       { name: "温柔女声", value: "female_warm" },
@@ -148,12 +205,12 @@ Page({
 
     generating: false,
     canGenerate: false,
-    analyzing: false,       // AI正在分析图片生成卖点
-    analyzeProgress: 0,     // 进度条 0~100
+    analyzing: false,
+    analyzeProgress: 0,
   },
 
-  _analyzeTask: null,       // 存储分析请求，用于中止
-  _analyzeTimer: null,      // 进度条动画定时器
+  _analyzeTask: null,
+  _analyzeTimer: null,
 
   onLoad() {
     const windowInfo = wx.getWindowInfo();
@@ -169,26 +226,33 @@ Page({
   onShow() {
     const userInfo = app.globalData.userInfo || wx.getStorageSync("userInfo");
     this.setData({ userInfo, btnTapped: false });
-    // 从结果页返回时重置生成锁，允许用户再次发起新任务
     this.data.generating = false;
     if (app.globalData.token) app.validateToken(app.globalData.token);
   },
 
   switchTab(e) {
     const key = e.currentTarget.dataset.key;
+    // 引流直播间为禁用状态，不可切换
+    if (key === "livestream_clip") return;
+
     const tab = this.data.tabs.find((t) => t.key === key);
     const update = { activeTab: key, currentDesc: tab?.desc || "" };
+    const oldTab = this.data.activeTab;
 
-    // 离开视频 tab 时，保存当前视频模式的图片
-    if (this.data.activeTab === "video" && this.data.videoStyle) {
-      update[`${this.data.videoStyle}ModeImages`] = [...this.data.images];
+    // 离开视频模式 tab 时保存图片
+    if (oldTab === "product_video") {
+      update.productVideoModeImages = [...this.data.images];
+    } else if (oldTab === "talking_head") {
+      update.talkingHeadModeImages = [...this.data.images];
     }
 
-    // 切到视频 tab 时重置为模式选择状态
-    if (key === "video") {
-      update.videoModeSelected = false;
-      update.videoStyle = "";
+    // 切到视频模式 tab 时恢复图片
+    if (key === "product_video") {
+      update.images = [...(this.data.productVideoModeImages || [])];
+    } else if (key === "talking_head") {
+      update.images = [...(this.data.talkingHeadModeImages || [])];
     }
+
     this.setData(update);
     // 切换 tab 后，如果图片已上传且卖点为空，自动触发 AI 分析
     if (this.data.canGenerate && !this.data.analyzing && !this.data.sellingPoints) {
@@ -240,18 +304,15 @@ Page({
     });
   },
 
-  // 先压缩再上传：大幅减小文件体积，加快上传速度
   _compressAndUpload(filePath, index) {
     wx.getImageInfo({
       src: filePath,
       success: (info) => {
-        // 图片较小（宽高都 ≤ 1500 且文件 < 500KB）直接上传
         const needCompress = info.width > 1500 || info.height > 1500;
         if (!needCompress) {
           this._uploadImage(filePath, index);
           return;
         }
-        // 压缩：quality=80 足够保留商品细节，体积大幅缩小
         wx.compressImage({
           src: filePath,
           quality: 80,
@@ -262,18 +323,15 @@ Page({
             ? Math.min(info.height, 2000)
             : undefined,
           success: (comp) => {
-            // 压缩成功，用压缩后的路径上传
             this.setData({ [`images[${index}].path`]: comp.tempFilePath });
             this._uploadImage(comp.tempFilePath, index);
           },
           fail: () => {
-            // 压缩失败，用原图上传
             this._uploadImage(filePath, index);
           },
         });
       },
       fail: () => {
-        // 获取信息失败，直接上传原图
         this._uploadImage(filePath, index);
       },
     });
@@ -370,9 +428,8 @@ Page({
     const allDone = images.length > 0 && !images.some((i) => i.uploading);
     this.setData({ canGenerate: allDone });
 
-    // 图片全部上传完成后，自动触发AI分析
     if (allDone && !this.data.analyzing) {
-      if (this.data.videoStyle === "presenter") {
+      if (this.data.activeTab === "talking_head") {
         const hasContent = this.data.scriptSegments.some(s => s.content);
         if (!hasContent) this._autoAnalyzeScript();
       } else if (!this.data.sellingPoints) {
@@ -387,7 +444,6 @@ Page({
     const urls = images.filter((i) => i.url).map((i) => i.url);
     if (!urls.length || !app.globalData.token) return;
 
-    // 如果已有进行中的分析，先中止
     this._abortAnalyze();
 
     this.setData({ analyzing: true, analyzeProgress: 0 });
@@ -403,7 +459,6 @@ Page({
       data: { image_urls: urls },
       success: (res) => {
         if (res.statusCode === 200 && res.data.selling_points) {
-          // 只在用户还没手动填写时自动填充
           if (!this.data.sellingPoints) {
             this.setData({ analyzeProgress: 100 });
             setTimeout(() => {
@@ -420,7 +475,6 @@ Page({
     });
   },
 
-  // 中止正在进行的AI分析
   _abortAnalyze() {
     if (this._analyzeTask) {
       this._analyzeTask.abort();
@@ -430,19 +484,17 @@ Page({
     this.setData({ analyzing: false, analyzeProgress: 0 });
   },
 
-  // 模拟进度条动画（快起慢停，最高到90%等待真实完成）
   _startProgressAnim() {
     this._stopProgressAnim();
     let progress = 0;
     this._analyzeTimer = setInterval(() => {
       if (progress < 60) {
-        progress += 8;        // 快速到60%
+        progress += 8;
       } else if (progress < 85) {
-        progress += 2;        // 中速到85%
+        progress += 2;
       } else if (progress < 92) {
-        progress += 0.5;      // 慢速到92%
+        progress += 0.5;
       }
-      // 卡在92%等待真实返回
       if (progress > 92) progress = 92;
       this.setData({ analyzeProgress: Math.round(progress) });
     }, 300);
@@ -486,7 +538,6 @@ Page({
       complete: () => {
         this._stopProgressAnim();
         this._analyzeTask = null;
-        // analyzing 会在 cascade 动画结束后设为 false
         if (!this.data.scriptFilling) {
           this.setData({ analyzing: false, analyzeProgress: 0 });
         }
@@ -494,18 +545,14 @@ Page({
     });
   },
 
-  // 逐段填充动画：每段依次出现，带打字机效果
   _fillSegmentsCascade(sellingPoints, scriptData) {
     const segments = [...this.data.scriptSegments];
     const enabledSegs = segments.filter(s => s.enabled);
 
-    // 如果后端返回了结构化脚本，直接用
     let fillMap = {};
     if (scriptData && typeof scriptData === "object") {
-      // scriptData: { opening: "...", intro: "...", highlights: "...", closing: "..." }
       fillMap = scriptData;
     } else if (sellingPoints) {
-      // 用卖点文本智能拆分到各段
       const points = sellingPoints.split(/[,，;；\n]+/).filter(Boolean);
       fillMap = {
         opening: `大家好，今天给大家推荐一款好物`,
@@ -524,23 +571,21 @@ Page({
       const content = fillMap[key] || "";
       if (!content) return;
 
-      delay += 400; // 400ms 间隔逐段出现
+      delay += 400;
       setTimeout(() => {
         this.setData({ scriptFilledIdx: i });
 
-        // 打字机效果：逐字填入
         const segIdx = segments.findIndex(s => s.key === key);
         if (segIdx < 0) return;
 
         let charIdx = 0;
         const chars = content.split("");
         const typeTimer = setInterval(() => {
-          charIdx += 2; // 每次2字，加速
+          charIdx += 2;
           if (charIdx >= chars.length) {
             clearInterval(typeTimer);
             segments[segIdx].content = content;
             this.setData({ scriptSegments: [...segments] });
-            // 最后一段完成后结束
             if (i === segKeys.length - 1) {
               setTimeout(() => {
                 this.setData({ scriptFilling: false, scriptFilledIdx: -1 });
@@ -554,7 +599,6 @@ Page({
       }, delay);
     });
 
-    // 如果没有内容需要填充
     if (delay === 0) {
       this.setData({ scriptFilling: false, scriptFilledIdx: -1 });
     }
@@ -571,6 +615,27 @@ Page({
     this.setData({ sellingPoints: sp + (sp ? "，" : "") + label + "：" });
   },
 
+  // ── 多模态输入 ──
+  onReferenceLinkInput(e) { this.setData({ referenceLink: e.detail.value }); },
+  onReferenceVideoUrlInput(e) { this.setData({ referenceVideoUrl: e.detail.value }); },
+
+  // ── 带货视频选项 ──
+  selectProductVideoMode(e) { this.setData({ productVideoMode: e.currentTarget.dataset.value }); },
+
+  // ── 口播视频选项 ──
+  selectAvatarType(e) { this.setData({ avatarType: e.currentTarget.dataset.key }); },
+  selectVoiceEmotion(e) { this.setData({ voiceEmotion: e.currentTarget.dataset.key }); },
+  selectTargetLanguage(e) { this.setData({ targetLanguage: e.currentTarget.dataset.key }); },
+
+  // ── 品类增强 ──
+  selectQualityCategory(e) {
+    const key = e.currentTarget.dataset.key;
+    this.setData({ qualityCategory: this.data.qualityCategory === key ? "" : key });
+  },
+
+  // ── 适用平台（视频）──
+  selectVideoPlatform(e) { this.setData({ videoPlatform: e.currentTarget.dataset.key }); },
+
   // ── 主图选项 ──
   selectStyle(e) { this.setData({ style: e.currentTarget.dataset.name }); },
   selectPlatform(e) { this.setData({ platform: e.currentTarget.dataset.name }); },
@@ -586,43 +651,8 @@ Page({
 
   // ── 视频选项 ──
   selectDuration(e) { this.setData({ videoDuration: Number(e.currentTarget.dataset.value) }); },
-  selectVideoMode(e) {
-    const newMode = e.currentTarget.dataset.value;
-    const oldMode = this.data.videoStyle;
-    const update = {
-      videoStyle: newMode,
-      videoModeSelected: true,
-    };
-
-    // 保存当前模式的图片到对应存储
-    if (oldMode && oldMode !== newMode) {
-      update[`${oldMode}ModeImages`] = [...this.data.images];
-    }
-
-    // 从新模式加载图片
-    if (oldMode !== newMode) {
-      update.images = [...(this.data[`${newMode}ModeImages`] || [])];
-      // 同时清空卖点，避免跨模式复用
-      update.sellingPoints = "";
-    }
-
-    this.setData(update);
-    this._updateCanGenerate();
-  },
-  changeVideoMode() {
-    const currentMode = this.data.videoStyle;
-    const update = { videoModeSelected: false, videoStyle: "" };
-
-    // 保存当前模式的图片
-    if (currentMode) {
-      update[`${currentMode}ModeImages`] = [...this.data.images];
-    }
-
-    this.setData(update);
-  },
   selectVoice(e) { this.setData({ voiceOption: e.currentTarget.dataset.value }); },
   selectPresenterStyle(e) { this.setData({ presenterStyle: e.currentTarget.dataset.value }); },
-  selectPresenterRole(e) { this.setData({ presenterRole: e.currentTarget.dataset.value }); },
 
   // ── 讲解脚本分段 ──
   onScriptSegmentInput(e) {
@@ -639,12 +669,10 @@ Page({
     this.setData({ scriptSegments: segments });
   },
   autoFillScript() {
-    // 用产品卖点自动填充脚本段落
     const sp = this.data.sellingPoints;
     if (!sp) return;
     const points = sp.split(/[,，;；\n]+/).filter(Boolean);
     const segments = [...this.data.scriptSegments];
-    // 自动分配到卖点讲解段
     const hlIdx = segments.findIndex(s => s.key === "highlights");
     if (hlIdx >= 0 && !segments[hlIdx].content) {
       segments[hlIdx].content = points.map((p, i) => `${i + 1}. ${p.trim()}`).join("\n");
@@ -745,7 +773,6 @@ Page({
         success: (res) => {
           const d = res.data;
           if (d.status === "analyzed") {
-            // 将相对路径转为完整URL（微信小程序image组件需要绝对URL）
             const baseURL = app.globalData.apiBaseURL.replace("/api", "");
             const shots = (d.shots || []).map(shot => {
               if (shot.frame_url && !shot.frame_url.startsWith("http")) {
@@ -764,7 +791,6 @@ Page({
             this.setData({ cloneAnalyzing: false });
             wx.showToast({ title: d.message || "分析失败", icon: "none" });
           } else {
-            // 继续轮询
             setTimeout(poll, 2000);
           }
         },
@@ -778,7 +804,6 @@ Page({
     this.setData({ cloneSceneStyle: e.currentTarget.dataset.name });
   },
 
-  // ── 分镜帧图加载失败 ──
   onCloneFrameError(e) {
     const idx = e.currentTarget.dataset.idx;
     const key = `cloneShots[${idx}]._loadErr`;
@@ -789,14 +814,12 @@ Page({
     if (!this._checkLogin()) return;
     if (!this.data.cloneAnalyzed || !this.data.cloneTaskId) return;
     if (this.data.generating) return;
-    this.data.generating = true; // 防重复点击，不触发渲染
+    this.data.generating = true;
 
-    // ① 立即跳转
     const taskId = this.data.cloneTaskId;
     wx.vibrateShort({ type: "light" });
     wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=video` });
 
-    // ② 延后发请求
     setTimeout(() => {
       this.setData({ btnTapped: true });
       wx.request({
@@ -818,50 +841,65 @@ Page({
   handleGenerate() {
     if (!this._checkLogin()) return;
     if (this.data.generating || !this.data.canGenerate) return;
-    this.data.generating = true; // 防重复点击，不触发渲染
+    this.data.generating = true;
 
-    // ① 立即跳转 — 在任何 setData / abort 之前
     const taskId = this._uuid();
     const { activeTab } = this.data;
-    wx.vibrateShort({ type: "light" });
-    wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${activeTab}` });
 
-    // ② 延后处理：动画 + 中止分析 + 发请求（不阻塞跳转）
+    // 根据场景确定 outputType
+    let outputType = activeTab;
+    if (activeTab === "product_video" || activeTab === "talking_head") {
+      outputType = "video";
+    }
+
+    wx.vibrateShort({ type: "light" });
+    wx.navigateTo({ url: `/pages/result/result?taskId=${taskId}&outputType=${outputType}` });
+
     setTimeout(() => {
       this.setData({ btnTapped: true });
       if (this.data.analyzing) this._abortAnalyze();
 
       const { images, sellingPoints, style, platform,
-              videoDuration, videoStyle, voiceOption,
+              videoDuration, voiceOption,
               detailLayout, detailModules, detailTone } = this.data;
 
       const body = {
         task_id: taskId,
         images: images.map((i) => i.url),
         selling_points: sellingPoints,
-        output_types: [activeTab],
+        scene_type: activeTab,
       };
 
-      if (activeTab === "main_image") {
+      if (activeTab === "product_video") {
+        body.output_types = ["video"];
+        body.video_duration = videoDuration;
+        body.voice_option = voiceOption;
+        body.product_video_mode = this.data.productVideoMode;
+        body.quality_enhance_category = this.data.qualityCategory;
+        body.voice_emotion = this.data.voiceEmotion;
+        body.video_platform = this.data.videoPlatform;
+        if (this.data.referenceVideoUrl) body.reference_video_url = this.data.referenceVideoUrl;
+        if (this.data.referenceLink) body.reference_link = this.data.referenceLink;
+      } else if (activeTab === "talking_head") {
+        body.output_types = ["video"];
+        body.video_duration = videoDuration;
+        body.avatar_type = this.data.avatarType;
+        body.target_language = this.data.targetLanguage;
+        body.voice_emotion = this.data.voiceEmotion;
+        body.presenter_style = this.data.presenterStyle;
+        const enabledSegs = this.data.scriptSegments.filter(s => s.enabled && s.content);
+        body.script_segments = enabledSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
+        body.selling_points = enabledSegs.map(s => `【${s.label}】${s.content}`).join("\n");
+      } else if (activeTab === "main_image") {
+        body.output_types = ["main_image"];
         body.style = style;
         const plat = this.data.platforms.find((p) => p.name === platform);
         body.platform = plat ? `${plat.name}${plat.size}` : platform;
       } else if (activeTab === "detail_page") {
+        body.output_types = ["detail_page"];
         body.detail_layout = detailLayout;
         body.detail_modules = detailModules.filter((m) => m.checked).map((m) => m.value);
         body.detail_tone = detailTone;
-      } else if (activeTab === "video") {
-        body.video_duration = videoDuration;
-        body.video_style = videoStyle;
-        body.voice_option = voiceOption;
-        body.scene_count = 6;
-        if (videoStyle === "presenter") {
-          body.presenter_style = this.data.presenterStyle;
-          body.presenter_role = this.data.presenterRole;
-          const enabledSegs = this.data.scriptSegments.filter(s => s.enabled && s.content);
-          body.script_segments = enabledSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
-          body.selling_points = enabledSegs.map(s => `【${s.label}】${s.content}`).join("\n");
-        }
       }
 
       wx.request({

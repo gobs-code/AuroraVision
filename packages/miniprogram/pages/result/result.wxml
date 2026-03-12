@@ -22,8 +22,13 @@
         </view>
         <text class="state-title">生成失败</text>
         <text class="state-desc">{{errorMsg || '服务暂时不可用，请稍后重试'}}</text>
-        <view class="state-btn" bindtap="goBack">
-          <text class="state-btn-text">返回重试</text>
+        <view class="state-btn-row">
+          <view class="state-btn state-btn-outline" bindtap="goBack">
+            <text class="state-btn-text-outline">返回</text>
+          </view>
+          <view class="state-btn" bindtap="regenerate">
+            <text class="state-btn-text">重新生成</text>
+          </view>
         </view>
       </view>
     </view>
@@ -43,8 +48,15 @@
           </view>
           <text class="progress-banner-pct">{{progress}}%</text>
         </view>
-        <view class="progress-track-mini">
-          <view class="progress-fill-mini" style="width: {{progress}}%"></view>
+        <!-- 5 步时间线 -->
+        <view class="timeline-steps">
+          <view wx:for="{{timelineSteps}}" wx:key="step" class="timeline-step">
+            <view class="timeline-dot {{item.active ? 'timeline-dot-active' : ''}} {{item.current ? 'timeline-dot-current' : ''}}">
+              <text wx:if="{{item.done}}" class="timeline-dot-check">✓</text>
+            </view>
+            <text class="timeline-label {{item.active ? 'timeline-label-active' : ''}}">{{item.label}}</text>
+            <view wx:if="{{index < timelineSteps.length - 1}}" class="timeline-line {{item.done ? 'timeline-line-done' : ''}}"></view>
+          </view>
         </view>
       </view>
 
@@ -210,6 +222,12 @@
 
     <!-- ═══ 底部操作栏 ═══ -->
     <view wx:if="{{status === 'success' && !noResults}}" class="action-bar">
+      <view class="action-icon-btn" bindtap="shareResult">
+        <text class="action-icon">↗</text>
+      </view>
+      <view class="action-icon-btn" bindtap="regenerate">
+        <text class="action-icon">↻</text>
+      </view>
       <view class="action-btn action-btn-secondary" bindtap="goBack">
         <text class="action-btn-text-secondary">继续生成</text>
       </view>
