@@ -51,6 +51,37 @@ class QwenProvider(AIProvider):
 - 禁止抽象艺术元素（几何飞溅、霓虹光带、电流效果、雾气、光晕、金色粒子、梦幻光效）
 - ⚠️ 必须像天猫旗舰店/京东自营店真实在售商品的主图——你打开淘宝/天猫/京东，看到的真实商品主图长什么样，就生成什么样
 
+## ⚠️⚠️ 品类专属背景规则（必须遵守！）
+
+根据商品品类，背景选择必须不同：
+
+**服装/鞋帽/箱包品类：**
+- 首图：纯白/浅灰纯色影棚背景，柔和均匀布光，绝不要任何场景元素
+- 场景图：木地板/衣架/叠放在简洁桌面/挂在白墙衣钩上，旁边放简单配饰（手表、围巾、帽子）
+- ⛔ 严禁：云朵、天空、梦幻光效、渐变彩色背景、科幻元素、户外自然风景、粒子效果
+- ⛔ 严禁：任何看起来像壁纸/海报/艺术作品的背景
+- ✅ 正确参考：优衣库/ZARA/Nike天猫旗舰店的真实主图风格
+
+**3C数码/电子产品品类：**
+- 首图：纯色深灰/黑色/白色高端影棚背景，产品居中
+- 场景图：办公桌、书桌、咖啡桌等桌面场景，搭配笔记本/鼠标/咖啡杯等办公道具
+- ⛔ 严禁：霓虹灯、电路板纹理、科技感光线、赛博朋克风格
+
+**食品/饮料品类：**
+- 首图：纯白或浅色干净背景
+- 场景图：厨房台面/餐桌/木质砧板，搭配新鲜食材/餐具/餐巾
+- ⛔ 严禁：非食品相关的任何元素
+
+**美妆/护肤品类：**
+- 首图：纯白或浅粉/浅米色背景
+- 场景图：大理石台面/梳妆台/浴室台面，搭配鲜花/棉垫/毛巾
+- ⛔ 严禁：暗色调、戏剧性灯光
+
+**家居/家纺品类：**
+- 首图：纯白背景
+- 场景图：客厅/卧室/阳台等真实家居场景
+- ⛔ 严禁：空旷的工业风/仓库感场景
+
 ## ⚠️ 重要：参照真实电商平台的5张主图逻辑
 
 淘宝/天猫/京东的5张主图有明确的行业规范，不是随意拍5个不同角度。请严格按以下逻辑设计：
@@ -113,6 +144,8 @@ class QwenProvider(AIProvider):
 8. 每张图必须看起来像真实电商平台在售商品的主图——不允许艺术化、梦幻化、电影化的风格
 9. 禁止出现以下元素：雾气(fog/mist)、光粒子(particles/bokeh)、光晕(halo/glow)、渐变天空(gradient sky)、戏剧性灯光(dramatic/cinematic lighting)、任何非真实摄影元素
 10. 方案2的场景必须与商品品类匹配（数码→办公桌、食品→厨房、家居→客厅、美妆→梳妆台）
+11. ⚠️ 服装/鞋帽品类：背景必须是纯色影棚或简洁室内场景，严禁云朵/天空/梦幻光效/渐变彩色/科幻元素！参考优衣库/ZARA天猫旗舰店风格
+12. 所有品类的bg_prompt中禁止出现这些词：clouds, sky, dreamy, fantasy, magical, ethereal, cosmic, nebula, aurora, galaxy, sparkle, glitter, fairy, mystical, surreal, abstract
 """
                     },
                 ],
@@ -462,13 +495,23 @@ class QwenProvider(AIProvider):
                 f"- Do NOT generate a different object. Do NOT hallucinate product details. The attached image IS the product — reproduce it faithfully\n"
                 f"- ⚠️ ONLY ONE SET OF PRODUCTS — do NOT duplicate, mirror, or repeat the product. If the input shows one phone and one earbuds case, the output must show exactly one phone and one earbuds case. NEVER show 2 copies of the same item.\n"
                 f"- ⚠️ The product must be FULLY VISIBLE and RECOGNIZABLE — do NOT use extreme close-up or macro that makes only a small surface detail visible. A viewer must be able to immediately tell what the product is.\n"
+                f"\n"
+                f"⚠️⚠️ PRODUCT FIDELITY — ABSOLUTELY CRITICAL (read carefully!):\n"
+                f"- The product's EXACT SHAPE must be preserved pixel-perfectly. Every curve, angle, edge, and contour must match the input image exactly.\n"
+                f"- For SHOES: heel height, heel shape (stiletto/block/wedge/flat), sole thickness, toe shape (pointed/round/square), strap positions, buckle locations must ALL be identical to the input. Do NOT change a stiletto heel into a block heel or vice versa.\n"
+                f"- For CLOTHING: collar shape, sleeve length, pocket placement, button count, zipper position, fabric drape/fold pattern must match exactly.\n"
+                f"- For BAGS: handle length, clasp type, pocket flap shape, stitching pattern, hardware (zippers/buckles) must be identical.\n"
+                f"- MATERIAL & TEXTURE: leather must stay leather (not become suede), cotton must stay cotton (not become silk), matte finish must stay matte (not become glossy). The surface texture must match the original exactly.\n"
+                f"- COLOR ACCURACY: Reproduce the exact same colors — do NOT shift hues, do NOT make colors more vibrant or muted than the original.\n"
+                f"- If in doubt, err on the side of reproducing the input product MORE faithfully rather than taking creative liberty.\n"
+                f"\n"
                 f"- STRICTLY FORBIDDEN: Do NOT show the product being WORN by any person, model, or mannequin. "
                 f"Do NOT generate a human body, face, or limbs in the image. "
                 f"The product must be displayed as a PHYSICAL ITEM — flat lay, folded, draped, hung, or placed on a surface. "
                 f"This is STILL LIFE product photography, NOT fashion/lifestyle photography.\n"
                 f"- Natural realistic shadows and contact shadows beneath the product\n"
                 f"- Photorealistic commercial photography quality — must look like a REAL product photo on Tmall/JD.com, NOT an artistic or fantasy image\n"
-                f"- FORBIDDEN styles: volumetric fog, golden particles, halo effects, dramatic cinematic lighting, dreamy/fantasy atmosphere, gradient sky backgrounds\n"
+                f"- FORBIDDEN styles: volumetric fog, golden particles, halo effects, dramatic cinematic lighting, dreamy/fantasy atmosphere, gradient sky backgrounds, clouds, cosmic/nebula backgrounds\n"
                 f"{text_instruction}\n"
                 f"- Generate the image directly without any explanation"
             )
@@ -844,28 +887,33 @@ photorealistic commercial photography, 8K quality
 
 ### 各模块prompt风格要求（每个必须截然不同！）：
 
-**hero首屏** — 史诗级商业大片感
+**hero首屏** — 高级商业摄影大片感
 - 广角镜头(24mm wide-angle)，产品居中偏下，大量负空间
-- 戏剧化灯光：rim light + volumetric fog/light rays
-- 宏大背景：大理石台面/无限延伸的抽象空间/渐变色彩背景
-- 色调：深色调或高对比度
+- 专业影棚灯光：柔和的三点布光(soft three-point lighting)，主光+辅助光+轮廓光
+- 背景：根据品类选择——服装/鞋帽用纯白或浅灰影棚背景；数码用深灰高端感背景；美妆用浅粉/米色背景
+- ⛔ 严禁：volumetric fog、light rays、科幻元素、渐变天空、任何非真实摄影背景
+- 色调：干净明亮、专业商业摄影感
 
 **selling_point卖点** — 每个卖点必须用完全不同的视觉手法！从以下手法中选择不同的：
 - 手法A：微距特写(100mm macro, f/4) — 极近距离展示材质纹理/缝线/面料细节，浅景深
-- 手法B：动态抓拍(1/500s shutter) — 产品在使用中的动态瞬间，有运动模糊
-- 手法C：45度俯拍(bird's eye tilted 45°) — 产品搭配精心摆放的配件道具flat lay
-- 手法D：侧面剪影(side profile, backlit) — 逆光轮廓，突出产品线条和形态
-- 手法E：环境肖像(35mm, f/1.8) — 产品融入精心布置的场景中，背景大虚化
+- 手法B：45度俯拍(bird's eye tilted 45°) — 产品搭配精心摆放的配件道具flat lay
+- 手法C：侧面展示(side profile, soft rim light) — 柔和轮廓光，突出产品线条和形态
+- 手法D：环境肖像(35mm, f/1.8) — 产品融入精心布置的场景中，背景大虚化
+- 手法E：近景特写(85mm, f/2.8) — 聚焦产品某个关键细节区域
+- ⛔ 所有手法的背景必须是真实摄影场景（影棚/桌面/室内），严禁科幻/暗黑/梦幻/抽象背景
 
 **scene场景** — 真实生活方式摄影
 - 纪实风格镜头(35mm or 50mm)，自然光线
-- 真实场景：客厅/咖啡馆/户外草地/办公桌/厨房操作台等
+- 真实场景：客厅/咖啡馆/户外草地/办公桌/厨房操作台等（必须与品类匹配）
 - 有人物手部或局部入镜（但不露脸），增加使用感
 - 暖色调自然光，有窗户光或golden hour光线
+- ⛔ 服装/鞋帽品类的场景必须是：衣帽间/卧室/简洁客厅/户外草坪，绝不能是暗黑/科幻场景
 
 ### 色调差异化规则
 模块之间的色调必须交替变化，禁止连续两个模块使用相似色调：
-- 深色系(dark moody) → 浅色系(bright airy) → 暖色系(warm golden) → 冷色系(cool blue) → 中性色(neutral earth tones)
+- 浅色系(bright airy) → 暖色系(warm golden) → 中性色(neutral earth tones) → 冷色系(cool blue-gray) → 浅色系
+- ⛔ 严禁使用dark moody/暗黑色调，除非商品是深色系3C数码产品
+- ⛔ 服装/鞋帽/美妆/食品品类：所有模块必须使用明亮、干净、自然的色调
 
 ## 输出JSON格式（只输出JSON，不要其他内容）：
 {{
