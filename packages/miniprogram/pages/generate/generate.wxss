@@ -53,30 +53,36 @@
   flex: 1;
 }
 
-/* ── Tab 切换 ── */
+/* ── Tab 切换（横向滚动）── */
 .tabs-wrap {
   padding: 48rpx 0 12rpx;
 }
 
+.tabs-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
 .tabs-bar {
-  display: flex;
-  gap: 20rpx;
+  display: inline-flex;
+  gap: 16rpx;
   padding: 0 24rpx;
 }
 
 .tab {
-  flex: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8rpx;
-  padding: 22rpx 0;
+  padding: 22rpx 28rpx;
   border-radius: 40rpx;
   font-size: 26rpx;
   color: #888;
   background: #fff;
   border: 2rpx solid #ebebeb;
   transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tab-active {
@@ -84,6 +90,10 @@
   color: #fff;
   border-color: #6366f1;
   font-weight: 600;
+}
+
+.tab-disabled {
+  opacity: 0.5;
 }
 
 .tab-label {
@@ -99,7 +109,7 @@
   border-radius: 20rpx;
 }
 
-.tab-active .tab-badge {
+.tab-badge-active {
   background: rgba(255, 255, 255, 0.3);
 }
 
@@ -151,6 +161,48 @@
 
 .section-clear:active {
   opacity: 0.5;
+}
+
+.section-subtitle {
+  font-size: 22rpx;
+  color: #aaa;
+  margin-left: 12rpx;
+}
+
+/* ── 即将上线占位 ── */
+.coming-soon-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80rpx 0;
+}
+
+.coming-soon-icon {
+  font-size: 80rpx;
+  margin-bottom: 20rpx;
+}
+
+.coming-soon-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 12rpx;
+}
+
+.coming-soon-desc {
+  font-size: 24rpx;
+  color: #999;
+  margin-bottom: 24rpx;
+}
+
+.coming-soon-badge {
+  font-size: 22rpx;
+  color: #6366f1;
+  background: #f0edff;
+  padding: 8rpx 28rpx;
+  border-radius: 20rpx;
+  font-weight: 600;
 }
 
 /* ── AI 文案生成进度条 ── */
@@ -354,6 +406,19 @@
   font-weight: 300;
 }
 
+/* ── 参考链接输入 ── */
+.ref-input {
+  width: 100%;
+  height: 80rpx;
+  line-height: 80rpx;
+  padding: 0 24rpx;
+  background: #f6f7f9;
+  border-radius: 14rpx;
+  font-size: 26rpx;
+  color: #333;
+  box-sizing: border-box;
+}
+
 /* ── 文本域 ── */
 .textarea {
   width: 100%;
@@ -418,6 +483,224 @@
   font-size: 22rpx;
   color: #ccc;
   font-weight: 600;
+}
+
+/* ── 带货视频：拍摄模式 ── */
+.pv-mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.pv-mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  border: 2rpx solid #f0f0f0;
+  background: #fff;
+  transition: all 0.2s;
+}
+
+.pv-mode-card:active {
+  transform: scale(0.98);
+}
+
+.pv-mode-active {
+  border-color: #6366f1;
+  background: #faf5ff;
+}
+
+.pv-mode-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.pv-mode-active .pv-mode-label {
+  color: #6366f1;
+}
+
+.pv-mode-desc {
+  font-size: 22rpx;
+  color: #aaa;
+  margin-top: 4rpx;
+}
+
+.pv-mode-check {
+  position: absolute;
+  top: 50%;
+  right: 24rpx;
+  transform: translateY(-50%);
+  width: 36rpx;
+  height: 36rpx;
+  line-height: 36rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: #6366f1;
+  color: #fff;
+  font-size: 20rpx;
+  font-weight: 700;
+}
+
+/* ── 品类标签 ── */
+.category-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.category-tag {
+  font-size: 24rpx;
+  color: #555;
+  background: #f2f3f7;
+  padding: 14rpx 24rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.category-tag-active {
+  background: #f8f5ff;
+  color: #6366f1;
+  border-color: #6366f1;
+  font-weight: 600;
+}
+
+/* ── 口播视频：数字人形象 ── */
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12rpx;
+}
+
+.avatar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx 12rpx;
+  border-radius: 16rpx;
+  background: #f6f7f9;
+  border: 2rpx solid transparent;
+  transition: all 0.2s;
+}
+
+.avatar-card:active {
+  transform: scale(0.97);
+}
+
+.avatar-active {
+  border-color: #6366f1;
+  background: #faf5ff;
+}
+
+.avatar-card-name {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.avatar-active .avatar-card-name {
+  color: #6366f1;
+}
+
+.avatar-card-desc {
+  font-size: 20rpx;
+  color: #aaa;
+  margin-top: 4rpx;
+}
+
+/* ── 口播视频：情绪标签 ── */
+.emotion-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.emotion-tag {
+  font-size: 24rpx;
+  color: #555;
+  background: #f2f3f7;
+  padding: 14rpx 28rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.emotion-tag-active {
+  background: #f8f5ff;
+  color: #6366f1;
+  border-color: #6366f1;
+  font-weight: 600;
+}
+
+/* ── 口播视频：语言标签 ── */
+.lang-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.lang-tag {
+  font-size: 24rpx;
+  color: #555;
+  background: #f2f3f7;
+  padding: 14rpx 28rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid transparent;
+}
+
+.lang-tag-active {
+  background: #f8f5ff;
+  color: #6366f1;
+  border-color: #6366f1;
+  font-weight: 600;
+}
+
+/* ── 适用平台（视频）── */
+.vplatform-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.vplatform-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  border-radius: 14rpx;
+  background: #f6f7f9;
+  border: 2rpx solid transparent;
+  transition: all 0.15s;
+}
+
+.vplatform-card:active {
+  transform: scale(0.97);
+}
+
+.vplatform-active {
+  border-color: #6366f1;
+  background: #faf5ff;
+}
+
+.vplatform-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #374151;
+}
+
+.vplatform-active .vplatform-label {
+  color: #4338ca;
+}
+
+.vplatform-ratio {
+  font-size: 18rpx;
+  color: #9ca3af;
+  margin-top: 2rpx;
+}
+
+.vplatform-active .vplatform-ratio {
+  color: #818cf8;
 }
 
 /* ── 风格选择（竖向列表） ── */
@@ -489,7 +772,15 @@
   font-weight: 700;
 }
 
-/* ── 平台选择（重构） ── */
+.style-dot {
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 8rpx;
+  flex-shrink: 0;
+  margin-right: 12rpx;
+}
+
+/* ── 适用平台（主图）── */
 .platform-wrap {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -700,137 +991,6 @@
   font-weight: 600;
 }
 
-/* ── 视频：模式选择（横向矩形列表）── */
-.vmode-section {
-  padding: 8rpx 24rpx 0;
-}
-.vm-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-}
-.vm-bar {
-  display: flex;
-  align-items: center;
-  padding: 28rpx 24rpx;
-  border-radius: 20rpx;
-  transition: all 0.15s;
-}
-.vm-bar-tap { opacity: 0.85; transform: scale(0.98); }
-
-/* 产品展示 — 科技蓝 */
-.vm-bar-product { background: linear-gradient(135deg, #e8f4fd 0%, #d0e8ff 100%); }
-/* 人物讲解 — 暖橙 */
-.vm-bar-presenter { background: linear-gradient(135deg, #fff5eb 0%, #ffe8d0 100%); }
-/* 爆款复刻 — 活力紫红 */
-.vm-bar-clone { background: linear-gradient(135deg, #fce8ef 0%, #f8d0e0 100%); }
-
-.vm-bar-icon {
-  width: 80rpx;
-  height: 80rpx;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40rpx;
-  flex-shrink: 0;
-}
-/* 图标背景跟随卡片主色 */
-.vm-bar-product .vm-bar-icon { background: rgba(74,158,255,0.15); }
-.vm-bar-presenter .vm-bar-icon { background: rgba(255,140,66,0.15); }
-.vm-bar-clone .vm-bar-icon { background: rgba(233,73,144,0.15); }
-.vm-bar-body {
-  flex: 1;
-  min-width: 0;
-  margin-left: 20rpx;
-}
-.vm-bar-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-.vm-bar-title {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-  display: block;
-  margin-bottom: 4rpx;
-}
-.vm-bar-hot {
-  font-size: 16rpx;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(90deg, #f43f5e, #ec4899);
-  padding: 2rpx 10rpx;
-  border-radius: 8rpx;
-  line-height: 1.7;
-  flex-shrink: 0;
-}
-.vm-bar-desc {
-  font-size: 22rpx;
-  color: #999;
-  display: block;
-  margin-bottom: 10rpx;
-  line-height: 1.4;
-}
-.vm-bar-tags {
-  display: flex;
-  gap: 8rpx;
-  flex-wrap: wrap;
-}
-.vm-bar-tag {
-  font-size: 18rpx;
-  padding: 2rpx 12rpx;
-  border-radius: 6rpx;
-  color: #666;
-  background: rgba(255,255,255,0.7);
-}
-/* 标签颜色跟随卡片主色 */
-.vm-bar-product .vm-bar-tag { color: #2b7de9; background: rgba(74,158,255,0.12); }
-.vm-bar-presenter .vm-bar-tag { color: #d06a20; background: rgba(255,140,66,0.12); }
-.vm-bar-clone .vm-bar-tag { color: #c9357a; background: rgba(233,73,144,0.12); }
-
-.vm-bar-arrow {
-  font-size: 36rpx;
-  color: #bbb;
-  flex-shrink: 0;
-  margin-left: 12rpx;
-  font-weight: 300;
-}
-/* 箭头颜色跟随卡片 */
-.vm-bar-product .vm-bar-arrow { color: #4a9eff; }
-.vm-bar-presenter .vm-bar-arrow { color: #ff8c42; }
-.vm-bar-clone .vm-bar-arrow { color: #e94990; }
-
-/* ── 视频：模式指示器（紧凑版）── */
-.vmode-indicator {
-  margin: 16rpx 24rpx 0;
-  display: flex;
-  align-items: center;
-  padding: 18rpx 24rpx;
-  background: #fff;
-  border-radius: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
-}
-
-.vmode-ind-icon {
-  font-size: 32rpx;
-  margin-right: 12rpx;
-}
-
-.vmode-ind-label {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #1a1a1a;
-  flex: 1;
-}
-
-.vmode-ind-change {
-  font-size: 22rpx;
-  color: #6366f1;
-  font-weight: 500;
-}
-
 /* ── 人物讲解：分段脚本编辑器 ── */
 .script-segments {
   display: flex;
@@ -929,11 +1089,6 @@
 .script-tip-text {
   font-size: 22rpx;
   color: #aaa;
-}
-.section-subtitle {
-  font-size: 22rpx;
-  color: #aaa;
-  margin-left: 12rpx;
 }
 
 /* ── 脚本生成进度条 ── */
@@ -1075,54 +1230,6 @@
   margin-top: 4rpx;
 }
 
-/* ── 人物讲解：人物形象 ── */
-.role-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12rpx;
-}
-
-.role-card {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  padding: 20rpx;
-  border-radius: 16rpx;
-  background: #f6f7f9;
-  border: 2rpx solid transparent;
-  transition: all 0.2s;
-}
-
-.role-card:active {
-  transform: scale(0.97);
-}
-
-.role-active {
-  border-color: #6366f1;
-  background: #faf5ff;
-}
-
-.role-card-icon {
-  font-size: 36rpx;
-  flex-shrink: 0;
-}
-
-.role-card-name {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #333;
-}
-
-.role-active .role-card-name {
-  color: #6366f1;
-}
-
-.role-card-desc {
-  font-size: 20rpx;
-  color: #aaa;
-  margin-left: auto;
-}
-
 /* ── 视频：配音 ── */
 .voice-row {
   display: flex;
@@ -1183,7 +1290,6 @@
   transform: scale(0.97);
 }
 
-/* 点击后缩放 + 渐隐动效，立刻给用户反馈 */
 .btn-tapped {
   animation: btnTapAnim 0.35s ease-out forwards;
 }
@@ -1324,7 +1430,6 @@
   background: #f5f5f5;
 }
 
-/* 帧加载失败时的占位卡片 */
 .clone-frame-placeholder {
   display: flex;
   flex-direction: column;

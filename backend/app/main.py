@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.config import get_settings
 from app.database import init_db
-from app.api import auth, upload, generate, tasks, history, editor, analyze, clone_video
+from app.api import auth, upload, generate, tasks, history, editor, analyze, clone_video, script
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -76,6 +76,7 @@ app.include_router(history.router)
 app.include_router(editor.router)
 app.include_router(analyze.router)
 app.include_router(clone_video.router)
+app.include_router(script.router)
 
 
 # WebSocket connections manager

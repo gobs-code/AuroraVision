@@ -48,17 +48,75 @@ export interface UploadResponse {
 // ===== Generate =====
 export type OutputType = "main_image" | "detail_page" | "video";
 
-export type StyleType = "简约白底" | "场景化" | "促销风" | "轻奢感";
+// 6 场景 tab keys
+export type SceneType =
+  | "product_video"    // 带货视频
+  | "talking_head"     // 口播视频
+  | "main_image"       // 商品主图
+  | "detail_page"      // 详情页
+  | "viral_clone"      // 爆款复刻
+  | "livestream_clip"; // 引流直播间
+
+export type StyleType = "简约白底" | "场景化" | "促销风" | "轻奢感" | "渐变色" | "自然清新";
 
 export type PlatformType = "淘宝800×800" | "拼多多750×1000" | "自定义";
 
+// 口播视频 - 数字人形象
+export type AvatarType = "photo_avatar" | "video_clone" | "model_female_01" | "model_female_02" | "model_male_01" | "model_foreign_01";
+
+// 口播视频 - 情感TTS
+export type EmotionType = "joyful" | "professional" | "urgent" | "gentle" | "exciting" | "calm" | "warm";
+
+// 带货视频 - 产品动态化模式
+export type ProductVideoMode = "rotate_360" | "closeup" | "feature_demo" | "lifestyle" | "unboxing";
+
+// 引流直播间 - 模式
+export type LivestreamMode = "highlight_clip" | "preview_teaser" | "countdown";
+
+export interface ScriptSegment {
+  key: string;
+  label: string;
+  content: string;
+  enabled?: boolean;
+}
+
 export interface GenerateRequest {
   task_id?: string;
+  scene_type: SceneType;
   images: string[];
   selling_points: string;
   style: string;
   platform: string;
   output_types: OutputType[];
+  // 多模态输入
+  reference_video_url?: string;
+  reference_link?: string;
+  audio_url?: string;
+  // Detail page config
+  detail_modules?: string[];
+  detail_style?: string;
+  // Video config
+  video_duration?: number;
+  video_style?: string;
+  voice_option?: string;
+  voice_emotion?: EmotionType;
+  scene_count?: number;
+  // 口播视频 config
+  script_segments?: ScriptSegment[];
+  avatar_type?: AvatarType;
+  target_language?: string;
+  // 带货视频 config
+  product_video_mode?: ProductVideoMode;
+  quality_enhance_category?: string;
+  // 人物讲解 config
+  presenter_style?: string;
+  presenter_role?: string;
+  // 爆款复刻
+  clone_task_id?: string;
+  clone_scene_style?: string;
+  // 引流直播间
+  livestream_mode?: LivestreamMode;
+  livestream_url?: string;
   [key: string]: any;
 }
 
@@ -67,7 +125,7 @@ export interface GenerateResponse {
 }
 
 // ===== Task =====
-export type TaskStatus = "pending" | "processing" | "success" | "failed";
+export type TaskStatus = "pending" | "processing" | "analyzing" | "analyzed" | "success" | "failed";
 
 export interface MainImageResult {
   scheme_name: string;
@@ -103,16 +161,20 @@ export interface VideoResult {
     scenes: VideoScene[];
   };
   video_url: string;
+  poster_url?: string;
 }
 
 export interface TaskResults {
   main_images: MainImageResult[];
   detail_pages: DetailPageModule[];
   video: VideoResult | null;
+  error?: string;
 }
 
 export interface Task {
   id: string;
+  task_type?: string;
+  scene_type?: SceneType;
   status: TaskStatus;
   progress: number;
   progress_text?: string;
@@ -130,6 +192,8 @@ export interface Task {
 // ===== History =====
 export interface HistoryItem {
   id: string;
+  task_type?: string;
+  scene_type?: SceneType;
   status: TaskStatus;
   selling_points: string;
   style: string;
@@ -165,4 +229,30 @@ export interface SaveEditRequest {
 export interface SaveEditResponse {
   url: string;
   file_id: string;
+}
+
+// ===== Link Parsing =====
+export interface ParseLinkRequest {
+  url: string;
+}
+
+export interface ParseLinkResponse {
+  title: string;
+  images: string[];
+  description: string;
+  price?: string;
+  video_url?: string;
+}
+
+// ===== Script Generation =====
+export interface GenerateScriptRequest {
+  product_info: string;
+  style: "selling" | "storytelling" | "urgent" | "educational";
+  duration: number;
+  language?: string;
+}
+
+export interface GenerateScriptResponse {
+  segments: ScriptSegment[];
+  full_text: string;
 }

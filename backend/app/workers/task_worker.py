@@ -98,15 +98,20 @@ async def run_generation(
     detail_style: str = "modern",
     video_style: str = "product",
     video_duration: int = 30,
+    scene_type: str = "main_image",
+    extra_config: dict = None,
 ):
     """Background task to run the full generation pipeline.
     三路并行：主图 / 详情页 / 视频 同时生成，每张图完成立即写入 DB。
+    支持新场景类型：product_video, talking_head, main_image, detail_page, viral_clone, livestream_clip
     """
+    if extra_config is None:
+        extra_config = {}
     provider = get_ai_provider()
 
     # 将相对URL转为本地文件路径（SDK自动上传到OSS）
     image_urls = _to_local_file_paths(image_urls)
-    logger.warning(f"[WORKER] task={task_id}, image_urls={image_urls}, output_types={output_types}")
+    logger.warning(f"[WORKER] task={task_id}, scene={scene_type}, image_urls={image_urls}, output_types={output_types}")
 
     # 初始化 results 为空结构
     async with async_session() as db:

@@ -30,6 +30,7 @@ class Task(Base):
     id = Column(String, primary_key=True, default=generate_uuid)
     user_id = Column(String, ForeignKey("users.id"), nullable=False)
     task_type = Column(String(20), default="generate")  # generate / video_clone
+    scene_type = Column(String(30), default="main_image")  # product_video/talking_head/main_image/detail_page/viral_clone/livestream_clip
     status = Column(String(20), default="pending")  # pending/processing/analyzing/analyzed/success/failed
     progress = Column(Integer, default=0)
     input_images = Column(JSON, default=list)
@@ -37,8 +38,9 @@ class Task(Base):
     style = Column(String(50), default="简约白底")
     platform = Column(String(50), default="淘宝800×800")
     output_types = Column(JSON, default=list)
-    results = Column(JSON, default=dict)  # {main_images:[], detail_pages:[], video_url:""}
+    results = Column(JSON, default=dict)  # {main_images:[], detail_pages:[], video:null}
     credits_cost = Column(Integer, default=5)
+    extra_config = Column(JSON, default=dict)  # 存储场景特有配置
     created_at = Column(DateTime, default=datetime.utcnow)
     completed_at = Column(DateTime, nullable=True)
 
