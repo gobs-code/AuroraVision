@@ -150,6 +150,10 @@
   background: linear-gradient(135deg, #6366f1, #818cf8);
 }
 
+.timeline-dot-done {
+  background: linear-gradient(135deg, #22c55e, #4ade80);
+}
+
 .timeline-dot-current {
   animation: dotPulseTimeline 1.5s ease-in-out infinite;
   box-shadow: 0 0 12rpx rgba(99, 102, 241, 0.4);
@@ -189,6 +193,10 @@
 }
 
 .timeline-line-done {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+.timeline-line-active {
   background: linear-gradient(90deg, #6366f1, #818cf8);
 }
 
