@@ -214,8 +214,11 @@ class GeminiProvider(AIProvider):
                 types.Part.from_text(
                     text=f"Place this product onto a new background scene. "
                          f"The background should be: {ref_prompt}. "
-                         f"Keep the product exactly as it is, only change the background. "
-                         f"Make it look like a professional e-commerce product photo with natural lighting and shadows."
+                         f"CRITICAL: Keep the product ABSOLUTELY IDENTICAL to the input — same shape, proportions, colors, materials, every detail. "
+                         f"Do NOT modify the product in any way — not the heel height, not the fabric pattern, not the silhouette, nothing. "
+                         f"Only change the background. Add natural contact shadows. "
+                         f"The result must look like a real commercial product photo for Tmall/JD.com — clean, professional, realistic. "
+                         f"NO fantasy effects, NO particles, NO fog, NO dramatic lighting, NO sci-fi elements."
                 ),
             ]
 
