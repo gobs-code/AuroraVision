@@ -135,31 +135,39 @@ def _resolve_local_path(url_or_path: str) -> Optional[str]:
 
 
 def _build_cinematic_prompt(product_info: dict, video_duration: int = 30) -> str:
-    """产品环绕展示风格 prompt"""
+    """产品环绕展示风格 prompt — 参考电商爆量视频结构（钩子→卖点→促转化）"""
     category = product_info.get("category", "product")
     product_name = product_info.get("product_name", "")
     features = product_info.get("features", [])
     colors = product_info.get("colors", [])
+    selling_points = product_info.get("selling_points", "")
 
     product_desc = product_name if product_name else category
     hero_feature = features[0] if features else "craftsmanship details"
+    second_feature = features[1] if len(features) > 1 else "premium quality"
     color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm cinematic tones"
 
+    # 爆量三段论结构：开头钩子(0-2s) → 卖点展示(2-7s) → 促转化(7-10s)
     motion_desc = (
-        f"The camera is ALREADY IN MOTION from the very first frame — smooth elegant dolly shot "
-        f"orbiting the product on a clean elevated surface. "
-        f"Starting from a low angle close-up revealing {hero_feature}, "
-        f"then pulling back and orbiting to show the full product from multiple angles."
+        f"VIDEO STRUCTURE (e-commerce viral video formula):\n"
+        f"[HOOK 0-2s] The camera is ALREADY IN MOTION — dramatic low-angle close-up sweeping across "
+        f"the product surface revealing {hero_feature}, creating immediate visual impact and curiosity. "
+        f"[SHOWCASE 2-7s] Camera pulls back and orbits smoothly around the product, "
+        f"pausing briefly on key selling points: first showcasing {hero_feature} from an angled close-up, "
+        f"then rotating to reveal {second_feature} from a different perspective. "
+        f"Multiple angle changes highlight different aspects of the product. "
+        f"[FINALE 7-10s] Camera settles into a hero shot — the product centered at eye level, "
+        f"perfectly lit, occupying most of the frame, giving a clear final look at the complete product."
     )
 
     prompt = (
-        f"Cinematic premium product commercial for {product_desc}. "
+        f"Premium e-commerce product commercial for {product_desc}. "
         f"CRITICAL: The camera must be MOVING from the very first frame. No static opening. "
         f"No freeze frames. Continuous motion throughout the entire video. "
         f"{motion_desc} "
         f"Professional studio three-point lighting with soft key light, warm rim light creating "
         f"golden edge highlights, and subtle fill light. Shallow depth of field with creamy bokeh background. "
-        f"Rich environment {color_mood}, soft atmospheric haze adds depth. "
+        f"Clean studio environment {color_mood}. "
         f"Smooth continuous camera motion, no cuts, no jumps. "
         f"The product must remain EXACTLY as shown — do not modify, reshape, or distort it. "
         f"Photorealistic 4K quality, luxury brand commercial aesthetic. "
@@ -199,6 +207,38 @@ def _build_presenter_prompt(product_info: dict, video_duration: int = 30) -> str
         f"The product must look EXACTLY as shown in the reference image — same shape, color, texture. "
         f"Photorealistic 4K quality, professional product review aesthetic. "
         f"No text, no watermarks, no logos, no overlays, no graphics, no split screen."
+    )
+    return prompt
+
+
+def _build_oral_broadcast_prompt(product_info: dict, video_duration: int = 30) -> str:
+    """口播视频风格 prompt — 纯语音讲解，产品图片展示为主（无数字人）"""
+    category = product_info.get("category", "product")
+    product_name = product_info.get("product_name", "")
+    features = product_info.get("features", [])
+    colors = product_info.get("colors", [])
+
+    product_desc = product_name if product_name else category
+    hero_feature = features[0] if features else "product details"
+    second_feature = features[1] if len(features) > 1 else "quality craftsmanship"
+    color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm natural tones"
+
+    prompt = (
+        f"Professional e-commerce product showcase video for {product_desc}. "
+        f"CRITICAL: The camera must be MOVING from the very first frame. No static opening. "
+        f"No freeze frames. Continuous smooth motion throughout. "
+        f"The video focuses ONLY on the product — NO human, NO presenter, NO hands in frame. "
+        f"[0-3s] Dramatic reveal: camera slides in from the side, revealing the product "
+        f"on a clean elevated surface {color_mood}. "
+        f"[3-7s] Detail exploration: smooth slow zoom into {hero_feature}, "
+        f"showcasing texture and craftsmanship at close range. "
+        f"[7-10s] Full reveal: camera pulls back and slowly orbits, "
+        f"showing the complete product from multiple angles. "
+        f"Clean studio environment, professional three-point lighting. "
+        f"Shallow depth of field with soft bokeh background. "
+        f"The product must remain EXACTLY as shown — do not modify or distort it. "
+        f"Photorealistic 4K quality. "
+        f"No text, no watermarks, no logos, no overlays, no humans."
     )
     return prompt
 
@@ -262,6 +302,9 @@ async def generate_video(
     if video_style == "presenter":
         video_prompt = _build_presenter_prompt(product_info, video_duration=video_duration)
         logger.info(f"[VIDEO_GEN] Using PRESENTER style prompt, duration={video_duration}s, length={len(video_prompt)}")
+    elif video_style == "oral_broadcast":
+        video_prompt = _build_oral_broadcast_prompt(product_info, video_duration=video_duration)
+        logger.info(f"[VIDEO_GEN] Using ORAL_BROADCAST style prompt, duration={video_duration}s, length={len(video_prompt)}")
     else:
         video_prompt = _build_cinematic_prompt(product_info, video_duration=video_duration)
         logger.info(f"[VIDEO_GEN] Using PRODUCT style prompt, duration={video_duration}s, length={len(video_prompt)}")
@@ -278,10 +321,19 @@ async def generate_video(
 
     async def _tick_progress():
         p = 89
-        hints = ["AI 渲染画面中...", "视频合成处理中...", "精细优化帧画面...", "即将完成..."]
+        hints = [
+            "AI 正在生成视频帧...",
+            "渲染产品运镜画面中...",
+            "合成光影与动态效果...",
+            "优化视频画面质量...",
+            "精细渲染中，预计还需30秒...",
+            "视频帧合成处理中...",
+            "最终画面优化中...",
+            "即将完成，请稍候...",
+        ]
         while not _progress_done.is_set() and p <= 96:
             try:
-                await asyncio.wait_for(_progress_done.wait(), timeout=6)
+                await asyncio.wait_for(_progress_done.wait(), timeout=8)
                 break  # event set, stop
             except asyncio.TimeoutError:
                 if progress_callback:

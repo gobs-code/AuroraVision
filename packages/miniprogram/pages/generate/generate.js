@@ -11,17 +11,26 @@ Page({
     scrollHeight: 0,
     userInfo: null,
 
-    // Tabs — 6 场景
+    // Tabs — 7 场景
     tabs: [
-      { key: "product_video", label: "带货视频", desc: "确保产品不变形，细节真实，提升转化", badge: "推荐" },
-      { key: "talking_head", label: "口播视频", desc: "数字人分身，多语言多情绪口播" },
+      { key: "product_video", label: "产品展示", desc: "AI 自动生成环绕拍摄·产品特写视频", badge: "推荐" },
+      { key: "talking_head", label: "人物讲解", desc: "AI 生成真人模特手持展示讲解视频" },
+      { key: "oral_broadcast", label: "口播视频", desc: "AI 配音+字幕·纯语音讲解产品视频" },
       { key: "main_image", label: "商品主图", desc: "AI 一键生成 5 套电商主图" },
       { key: "detail_page", label: "详情页", desc: "AI 智能生成详情页模块" },
       { key: "viral_clone", label: "爆款复刻", desc: "分析爆款视频结构，AI 一键复刻同款效果", badge: "HOT" },
       { key: "livestream_clip", label: "引流直播间", desc: "即将上线", badge: "即将上线" },
     ],
     activeTab: "product_video",
-    currentDesc: "确保产品不变形，细节真实，提升转化",
+    currentDesc: "AI 自动生成环绕拍摄·产品特写视频",
+
+    // 视频类型卡片
+    videoTypeCards: [
+      { key: "product_video", icon: "📷", title: "产品展示", desc: "AI 自动生成环绕拍摄·产品特写视频", tags: ["多角度展示", "场景自选", "智能配音"], bg: "card-blue" },
+      { key: "talking_head", icon: "🎤", title: "人物讲解", desc: "AI 生成真人模特手持展示讲解视频", tags: ["自动脚本", "多种人设", "展示方式"], bg: "card-orange" },
+      { key: "oral_broadcast", icon: "🎙️", title: "口播视频", desc: "AI 配音+字幕·纯语音讲解产品视频", tags: ["智能配音", "自动字幕", "多语言"], bg: "card-green" },
+      { key: "viral_clone", icon: "✨", title: "爆款复刻", desc: "分析爆款视频结构·AI 一键复刻同款效果", tags: ["智能分镜", "一键复刻", "风格迁移"], badge: "HOT", bg: "card-pink" },
+    ],
 
     // 图片预览
     previewVisible: false,
@@ -85,6 +94,22 @@ Page({
       { key: "yue", label: "粤语" },
     ],
     targetLanguage: "zh",
+
+    // ── 口播视频（纯语音）：配音风格 ──
+    oralVoiceStyles: [
+      { value: "female_warm", label: "温柔女声", desc: "亲和力强" },
+      { value: "male_deep", label: "磁性男声", desc: "稳重专业" },
+      { value: "female_young", label: "活力少女", desc: "年轻活泼" },
+      { value: "male_young", label: "阳光男声", desc: "清新自然" },
+    ],
+    oralVoiceStyle: "female_warm",
+    // 口播视频：脚本
+    oralScriptSegments: [
+      { key: "hook", label: "开场钩子", icon: "🪝", placeholder: "还在为选XX发愁吗？今天推荐一款...", content: "", enabled: true },
+      { key: "intro", label: "产品介绍", icon: "📦", placeholder: "这款产品采用XXX材质，具有...", content: "", enabled: true },
+      { key: "selling", label: "核心卖点", icon: "⭐", placeholder: "最大的亮点在于...其次...", content: "", enabled: true },
+      { key: "closing", label: "结尾促单", icon: "🛒", placeholder: "现在下单立享优惠，数量有限...", content: "", enabled: true },
+    ],
 
     // ── 品类增强 ──
     categoryOptions: [
@@ -622,10 +647,26 @@ Page({
   // ── 带货视频选项 ──
   selectProductVideoMode(e) { this.setData({ productVideoMode: e.currentTarget.dataset.value }); },
 
-  // ── 口播视频选项 ──
+  // ── 人物讲解选项 ──
   selectAvatarType(e) { this.setData({ avatarType: e.currentTarget.dataset.key }); },
   selectVoiceEmotion(e) { this.setData({ voiceEmotion: e.currentTarget.dataset.key }); },
   selectTargetLanguage(e) { this.setData({ targetLanguage: e.currentTarget.dataset.key }); },
+
+  // ── 口播视频选项 ──
+  selectOralVoiceStyle(e) { this.setData({ oralVoiceStyle: e.currentTarget.dataset.value }); },
+  onOralSegmentInput(e) {
+    const { idx } = e.currentTarget.dataset;
+    const segments = [...this.data.oralScriptSegments];
+    segments[idx].content = e.detail.value;
+    this.setData({ oralScriptSegments: segments });
+  },
+  toggleOralSegment(e) {
+    const { idx } = e.currentTarget.dataset;
+    const segments = [...this.data.oralScriptSegments];
+    segments[idx].enabled = !segments[idx].enabled;
+    if (!segments[idx].enabled) segments[idx].content = "";
+    this.setData({ oralScriptSegments: segments });
+  },
 
   // ── 品类增强 ──
   selectQualityCategory(e) {
@@ -848,7 +889,7 @@ Page({
 
     // 根据场景确定 outputType
     let outputType = activeTab;
-    if (activeTab === "product_video" || activeTab === "talking_head") {
+    if (activeTab === "product_video" || activeTab === "talking_head" || activeTab === "oral_broadcast") {
       outputType = "video";
     }
 
@@ -890,6 +931,15 @@ Page({
         const enabledSegs = this.data.scriptSegments.filter(s => s.enabled && s.content);
         body.script_segments = enabledSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
         body.selling_points = enabledSegs.map(s => `【${s.label}】${s.content}`).join("\n");
+      } else if (activeTab === "oral_broadcast") {
+        body.output_types = ["video"];
+        body.video_duration = videoDuration;
+        body.voice_option = this.data.oralVoiceStyle;
+        body.target_language = this.data.targetLanguage;
+        body.video_style = "oral_broadcast";
+        const oralSegs = this.data.oralScriptSegments.filter(s => s.enabled && s.content);
+        body.script_segments = oralSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
+        body.selling_points = oralSegs.map(s => `【${s.label}】${s.content}`).join("\n");
       } else if (activeTab === "main_image") {
         body.output_types = ["main_image"];
         body.style = style;

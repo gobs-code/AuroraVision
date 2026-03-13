@@ -48,10 +48,11 @@ export interface UploadResponse {
 // ===== Generate =====
 export type OutputType = "main_image" | "detail_page" | "video";
 
-// 6 场景 tab keys
+// 7 场景 tab keys
 export type SceneType =
-  | "product_video"    // 带货视频
-  | "talking_head"     // 口播视频
+  | "product_video"    // 产品展示
+  | "talking_head"     // 人物讲解
+  | "oral_broadcast"   // 口播视频（纯语音讲解）
   | "main_image"       // 商品主图
   | "detail_page"      // 详情页
   | "viral_clone"      // 爆款复刻

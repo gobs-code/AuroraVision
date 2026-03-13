@@ -121,6 +121,99 @@
   color: #aaa;
 }
 
+/* ── 视频类型卡片 ── */
+.video-type-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.video-type-card {
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  border-radius: 20rpx;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.video-type-card-active {
+  box-shadow: 0 0 0 3rpx #6366f1;
+}
+
+.card-blue { background: linear-gradient(135deg, #e0f0ff 0%, #f0f7ff 100%); }
+.card-orange { background: linear-gradient(135deg, #fff0e0 0%, #fff7f0 100%); }
+.card-green { background: linear-gradient(135deg, #e0ffe8 0%, #f0fff4 100%); }
+.card-pink { background: linear-gradient(135deg, #ffe0f0 0%, #fff0f7 100%); }
+
+.vtc-icon {
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.7);
+  border-radius: 16rpx;
+  margin-right: 20rpx;
+}
+
+.vtc-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.vtc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 6rpx;
+}
+
+.vtc-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.vtc-badge {
+  font-size: 18rpx;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6b35, #ff3d71);
+  padding: 2rpx 12rpx;
+  border-radius: 16rpx;
+}
+
+.vtc-desc {
+  font-size: 22rpx;
+  color: #666;
+  margin-bottom: 10rpx;
+  display: block;
+}
+
+.vtc-tags {
+  display: flex;
+  gap: 10rpx;
+  flex-wrap: wrap;
+}
+
+.vtc-tag {
+  font-size: 20rpx;
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.08);
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+}
+
+.vtc-arrow {
+  font-size: 36rpx;
+  color: #ccc;
+  flex-shrink: 0;
+  margin-left: 12rpx;
+}
+
 /* ── 区块 ── */
 .section {
   margin: 16rpx 24rpx;

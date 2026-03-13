@@ -16,6 +16,25 @@ export function formatDate(dateStr: string) {
   });
 }
 
+export function formatRelativeDate(dateStr: string): string {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+  const minutes = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
+
+  if (minutes < 1) return "刚刚";
+  if (minutes < 60) return `${minutes}分钟前`;
+  if (hours < 24) return `${hours}小时前`;
+  if (days < 7) return `${days}天前`;
+
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  return `${m}月${d}日`;
+}
+
 export function getStatusText(status: TaskStatus): string {
   const map: Record<string, string> = {
     pending: "等待中",
@@ -42,8 +61,9 @@ export function getStatusColor(status: TaskStatus): string {
 
 // 场景配置
 export const SCENE_TABS: { key: SceneType; label: string; desc: string; badge?: string; icon: string }[] = [
-  { key: "product_video", label: "带货视频", desc: "确保产品不变形，细节真实，提升转化", icon: "shopping-bag", badge: "推荐" },
-  { key: "talking_head", label: "口播视频", desc: "数字人分身，多语言多情绪口播", icon: "mic" },
+  { key: "product_video", label: "产品展示", desc: "AI 自动生成环绕拍摄·产品特写视频", icon: "shopping-bag", badge: "推荐" },
+  { key: "talking_head", label: "人物讲解", desc: "AI 生成真人模特手持展示讲解视频", icon: "mic" },
+  { key: "oral_broadcast", label: "口播视频", desc: "AI 配音+字幕·纯语音讲解产品视频", icon: "volume" },
   { key: "main_image", label: "商品主图", desc: "AI 一键生成 5 套电商主图", icon: "image" },
   { key: "detail_page", label: "详情页", desc: "AI 智能生成详情页模块", icon: "file-text" },
   { key: "viral_clone", label: "爆款复刻", desc: "分析爆款视频结构，AI 一键复刻同款效果", icon: "copy", badge: "HOT" },

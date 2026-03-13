@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Image, Loader2, Clock, ArrowRight, History, Sparkles, Search, X, FileText, Film, LayoutGrid } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
-import { formatDate, getStatusText, getStatusColor, cn } from "@auroravision/shared/utils";
+import { formatRelativeDate, getStatusText, getStatusColor, cn } from "@auroravision/shared/utils";
 import type { HistoryItem } from "@auroravision/shared/types";
 import toast from "react-hot-toast";
 
@@ -199,7 +199,7 @@ export default function HistoryPage() {
                       )}
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {formatDate(item.created_at)}
+                        {formatRelativeDate(item.created_at)}
                       </span>
                     </div>
                   </div>
