@@ -144,54 +144,63 @@ class GeminiProvider(AIProvider):
             return self._fallback_analysis(selling_points)
 
     async def generate_image(self, prompt: str, ref_image_url: Optional[str] = None, size: str = "1024*1024") -> str:
-        """Use Imagen 3 to generate an image. Returns a URL to the generated image."""
-        try:
-            logger.info(f"[IMAGEN] Generating image: prompt={prompt[:80]}..., size={size}")
+        """Use Imagen 3 to generate an image with retry logic. Returns a URL to the generated image."""
+        MAX_RETRIES = 3
 
-            # Imagen 3 accepts aspect ratio, not pixel sizes
-            w, h = size.split("*")
-            w, h = int(w), int(h)
-            if w == h:
-                aspect_ratio = "1:1"
-            elif w > h:
-                aspect_ratio = "16:9"
-            else:
-                aspect_ratio = "9:16"
+        # Imagen 3 accepts aspect ratio, not pixel sizes
+        w, h = size.split("*")
+        w, h = int(w), int(h)
+        if w == h:
+            aspect_ratio = "1:1"
+        elif w > h:
+            aspect_ratio = "16:9"
+        else:
+            aspect_ratio = "9:16"
 
-            response = await asyncio.to_thread(
-                self.client.models.generate_images,
-                model=self.image_model,
-                prompt=prompt,
-                config=types.GenerateImagesConfig(
-                    number_of_images=1,
-                    aspect_ratio=aspect_ratio,
-                    negative_prompt="fantasy, sci-fi, particles, sparkles, golden dust, light rays, fog, mist, smoke, dreamy, magical, ethereal, surreal, CG rendering, 3D graphics, neon, holographic, cosmic, sunset glow, lens flare, bokeh orbs, volumetric lighting",
-                ),
-            )
+        for attempt in range(MAX_RETRIES):
+            try:
+                logger.info(f"[IMAGEN] Generating image (attempt {attempt+1}/{MAX_RETRIES}): prompt={prompt[:80]}..., size={size}")
 
-            if response and response.generated_images:
-                # Save image to local file and return file URL
-                img_bytes = response.generated_images[0].image.image_bytes
-                save_dir = os.path.join("./generated", "_temp_images")
-                os.makedirs(save_dir, exist_ok=True)
-                filename = f"{uuid.uuid4()}.png"
-                filepath = os.path.join(save_dir, filename)
-                with open(filepath, "wb") as f:
-                    f.write(img_bytes)
+                response = await asyncio.to_thread(
+                    self.client.models.generate_images,
+                    model=self.image_model,
+                    prompt=prompt,
+                    config=types.GenerateImagesConfig(
+                        number_of_images=1,
+                        aspect_ratio=aspect_ratio,
+                        negative_prompt="fantasy, sci-fi, particles, sparkles, golden dust, light rays, fog, mist, smoke, dreamy, magical, ethereal, surreal, CG rendering, 3D graphics, neon, holographic, cosmic, sunset glow, lens flare, bokeh orbs, volumetric lighting",
+                    ),
+                )
 
-                # Return as file:// URL for internal use, or serve via API
-                url = f"/api/generated/_temp_images/{filename}"
-                logger.info(f"[IMAGEN] Generated image saved: {filepath}")
-                return f"file://{os.path.abspath(filepath)}"
-            else:
-                logger.error("[IMAGEN] No images in response")
+                if response and response.generated_images:
+                    # Save image to local file and return file URL
+                    img_bytes = response.generated_images[0].image.image_bytes
+                    save_dir = os.path.join("./generated", "_temp_images")
+                    os.makedirs(save_dir, exist_ok=True)
+                    filename = f"{uuid.uuid4()}.png"
+                    filepath = os.path.join(save_dir, filename)
+                    with open(filepath, "wb") as f:
+                        f.write(img_bytes)
+
+                    logger.info(f"[IMAGEN] Generated image saved: {filepath}")
+                    return f"file://{os.path.abspath(filepath)}"
+                else:
+                    logger.warning(f"[IMAGEN] No images in response (attempt {attempt+1})")
+                    if attempt < MAX_RETRIES - 1:
+                        await asyncio.sleep(2 * (attempt + 1))  # 2s, 4s backoff
+                        continue
+                    return ""
+
+            except Exception as e:
+                logger.error(f"[IMAGEN] Generation error (attempt {attempt+1}): {e}")
+                if attempt < MAX_RETRIES - 1:
+                    await asyncio.sleep(2 * (attempt + 1))
+                    continue
+                import traceback
+                logger.error(traceback.format_exc())
                 return ""
 
-        except Exception as e:
-            logger.error(f"[IMAGEN] Generation error: {e}")
-            import traceback
-            logger.error(traceback.format_exc())
-            return ""
+        return ""
 
     async def generate_background(self, base_image_url: str, ref_prompt: str, n: int = 1, **kwargs) -> list[str]:
         """Generate product with new background.
