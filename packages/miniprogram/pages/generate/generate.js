@@ -54,13 +54,15 @@ Page({
 
   switchTab(e) {
     const key = e.currentTarget.dataset.key;
-    const tab = this.data.tabs.find((t) => t.key === key);
-    this.setData({ activeTab: key, currentDesc: tab?.desc || "" });
 
-    // 非短视频 tab 直接跳转表单页
+    // 商品主图/详情页：直接跳转表单页
     if (key === "main_image" || key === "detail_page") {
       wx.navigateTo({ url: `/pages/generate-form/generate-form?sceneType=${key}` });
+      return;
     }
+
+    const tab = this.data.tabs.find((t) => t.key === key);
+    this.setData({ activeTab: key, currentDesc: tab?.desc || "" });
   },
 
   selectVideoType(e) {
