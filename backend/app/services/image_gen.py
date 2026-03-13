@@ -14,7 +14,7 @@ from app.config import get_settings
 logger = logging.getLogger("image_gen")
 settings = get_settings()
 
-MAX_MAIN_IMAGES = 5
+MAX_MAIN_IMAGES = 6
 
 # ── 违禁词过滤：清理 AI 返回的 bg_prompt 中的科幻/梦幻元素 ──
 import re as _re
