@@ -339,6 +339,8 @@ if [ -n "$BACKEND_CONTAINER" ]; then
   MIGRATIONS=(
     "ALTER TABLE tasks ADD COLUMN task_type VARCHAR(20) DEFAULT 'generate'"
     "ALTER TABLE tasks ADD COLUMN progress INTEGER DEFAULT 0"
+    "ALTER TABLE tasks ADD COLUMN scene_type VARCHAR(30) DEFAULT 'main_image'"
+    "ALTER TABLE tasks ADD COLUMN extra_config TEXT DEFAULT '{}'"
   )
 
   for sql in "${MIGRATIONS[@]}"; do
