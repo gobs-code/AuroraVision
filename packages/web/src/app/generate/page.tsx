@@ -10,15 +10,15 @@ import {
   Layers, Play, Music, Mic, Clock,
   LayoutList, Hash, Palette, Target, FileImage,
   ChevronRight, Crown, Wand2,
-  ShoppingBag, Radio, Copy, Globe, Video,
+  Copy, Globe, Video,
   RotateCw, ZoomIn, PlayCircle, Home, Package,
-  Link as LinkIcon, Volume2, Languages,
+  Link as LinkIcon, Languages,
   RefreshCw, Eye,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
 import {
-  cn, STYLES, PLATFORMS, GENERATE_COST, SCENE_TABS,
+  cn, STYLES, PLATFORMS, GENERATE_COST,
   EMOTION_OPTIONS, LANGUAGE_OPTIONS, AVATAR_OPTIONS,
   PRODUCT_VIDEO_MODES, CATEGORY_OPTIONS, VIDEO_PLATFORMS,
 } from "@auroravision/shared/utils";
@@ -31,17 +31,6 @@ interface UploadedImage {
   url: string;
   uploading: boolean;
 }
-
-/* ─── Scene Tab Icons ─── */
-const SCENE_ICONS: Record<string, any> = {
-  "shopping-bag": ShoppingBag,
-  mic: Mic,
-  volume: Volume2,
-  image: Image,
-  "file-text": FileText,
-  copy: Copy,
-  radio: Radio,
-};
 
 /* ─── Style Config ─── */
 const STYLE_PRESETS = [
@@ -126,8 +115,12 @@ export default function GeneratePage() {
   const router = useRouter();
   const { user } = useAuthStore();
 
-  // ── Scene tab ──
-  const [activeScene, setActiveScene] = useState<SceneType>("product_video");
+  // ── Scene tab (3 parent tabs) ──
+  const [activeTab, setActiveTab] = useState<"short_video" | "main_image" | "detail_page">("short_video");
+  const [activeVideoType, setActiveVideoType] = useState<SceneType | "">("");
+
+  // Derived: actual scene type for generation
+  const activeScene: SceneType | "" = activeTab === "short_video" ? activeVideoType : activeTab as SceneType;
 
   // ── Common state ──
   const [images, setImages] = useState<UploadedImage[]>([]);
@@ -355,15 +348,15 @@ export default function GeneratePage() {
   // ── Can generate ──
   const canGenerate = (() => {
     if (generating) return false;
+    if (!activeScene) return false;
     if (activeScene === "viral_clone") return cloneAnalyzed;
-    if (activeScene === "livestream_clip") return false;
     return images.length > 0 && !images.some(i => i.uploading);
   })();
 
   // ── Generate ──
   const handleGenerate = async () => {
     if (!user) { toast.error("请先登录"); router.push("/login"); return; }
-    if (!canGenerate) return;
+    if (!canGenerate || !activeScene) return;
     setGenerating(true);
 
     const taskId = crypto.randomUUID();
@@ -454,8 +447,8 @@ export default function GeneratePage() {
   };
 
   // ── Render helpers ──
-  const needsImages = activeScene !== "viral_clone" && activeScene !== "livestream_clip";
-  const needsSellingPoints = activeScene !== "viral_clone" && activeScene !== "livestream_clip" && activeScene !== "talking_head";
+  const needsImages = !!activeScene && activeScene !== "viral_clone";
+  const needsSellingPoints = !!activeScene && activeScene !== "viral_clone" && activeScene !== "talking_head";
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
@@ -470,75 +463,94 @@ export default function GeneratePage() {
         </div>
       </div>
 
-      {/* ═══ Scene Tabs (horizontal scroll) ═══ */}
+      {/* ═══ Scene Tabs (3 parent tabs: 短视频 | 商品主图 | 详情页) ═══ */}
       <div className="sticky top-0 z-30 bg-white border-b border-gray-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-          <div className="flex gap-1 overflow-x-auto py-2 scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0">
-            {SCENE_TABS.map(tab => {
-              const Icon = SCENE_ICONS[tab.icon] || Film;
-              const isActive = activeScene === tab.key;
-              const isDisabled = tab.key === "livestream_clip";
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => !isDisabled && setActiveScene(tab.key as SceneType)}
-                  disabled={isDisabled}
-                  className={cn(
-                    "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0",
-                    isActive
-                      ? "bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-lg shadow-violet-500/20"
-                      : isDisabled
-                        ? "text-gray-300 cursor-not-allowed"
-                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                  {tab.badge && (
-                    <span className={cn(
-                      "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
-                      isActive ? "bg-white/20" :
-                        tab.badge === "HOT" ? "bg-red-100 text-red-600" :
-                          tab.badge === "即将上线" ? "bg-gray-100 text-gray-400" :
-                            "bg-violet-100 text-violet-600"
-                    )}>
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          <div className="flex justify-center gap-2 py-2">
+            {([
+              { key: "short_video" as const, label: "短视频", badge: "热门", desc: "AI 智能生成电商短视频" },
+              { key: "main_image" as const, label: "商品主图", desc: "AI 一键生成 5 套电商主图" },
+              { key: "detail_page" as const, label: "详情页", desc: "AI 智能生成详情页模块" },
+            ]).map(tab => (
+              <button
+                key={tab.key}
+                onClick={() => { setActiveTab(tab.key); if (tab.key !== "short_video") setActiveVideoType(""); }}
+                className={cn(
+                  "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200",
+                  activeTab === tab.key
+                    ? "bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-lg shadow-violet-500/20"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                )}
+              >
+                <span>{tab.label}</span>
+                {tab.badge && (
+                  <span className={cn(
+                    "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
+                    activeTab === tab.key ? "bg-white/20" : "bg-red-100 text-red-600"
+                  )}>
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
-          <p className="text-xs text-gray-400 pb-2">
-            {SCENE_TABS.find(t => t.key === activeScene)?.desc}
+          <p className="text-xs text-gray-400 pb-2 text-center">
+            {activeTab === "short_video" ? "AI 智能生成电商短视频" :
+             activeTab === "main_image" ? "AI 一键生成 5 套电商主图" : "AI 智能生成详情页模块"}
           </p>
         </div>
       </div>
 
       {/* ═══ Main Content ═══ */}
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6">
-        {/* Livestream coming soon */}
-        {activeScene === "livestream_clip" && (
-          <div className="text-center py-24">
-            <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-purple-100 to-indigo-100 flex items-center justify-center mx-auto mb-6">
-              <Radio className="w-12 h-12 text-purple-400" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">引流直播间</h2>
-            <p className="text-gray-500 mb-2">实时生成直播高光片段，自动添加引导，提升直播间流量</p>
-            <div className="inline-flex items-center gap-2 bg-purple-50 text-purple-600 px-4 py-2 rounded-full text-sm font-medium">
-              <Sparkles className="w-4 h-4" />
-              功能开发中，敬请期待
-            </div>
+        {/* Video Type Cards (shown when 短视频 tab is active) */}
+        {activeTab === "short_video" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            {([
+              { key: "product_video" as SceneType, icon: "📷", title: "产品展示", desc: "AI 自动生成环绕拍摄·产品特写视频", tags: ["多角度展示", "场景自选", "智能配音"], gradient: "from-blue-50 to-blue-100/50", borderColor: "border-blue-200", activeBorder: "ring-blue-500" },
+              { key: "talking_head" as SceneType, icon: "🎤", title: "人物讲解", desc: "AI 生成真人模特手持展示讲解视频", tags: ["自动脚本", "多种人设", "展示方式"], gradient: "from-orange-50 to-orange-100/50", borderColor: "border-orange-200", activeBorder: "ring-orange-500" },
+              { key: "oral_broadcast" as SceneType, icon: "🎙️", title: "口播视频", desc: "AI 配音+字幕·纯语音讲解产品视频", tags: ["智能配音", "自动字幕", "多语言"], gradient: "from-emerald-50 to-emerald-100/50", borderColor: "border-emerald-200", activeBorder: "ring-emerald-500" },
+              { key: "viral_clone" as SceneType, icon: "✨", title: "爆款复刻", desc: "分析爆款视频结构·AI 一键复刻同款效果", tags: ["智能分镜", "一键复刻", "风格迁移"], badge: "HOT", gradient: "from-pink-50 to-pink-100/50", borderColor: "border-pink-200", activeBorder: "ring-pink-500" },
+            ]).map(card => (
+              <button
+                key={card.key}
+                onClick={() => setActiveVideoType(card.key)}
+                className={cn(
+                  "flex items-center gap-4 p-5 rounded-2xl border-2 transition-all text-left",
+                  `bg-gradient-to-r ${card.gradient}`,
+                  activeVideoType === card.key
+                    ? `${card.borderColor} ring-2 ${card.activeBorder} shadow-md`
+                    : `${card.borderColor} hover:shadow-md`
+                )}
+              >
+                <div className="w-14 h-14 rounded-xl bg-white/70 flex items-center justify-center text-3xl flex-shrink-0">
+                  {card.icon}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-bold text-gray-800">{card.title}</span>
+                    {card.badge && <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-red-100 text-red-600">{card.badge}</span>}
+                  </div>
+                  <p className="text-xs text-gray-500 mb-2">{card.desc}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {card.tags.map(tag => (
+                      <span key={tag} className="text-[10px] px-2 py-0.5 rounded bg-violet-50 text-violet-600">{tag}</span>
+                    ))}
+                  </div>
+                </div>
+                <ChevronRight className="w-5 h-5 text-gray-300 flex-shrink-0" />
+              </button>
+            ))}
           </div>
         )}
 
-        {activeScene !== "livestream_clip" && (
+        {(activeVideoType || activeTab === "main_image" || activeTab === "detail_page") && (
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
             {/* ═══ Left Column: Inputs (3 cols) ═══ */}
             <div className="lg:col-span-3 space-y-5">
 
               {/* ── Multi-modal Input: Link ── */}
-              {(activeScene === "product_video" || activeScene === "talking_head") && (
+              {(activeVideoType === "product_video" || activeVideoType === "talking_head") && (
                 <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
                   <div className="flex items-center gap-2 mb-3">
                     <LinkIcon className="w-4 h-4 text-gray-400" />
@@ -1246,10 +1258,10 @@ export default function GeneratePage() {
               )}
 
               {/* ═══ Generate Button ═══ */}
-              {activeScene !== "livestream_clip" && (
+              {activeScene && (
                 <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
                   <p className="text-[10px] text-gray-400 text-center mb-3">本内容由 AI 生成，仅供参考</p>
-                  {activeScene === "viral_clone" ? (
+                  {activeVideoType === "viral_clone" ? (
                     <button
                       onClick={handleCloneGenerate}
                       disabled={!cloneAnalyzed || generating}

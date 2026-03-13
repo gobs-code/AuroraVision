@@ -69,6 +69,12 @@
   padding: 0 24rpx;
 }
 
+.tabs-bar-center {
+  display: flex;
+  justify-content: center;
+  padding: 0 24rpx;
+}
+
 .tab {
   display: inline-flex;
   align-items: center;

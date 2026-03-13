@@ -13,27 +13,25 @@
 
   <scroll-view scroll-y class="main-scroll" style="height: {{scrollHeight}}px;">
 
-    <!-- Tab — 7 场景横向滚动 -->
+    <!-- Tab — 3 大类（短视频 | 商品主图 | 详情页）-->
     <view class="tabs-wrap">
-      <scroll-view scroll-x class="tabs-scroll" enhanced show-scrollbar="{{false}}">
-        <view class="tabs-bar">
-          <view wx:for="{{tabs}}" wx:key="key"
-            class="tab {{activeTab === item.key ? 'tab-active' : ''}} {{item.key === 'livestream_clip' ? 'tab-disabled' : ''}}"
-            bindtap="switchTab" data-key="{{item.key}}">
-            <text class="tab-label">{{item.label}}</text>
-            <text wx:if="{{item.badge}}" class="tab-badge {{activeTab === item.key ? 'tab-badge-active' : ''}}">{{item.badge}}</text>
-          </view>
+      <view class="tabs-bar tabs-bar-center">
+        <view wx:for="{{tabs}}" wx:key="key"
+          class="tab {{activeTab === item.key ? 'tab-active' : ''}}"
+          bindtap="switchTab" data-key="{{item.key}}">
+          <text class="tab-label">{{item.label}}</text>
+          <text wx:if="{{item.badge}}" class="tab-badge {{activeTab === item.key ? 'tab-badge-active' : ''}}">{{item.badge}}</text>
         </view>
-      </scroll-view>
+      </view>
       <text class="tab-desc">{{currentDesc}}</text>
     </view>
 
-    <!-- ==================== 视频类型选择卡片 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video' || activeTab === 'talking_head' || activeTab === 'oral_broadcast' || activeTab === 'viral_clone'}}">
+    <!-- ==================== 短视频：视频类型选择卡片 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'short_video'}}">
       <view class="video-type-cards">
         <view wx:for="{{videoTypeCards}}" wx:key="key"
-          class="video-type-card {{item.bg}} {{activeTab === item.key ? 'video-type-card-active' : ''}}"
-          bindtap="switchTab" data-key="{{item.key}}">
+          class="video-type-card {{item.bg}} {{activeVideoType === item.key ? 'video-type-card-active' : ''}}"
+          bindtap="selectVideoType" data-key="{{item.key}}">
           <view class="vtc-icon">{{item.icon}}</view>
           <view class="vtc-content">
             <view class="vtc-title-row">
@@ -50,18 +48,8 @@
       </view>
     </view>
 
-    <!-- ==================== 引流直播间 — 即将上线占位 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'livestream_clip'}}">
-      <view class="coming-soon-wrap">
-        <text class="coming-soon-icon">🎬</text>
-        <text class="coming-soon-title">引流直播间</text>
-        <text class="coming-soon-desc">AI 智能生成直播引流短视频，敬请期待</text>
-        <view class="coming-soon-badge">即将上线</view>
-      </view>
-    </view>
-
-    <!-- ==================== 图片上传（产品展示、人物讲解、口播视频、主图、详情页）==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video' || activeTab === 'talking_head' || activeTab === 'oral_broadcast' || activeTab === 'main_image' || activeTab === 'detail_page'}}">
+    <!-- ==================== 图片上传（视频子类型已选 or 主图 or 详情页）==================== -->
+    <view class="section" wx:if="{{activeVideoType || activeTab === 'main_image' || activeTab === 'detail_page'}}">
       <view class="section-header">
         <text class="section-title">商品图片</text>
         <text class="section-counter">{{images.length}}/5</text>
@@ -86,7 +74,7 @@
     </view>
 
     <!-- ==================== 带货视频：参考视频链接 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video'}}">
       <view class="section-header">
         <text class="section-title">参考视频</text>
         <text class="section-optional">选填</text>
@@ -96,7 +84,7 @@
     </view>
 
     <!-- ==================== 带货视频：参考商品链接 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video'}}">
       <view class="section-header">
         <text class="section-title">商品链接</text>
         <text class="section-optional">选填，可自动提取卖点</text>
@@ -106,7 +94,7 @@
     </view>
 
     <!-- ==================== 口播视频：分段式脚本编辑器 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'talking_head'}}">
+    <view class="section" wx:if="{{activeVideoType === 'talking_head'}}">
       <view class="section-header">
         <text class="section-title">讲解脚本</text>
         <text class="section-subtitle">按段落组织你的讲解内容</text>
@@ -156,14 +144,14 @@
     </view>
 
     <!-- ==================== 卖点/文案（带货视频、主图、详情页）==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video' || activeTab === 'main_image' || activeTab === 'detail_page'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video' || activeTab === 'main_image' || activeTab === 'detail_page'}}">
       <view class="section-header">
-        <text class="section-title">{{activeTab === 'product_video' ? '视频文案' : '商品卖点'}}</text>
+        <text class="section-title">{{activeVideoType === 'product_video' ? '视频文案' : '商品卖点'}}</text>
         <text wx:if="{{sellingPoints}}" class="section-clear" bindtap="clearSellingPoints">清空</text>
         <text wx:else class="section-optional">{{analyzing ? '' : (images.length > 0 ? '上传图片后自动识别' : '选填')}}</text>
       </view>
       <!-- AI 文案生成进度条 -->
-      <view wx:if="{{analyzing && activeTab !== 'talking_head'}}" class="ai-progress-wrap">
+      <view wx:if="{{analyzing && activeVideoType !== 'talking_head'}}" class="ai-progress-wrap">
         <view class="ai-progress-header">
           <view class="ai-progress-label">
             <text class="ai-progress-dot"></text>
@@ -191,7 +179,7 @@
     </view>
 
     <!-- ==================== 带货视频：拍摄模式 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video'}}">
       <view class="section-header"><text class="section-title">拍摄模式</text></view>
       <view class="pv-mode-list">
         <view wx:for="{{productVideoModes}}" wx:key="value"
@@ -205,7 +193,7 @@
     </view>
 
     <!-- ==================== 带货视频：商品品类 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video'}}">
       <view class="section-header">
         <text class="section-title">商品品类</text>
         <text class="section-optional">选填，优化生成效果</text>
@@ -220,7 +208,7 @@
     </view>
 
     <!-- ==================== 带货视频：视频时长 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video'}}">
       <view class="section-header"><text class="section-title">视频时长</text></view>
       <view class="duration-row">
         <view wx:for="{{durations}}" wx:key="value"
@@ -233,7 +221,7 @@
     </view>
 
     <!-- ==================== 带货视频：配音选择 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video'}}">
       <view class="section-header"><text class="section-title">配音选择</text></view>
       <view class="voice-row">
         <view wx:for="{{voiceOptions}}" wx:key="value"
@@ -243,7 +231,7 @@
     </view>
 
     <!-- ==================== 带货视频：适用平台 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video'}}">
+    <view class="section" wx:if="{{activeVideoType === 'product_video'}}">
       <view class="section-header"><text class="section-title">适用平台</text></view>
       <view class="vplatform-row">
         <view wx:for="{{videoPlatforms}}" wx:key="key"
@@ -256,7 +244,7 @@
     </view>
 
     <!-- ==================== 口播视频：数字人形象 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'talking_head'}}">
+    <view class="section" wx:if="{{activeVideoType === 'talking_head'}}">
       <view class="section-header"><text class="section-title">数字人形象</text></view>
       <view class="avatar-grid">
         <view wx:for="{{avatarOptions}}" wx:key="key"
@@ -269,7 +257,7 @@
     </view>
 
     <!-- ==================== 口播视频：情绪风格 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'talking_head'}}">
+    <view class="section" wx:if="{{activeVideoType === 'talking_head'}}">
       <view class="section-header"><text class="section-title">情绪风格</text></view>
       <view class="emotion-tags">
         <view wx:for="{{emotionOptions}}" wx:key="key"
@@ -281,7 +269,7 @@
     </view>
 
     <!-- ==================== 口播视频：语言选择 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'talking_head'}}">
+    <view class="section" wx:if="{{activeVideoType === 'talking_head'}}">
       <view class="section-header"><text class="section-title">语言选择</text></view>
       <view class="lang-tags">
         <view wx:for="{{languageOptions}}" wx:key="key"
@@ -293,7 +281,7 @@
     </view>
 
     <!-- ==================== 口播视频：展示方式 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'talking_head'}}">
+    <view class="section" wx:if="{{activeVideoType === 'talking_head'}}">
       <view class="section-header"><text class="section-title">展示方式</text></view>
       <view class="presenter-row">
         <view wx:for="{{presenterStyles}}" wx:key="value"
@@ -307,7 +295,7 @@
     </view>
 
     <!-- ==================== 人物讲解：视频时长 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'talking_head'}}">
+    <view class="section" wx:if="{{activeVideoType === 'talking_head'}}">
       <view class="section-header"><text class="section-title">视频时长</text></view>
       <view class="duration-row">
         <view wx:for="{{durations}}" wx:key="value"
@@ -320,7 +308,7 @@
     </view>
 
     <!-- ==================== 口播视频：讲解脚本 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+    <view class="section" wx:if="{{activeVideoType === 'oral_broadcast'}}">
       <view class="section-header">
         <text class="section-title">讲解脚本</text>
         <text class="section-subtitle">AI 将根据脚本生成配音视频</text>
@@ -352,7 +340,7 @@
     </view>
 
     <!-- ==================== 口播视频：卖点文案 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+    <view class="section" wx:if="{{activeVideoType === 'oral_broadcast'}}">
       <view class="section-header">
         <text class="section-title">商品卖点</text>
         <text wx:if="{{sellingPoints}}" class="section-clear" bindtap="clearSellingPoints">清空</text>
@@ -363,7 +351,7 @@
     </view>
 
     <!-- ==================== 口播视频：配音风格 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+    <view class="section" wx:if="{{activeVideoType === 'oral_broadcast'}}">
       <view class="section-header"><text class="section-title">配音风格</text></view>
       <view class="avatar-grid">
         <view wx:for="{{oralVoiceStyles}}" wx:key="value"
@@ -376,7 +364,7 @@
     </view>
 
     <!-- ==================== 口播视频：语言 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+    <view class="section" wx:if="{{activeVideoType === 'oral_broadcast'}}">
       <view class="section-header"><text class="section-title">语言选择</text></view>
       <view class="lang-tags">
         <view wx:for="{{languageOptions}}" wx:key="key"
@@ -388,7 +376,7 @@
     </view>
 
     <!-- ==================== 口播视频：视频时长 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+    <view class="section" wx:if="{{activeVideoType === 'oral_broadcast'}}">
       <view class="section-header"><text class="section-title">视频时长</text></view>
       <view class="duration-row">
         <view wx:for="{{durations}}" wx:key="value"
@@ -469,7 +457,7 @@
     </view>
 
     <!-- ==================== 爆款复刻：视频输入 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'viral_clone'}}">
+    <view class="section" wx:if="{{activeVideoType === 'viral_clone'}}">
       <view class="section-header"><text class="section-title">视频来源</text></view>
 
       <!-- 粘贴链接 -->
@@ -498,7 +486,7 @@
     </view>
 
     <!-- ==================== 爆款复刻：分镜预览 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'viral_clone' && cloneAnalyzed}}">
+    <view class="section" wx:if="{{activeVideoType === 'viral_clone' && cloneAnalyzed}}">
       <view class="section-header">
         <text class="section-title">分镜预览</text>
         <text class="clone-shots-badge">{{cloneTotalShots}}个镜头</text>
@@ -561,11 +549,11 @@
     </view>
 
     <!-- ==================== 生成按钮 ==================== -->
-    <view class="generate-section" wx:if="{{activeTab !== 'livestream_clip'}}">
+    <view class="generate-section" wx:if="{{activeVideoType || activeTab === 'main_image' || activeTab === 'detail_page'}}">
       <text class="ai-disclaimer">本内容由 AI 生成，仅供参考</text>
 
       <!-- 爆款复刻模式的生成按钮 -->
-      <block wx:if="{{activeTab === 'viral_clone'}}">
+      <block wx:if="{{activeVideoType === 'viral_clone'}}">
         <button class="btn-generate {{cloneAnalyzed ? '' : 'btn-disabled'}} {{btnTapped ? 'btn-tapped' : ''}}"
           bindtap="handleCloneGenerate" disabled="{{!cloneAnalyzed || generating}}">
           <text>开始爆款复刻</text>
