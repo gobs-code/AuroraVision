@@ -33,3 +33,18 @@ async def get_db():
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # ── 自动迁移：为已有表补充新增列（SQLite 不支持 ALTER COLUMN，只能 ADD） ──
+    _migrations = [
+        ("tasks", "scene_type", "VARCHAR(30) DEFAULT 'main_image'"),
+        ("tasks", "extra_config", "TEXT DEFAULT '{}'"),
+    ]
+    async with engine.begin() as conn:
+        for table, column, col_type in _migrations:
+            try:
+                from sqlalchemy import text
+                await conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}"))
+                import logging
+                logging.getLogger("database").info(f"[MIGRATION] Added column {table}.{column}")
+            except Exception:
+                pass  # Column already exists, skip
