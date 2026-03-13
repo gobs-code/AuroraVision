@@ -192,6 +192,9 @@ Page({
     }
   },
 
+  _pollFailCount: 0,   // 连续网络失败计数
+  _MAX_POLL_FAILS: 5,  // 最多容忍连续失败次数
+
   _poll() {
     const { taskId } = this.data;
     if (!taskId) return;
@@ -199,7 +202,11 @@ Page({
     wx.request({
       url: `${app.globalData.apiBaseURL}/tasks/${taskId}`,
       header: { Authorization: `Bearer ${app.globalData.token}` },
+      timeout: 10000,  // 10秒超时
       success: (res) => {
+        // 请求成功，重置失败计数
+        this._pollFailCount = 0;
+
         if (res.statusCode === 401) {
           this._stopPolling();
           this._stopTipRotation();
@@ -266,6 +273,36 @@ Page({
             });
           }
         }
+      },
+      fail: (err) => {
+        // 网络错误（连接断开、超时等）
+        this._pollFailCount = (this._pollFailCount || 0) + 1;
+        console.warn(`[POLL] Network error #${this._pollFailCount}:`, err.errMsg);
+
+        if (this._pollFailCount >= this._MAX_POLL_FAILS) {
+          // 连续5次失败，停止轮询，提示用户
+          this._stopPolling();
+          this._stopTipRotation();
+          const tc = this.data.mainImages.length + this.data.detailImages.length + (this.data.videoUrl ? 1 : 0);
+          if (tc > 0) {
+            // 已有部分结果，展示出来
+            this.setData({
+              status: "success",
+              progress: 100,
+              totalCount: tc,
+              noResults: false,
+              mainPlaceholders: [],
+              detailPlaceholders: [],
+            });
+            wx.showToast({ title: "网络波动，已展示已有结果", icon: "none", duration: 3000 });
+          } else {
+            this.setData({
+              status: "failed",
+              errorMsg: "网络连接失败，请检查网络后重试",
+            });
+          }
+        }
+        // 未达上限则继续轮询（下次 interval 自动触发）
       },
     });
   },
