@@ -59,11 +59,9 @@ Page({
     const tab = this.data.tabs.find((t) => t.key === key);
     this.setData({ activeTab: key, currentDesc: tab?.desc || "" });
 
-    // 商品主图/详情页：切换高亮后跳转表单页
+    // 商品主图/详情页：直接跳转表单页
     if (key === "main_image" || key === "detail_page") {
-      setTimeout(() => {
-        wx.navigateTo({ url: `/pages/generate-form/generate-form?sceneType=${key}` });
-      }, 150);
+      wx.navigateTo({ url: `/pages/generate-form/generate-form?sceneType=${key}` });
     }
   },
 
