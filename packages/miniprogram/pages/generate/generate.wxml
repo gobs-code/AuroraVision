@@ -18,6 +18,7 @@
       <view class="tabs-bar">
         <view wx:for="{{tabs}}" wx:key="key"
           class="tab {{activeTab === item.key ? 'tab-active' : ''}}"
+          hover-class="tab-hover" hover-stay-time="100"
           bindtap="switchTab" data-key="{{item.key}}">
           <text class="tab-label">{{item.label}}</text>
           <text wx:if="{{item.badge}}" class="tab-badge {{activeTab === item.key ? 'tab-badge-active' : ''}}">{{item.badge}}</text>
