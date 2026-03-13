@@ -9,11 +9,6 @@
       <view class="menu-line"></view>
     </view>
     <text class="topbar-title">AuroraVision</text>
-    <view class="result-btn" hover-class="result-btn-hover" hover-stay-time="100"
-      bindtap="goHistory" style="right: {{navBarPaddingRight + 12}}px;">
-      <view class="result-btn-icon">📋</view>
-      <text class="result-btn-text">结果</text>
-    </view>
   </view>
 
   <scroll-view scroll-y class="main-scroll" style="height: {{scrollHeight}}px;">
@@ -198,6 +193,12 @@
 
     <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
   </scroll-view>
+
+  <!-- ═══ 悬浮查看结果按钮 ═══ -->
+  <view class="fab-result" hover-class="fab-result-hover" hover-stay-time="120" bindtap="goHistory">
+    <view class="fab-result-icon">📋</view>
+    <text class="fab-result-label">生成结果</text>
+  </view>
 
   <!-- ═══ 自定义全屏图片预览器 ═══ -->
   <view wx:if="{{previewVisible}}" class="img-preview-mask" catchtap="closePreview">

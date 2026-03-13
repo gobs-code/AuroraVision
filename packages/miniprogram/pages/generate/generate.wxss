@@ -48,32 +48,34 @@
   letter-spacing: 1rpx;
 }
 
-/* ── 查看结果按钮 ── */
-.result-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+/* ── 悬浮查看结果按钮 ── */
+.fab-result {
+  position: fixed;
+  right: 32rpx;
+  bottom: calc(120rpx + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  gap: 6rpx;
-  padding: 8rpx 20rpx;
-  border-radius: 28rpx;
-  background: linear-gradient(135deg, #f0edff, #e8e5ff);
-  z-index: 2;
+  gap: 8rpx;
+  padding: 20rpx 28rpx;
+  border-radius: 40rpx;
+  background: #fff;
+  box-shadow: 0 8rpx 32rpx rgba(99, 102, 241, 0.2), 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  z-index: 100;
+  border: 1rpx solid rgba(99, 102, 241, 0.12);
 }
 
-.result-btn-hover {
-  opacity: 0.7;
-  transform: translateY(-50%) scale(0.95);
+.fab-result-hover {
+  transform: scale(0.92);
+  opacity: 0.85;
 }
 
-.result-btn-icon {
-  font-size: 24rpx;
+.fab-result-icon {
+  font-size: 28rpx;
   line-height: 1;
 }
 
-.result-btn-text {
-  font-size: 22rpx;
+.fab-result-label {
+  font-size: 24rpx;
   font-weight: 600;
   color: #6366f1;
   line-height: 1;
