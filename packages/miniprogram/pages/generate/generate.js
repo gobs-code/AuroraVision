@@ -48,21 +48,23 @@ Page({
 
   onShow() {
     const userInfo = app.globalData.userInfo || wx.getStorageSync("userInfo");
-    this.setData({ userInfo });
+    // 返回时恢复到短视频 tab
+    const tab = this.data.tabs.find((t) => t.key === "short_video");
+    this.setData({ userInfo, activeTab: "short_video", currentDesc: tab?.desc || "" });
     if (app.globalData.token) app.validateToken(app.globalData.token);
   },
 
   switchTab(e) {
     const key = e.currentTarget.dataset.key;
-
-    // 商品主图/详情页：直接跳转表单页
-    if (key === "main_image" || key === "detail_page") {
-      wx.navigateTo({ url: `/pages/generate-form/generate-form?sceneType=${key}` });
-      return;
-    }
-
     const tab = this.data.tabs.find((t) => t.key === key);
     this.setData({ activeTab: key, currentDesc: tab?.desc || "" });
+
+    // 商品主图/详情页：切换高亮后跳转表单页
+    if (key === "main_image" || key === "detail_page") {
+      setTimeout(() => {
+        wx.navigateTo({ url: `/pages/generate-form/generate-form?sceneType=${key}` });
+      }, 150);
+    }
   },
 
   selectVideoType(e) {
