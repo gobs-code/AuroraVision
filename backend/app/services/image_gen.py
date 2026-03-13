@@ -16,6 +16,71 @@ settings = get_settings()
 
 MAX_MAIN_IMAGES = 5
 
+# ── 违禁词过滤：清理 AI 返回的 bg_prompt 中的科幻/梦幻元素 ──
+import re as _re
+
+_FORBIDDEN_BG_WORDS = [
+    # 天空/自然景观
+    r'\bsky\b', r'\bclouds?\b', r'\bsunset\b', r'\bsunrise\b', r'\bhorizon\b',
+    r'\bcosmic\b', r'\bspace\b', r'\bnebula\b', r'\bgalaxy\b', r'\bstars?\b',
+    r'\bocean\b', r'\bmountain\b', r'\bforest\b', r'\baurora\b', r'\brainbow\b',
+    # 粒子/光效
+    r'\bparticles?\b', r'\bsparkles?\b', r'\bglitter\b', r'\bgolden\s+dust\b',
+    r'\bbokeh\b', r'\blens\s+flares?\b', r'\blight\s+rays?\b', r'\blight\s+beams?\b',
+    r'\bglow(?:ing)?\b', r'\bhalo\b', r'\bshimmer(?:ing)?\b', r'\bglint(?:ing)?\b',
+    r'\btwinkl(?:e|ing)\b', r'\bfloa?ting\s+(?:light|orb|particle)\b',
+    # 雾气/烟雾
+    r'\bfog\b', r'\bmist\b', r'\bsmoke\b', r'\bhaze\b', r'\bvolumetric\b',
+    # 科幻/梦幻
+    r'\bfantasy\b', r'\bsci[\-\s]?fi\b', r'\bsurreal\b', r'\bdreamlike\b',
+    r'\bdreamy\b', r'\bmagical\b', r'\bethereal\b', r'\bmystical\b',
+    r'\bcyberpunk\b', r'\bfuturistic\b', r'\bneon\b', r'\bholographic\b',
+    # 戏剧性灯光
+    r'\bdramatic\s+(?:light|cinema)\w*\b', r'\bcinematic\s+light\w*\b',
+    r'\bvolumetric\s+light\w*\b', r'\bgod\s*rays?\b',
+]
+_FORBIDDEN_PATTERN = _re.compile('|'.join(_FORBIDDEN_BG_WORDS), _re.IGNORECASE)
+
+# 需要整句替换的短语（移除后不影响语义）
+_FORBIDDEN_PHRASES = [
+    'golden particles', 'floating particles', 'light particles',
+    'magical glow', 'ethereal glow', 'dreamy atmosphere',
+    'fantasy atmosphere', 'cosmic background', 'nebula background',
+    'dramatic cinematic lighting', 'volumetric lighting', 'god rays',
+    'lens flare', 'bokeh orbs', 'sparkle effects', 'glitter effects',
+    'mist effect', 'fog effect', 'smoke effect', 'haze effect',
+    'surreal atmosphere', 'dreamlike quality', 'sci-fi',
+]
+
+
+def _sanitize_bg_prompt(bg_prompt: str) -> str:
+    """清理 bg_prompt 中的违禁元素，确保只保留真实商业摄影描述。"""
+    if not bg_prompt:
+        return bg_prompt
+
+    cleaned = bg_prompt
+    # 先移除整个违禁短语
+    for phrase in _FORBIDDEN_PHRASES:
+        cleaned = _re.sub(_re.escape(phrase), '', cleaned, flags=_re.IGNORECASE)
+
+    # 再移除单个违禁词
+    cleaned = _FORBIDDEN_PATTERN.sub('', cleaned)
+
+    # 清理多余逗号和空格
+    cleaned = _re.sub(r',\s*,', ',', cleaned)
+    cleaned = _re.sub(r'\s{2,}', ' ', cleaned)
+    cleaned = cleaned.strip(' ,')
+
+    # 如果清理后太短（说明原 prompt 全是违禁内容），用安全默认值
+    if len(cleaned) < 20:
+        cleaned = "Clean studio background, product placed on a simple white or light gray surface, soft even professional studio lighting, commercial product photography"
+
+    # 追加安全后缀
+    cleaned += ", realistic commercial product photography, NO fantasy NO particles NO glow NO fog"
+
+    logger.debug(f"[SANITIZE] Original: {bg_prompt[:80]}... → Cleaned: {cleaned[:80]}...")
+    return cleaned
+
 
 def _perceptual_hash(img: Image.Image, hash_size: int = 16) -> int:
     """计算感知哈希（pHash）用于检测相似图片。"""
@@ -268,11 +333,14 @@ async def generate_main_images(
             if not bg_prompt:
                 bg_prompt = "Clean pure white studio background with professional photography lighting, soft shadow"
 
+            # 过滤掉 AI 可能返回的科幻/梦幻违禁词
+            bg_prompt = _sanitize_bg_prompt(bg_prompt)
+
             out_filename = f"{uuid.uuid4()}.png"
             out_path = os.path.join(save_dir, out_filename)
 
             text_overlay = scheme.get("text_overlay", "")
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini: {bg_prompt[:100]}...")
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini (sanitized): {bg_prompt[:100]}...")
 
             saved = await provider.generate_product_scene(
                 product_image_path=rgba_path,
@@ -441,6 +509,7 @@ async def _fallback_composite(
         bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
         if not bg_prompt:
             bg_prompt = "Clean pure white studio background with soft professional lighting"
+        bg_prompt = _sanitize_bg_prompt(bg_prompt)
 
         # Enhance prompt for better standalone background quality
         enhanced_prompt = f"{bg_prompt}, empty scene with no objects, no products, background only, ultra high resolution, 8K, professional commercial photography"
@@ -614,11 +683,11 @@ async def generate_detail_pages(
         async def gen_detail_image(idx: int, mod: dict, mod_result: dict):
             async with sem:
                 try:
-                    bg_prompt = mod["prompt"]
+                    bg_prompt = _sanitize_bg_prompt(mod["prompt"])
                     scene_filename = f"_scene_{uuid.uuid4()}.png"
                     scene_path = os.path.join(save_dir, scene_filename)
 
-                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} → Gemini: {bg_prompt[:80]}...")
+                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} → Gemini (sanitized): {bg_prompt[:80]}...")
                     saved = await provider.generate_product_scene(
                         product_image_path=rgba_path,
                         bg_prompt=bg_prompt,
