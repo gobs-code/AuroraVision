@@ -327,7 +327,11 @@ async def generate_main_images(
         product_identity += f" — {product_appearance}"
 
     async def gen_one_gemini(idx: int, scheme: dict):
-        """Generate a product scene using Gemini Flash Image Preview."""
+        """Generate background with AI, then programmatically composite original product.
+
+        This approach guarantees 100% product fidelity — the product is never
+        re-drawn by AI, only the background is AI-generated.
+        """
         try:
             bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
             if not bg_prompt:
@@ -336,54 +340,61 @@ async def generate_main_images(
             # 过滤掉 AI 可能返回的科幻/梦幻违禁词
             bg_prompt = _sanitize_bg_prompt(bg_prompt)
 
-            out_filename = f"{uuid.uuid4()}.png"
-            out_path = os.path.join(save_dir, out_filename)
-
             text_overlay = scheme.get("text_overlay", "")
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Gemini (sanitized): {bg_prompt[:100]}...")
 
-            saved = await provider.generate_product_scene(
-                product_image_path=rgba_path,
-                bg_prompt=bg_prompt,
-                save_path=out_path,
-                product_identity=product_identity,
+            # ── 方案A: 用 Gemini 生成带产品的完整场景，再提取背景区域 ──
+            # ── 方案B（当前）: 只生成纯背景图，然后代码合成原始产品 ──
+            # 方案B 保证产品零变形
+            bg_only_prompt = (
+                f"{bg_prompt}, empty scene with NO products and NO objects in the center, "
+                f"background only, leave center area clean for product placement, "
+                f"professional commercial photography background, ultra high quality"
             )
 
-            if saved and os.path.exists(saved):
-                img = Image.open(saved)
-                # 确保 RGB 模式，去除透明通道（避免前端显示棋盘格）
-                if img.mode == "RGBA":
-                    rgb_bg = Image.new("RGB", img.size, (255, 255, 255))
-                    rgb_bg.paste(img, mask=img.split()[3])
-                    img = rgb_bg
-                elif img.mode != "RGB":
-                    img = img.convert("RGB")
-                # Resize to target platform dimensions
-                img = _resize_to_target(img, target_size)
-                img.save(saved, "PNG", quality=95)
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → BG-only generation: {bg_prompt[:80]}...")
 
-                # Clean version = same as display version (no text on either)
-                clean_filename = f"_clean_{out_filename}"
-                clean_path = os.path.join(save_dir, clean_filename)
-                img.save(clean_path, "PNG", quality=95)
+            # 生成纯背景
+            bg_url = await provider.generate_image(bg_only_prompt, size=f"{target_size[0]}*{target_size[1]}")
+            bg_image = None
+            if bg_url:
+                bg_image = await download_image_as_pil(bg_url)
 
-                scheme_style = scheme.get("style", "")
+            if bg_image is None:
+                # 如果背景生成失败，用简单渐变背景
+                bg_image = Image.new("RGB", target_size, (248, 248, 250))
+                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} BG generation failed, using plain background")
 
-                logger.info(f"[IMAGE_GEN] Scheme {idx+1} Gemini done: {out_filename} (clean: {clean_filename})")
-                return {
-                    "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                    "style": scheme_style,
-                    "description": scheme.get("description", ""),
-                    "text_overlay": text_overlay,
-                    "url": f"/api/generated/{task_id}/main_images/{out_filename}",
-                    "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
-                    "original_url": "",
-                }
+            # 代码合成：原始 RGBA 产品 + AI 背景
+            composite = composite_with_product(
+                product_rgba=product_rgba,
+                background_image=bg_image,
+                text_overlay="",
+                target_size=target_size,
+                position="center",
+            )
 
-            logger.warning(f"[IMAGE_GEN] Scheme {idx+1} Gemini returned no image")
-            return None
+            out_filename = f"{uuid.uuid4()}.png"
+            clean_filename = f"_clean_{out_filename}"
+            out_path = os.path.join(save_dir, out_filename)
+            clean_path = os.path.join(save_dir, clean_filename)
+            composite.save(out_path, "PNG", quality=95)
+            composite.save(clean_path, "PNG", quality=95)
+
+            scheme_style = scheme.get("style", "")
+
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} composite done: {out_filename}")
+            return {
+                "scheme_name": scheme.get("name", f"方案{idx+1}"),
+                "style": scheme_style,
+                "description": scheme.get("description", ""),
+                "text_overlay": text_overlay,
+                "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+                "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
+                "original_url": "",
+            }
+
         except Exception as e:
-            logger.error(f"[IMAGE_GEN] Scheme {idx+1} Gemini failed: {e}")
+            logger.error(f"[IMAGE_GEN] Scheme {idx+1} composite failed: {e}")
             import traceback
             logger.error(traceback.format_exc())
             return None
