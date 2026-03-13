@@ -63,7 +63,22 @@ class GeminiProvider(AIProvider):
 ⚠️ 重要说明：
 - 商品图片会自动抠图（去除背景），然后合成到AI生成的背景上
 - 所以每个scheme的 bg_prompt 只需要描述【背景场景】，不要描述商品本身！
-- 背景要和商品品类搭配（如运动鞋配运动场景、化妆品配优雅背景）
+- 背景必须和商品品类匹配，保持真实电商质感
+
+⚠️⚠️ 严格禁止以下元素出现在 bg_prompt 中：
+- 禁止：天空、云彩、星空、宇宙、光粒子、光晕、彩虹、极光、闪电
+- 禁止：科幻、魔幻、梦幻、超现实、赛博朋克、未来感
+- 禁止：烟雾、雾气、光束、光线放射、体积光
+- 禁止：任何 CG/3D渲染/游戏风格
+- 所有背景必须是【真实可拍摄的实景】，像真正的商业摄影棚或实际场景
+
+⚠️⚠️ 品类自适应规则（非常重要）：
+- 服装/鞋帽/箱包 → 背景必须是：纯色影棚、木桌/大理石台面、衣架/展示架、简约室内空间。绝对禁止天空云彩等自然景观！
+- 食品/饮料 → 背景可以是：餐桌、厨房台面、木质砧板、简约餐具摆放
+- 数码/电子 → 背景可以是：极简办公桌、纯色磨砂台面、几何线条背景
+- 美妆/护肤 → 背景可以是：大理石台面、花瓣点缀（少量）、丝绒布、玻璃质感台面
+- 家居/家电 → 背景可以是：简约客厅一角、木质桌面、干净台面
+- 通用 → 优先使用纯色/渐变影棚背景，绝不用户外自然景观
 
 请输出JSON格式（不要输出其他内容，不要用```包裹）：
 {{
@@ -78,18 +93,18 @@ class GeminiProvider(AIProvider):
       "name": "方案名称",
       "style": "风格描述",
       "description": "方案详细描述",
-      "bg_prompt": "英文prompt，只描述背景场景，不要包含商品！例如 'Clean pure white studio background with soft gradient shadow, professional product photography lighting, minimalist'",
+      "bg_prompt": "英文prompt，只描述背景场景，不要包含商品！必须是真实可拍摄的场景。例如 'Clean pure white studio background with soft gradient shadow, product placed on white surface, professional studio lighting from above, minimalist commercial photography'",
       "text_overlay": "图片上的中文促销文案，10字以内"
     }}
   ]
 }}
 
-5套方案的背景风格：
-1. 简约白底：纯白/浅灰渐变背景，柔和阴影，专业产品摄影灯光
-2. 场景化：与商品品类相关的生活场景背景（如运动鞋→跑道/健身房，食品→厨房/餐桌）
-3. 轻奢感：深色大理石/丝绒/金属质感背景，高端氛围
-4. 渐变色：与商品主色调搭配的渐变色背景，柔和过渡，时尚现代感
-5. 户外/自然：自然光线下的户外场景（如草地/天空/木桌），清新自然"""
+5套方案的背景风格（必须保持真实商业摄影感，禁止任何幻想/科幻元素）：
+1. 简约白底：纯白/浅灰渐变影棚背景，产品放在白色平面上，柔和阴影，专业摄影灯光
+2. 场景化：与商品品类相关的【室内真实场景】（服装→简约衣柜旁/木桌上折叠，食品→餐桌上，数码→办公桌上）
+3. 轻奢感：深色大理石台面/丝绒布/金属质感台面，暗调影棚灯光，高端静物摄影
+4. 渐变色：与商品主色调搭配的纯色渐变影棚背景（像摄影棚打光），柔和过渡，简洁现代
+5. 质感台面：木纹桌面/亚麻布/水泥台面等真实材质桌面，自然窗光，生活感但不浮夸"""
 
         parts.append(types.Part.from_text(text=prompt_text))
 
@@ -99,7 +114,7 @@ class GeminiProvider(AIProvider):
                 model=self.vision_model,
                 contents=[types.Content(role="user", parts=parts)],
                 config=types.GenerateContentConfig(
-                    system_instruction="你是一个电商视觉设计专家。分析商品图片，为商品主图设计不同风格的背景方案。注意：商品会单独抠图合成到背景上，所以你只需要设计背景即可。",
+                    system_instruction="你是一个资深电商商业摄影师。分析商品图片，为商品主图设计不同风格的背景方案。注意：商品会单独抠图合成到背景上，所以你只需要设计背景即可。所有背景必须是真实商业摄影风格，像淘宝天猫京东上的专业产品图，严禁任何科幻、魔幻、梦幻、CG渲染风格。",
                     temperature=0.7,
                 ),
             )

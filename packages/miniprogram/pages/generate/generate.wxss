@@ -48,39 +48,6 @@
   letter-spacing: 1rpx;
 }
 
-/* ── 悬浮查看结果按钮 ── */
-.fab-result {
-  position: fixed;
-  right: 32rpx;
-  bottom: calc(120rpx + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 20rpx 28rpx;
-  border-radius: 40rpx;
-  background: #fff;
-  box-shadow: 0 8rpx 32rpx rgba(99, 102, 241, 0.2), 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
-  z-index: 100;
-  border: 1rpx solid rgba(99, 102, 241, 0.12);
-}
-
-.fab-result-hover {
-  transform: scale(0.92);
-  opacity: 0.85;
-}
-
-.fab-result-icon {
-  font-size: 28rpx;
-  line-height: 1;
-}
-
-.fab-result-label {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: #6366f1;
-  line-height: 1;
-}
-
 /* ── 滚动区 ── */
 .main-scroll {
   flex: 1;

@@ -194,12 +194,6 @@
     <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
   </scroll-view>
 
-  <!-- ═══ 悬浮查看结果按钮 ═══ -->
-  <view class="fab-result" hover-class="fab-result-hover" hover-stay-time="120" bindtap="goHistory">
-    <view class="fab-result-icon">📋</view>
-    <text class="fab-result-label">生成结果</text>
-  </view>
-
   <!-- ═══ 自定义全屏图片预览器 ═══ -->
   <view wx:if="{{previewVisible}}" class="img-preview-mask" catchtap="closePreview">
     <view class="img-preview-top" catchtap="">
