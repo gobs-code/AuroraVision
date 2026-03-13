@@ -159,17 +159,33 @@ Page({
     const now = new Date();
     const diff = now - date;
     const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
 
-    if (minutes < 1) return "刚刚";
-    if (minutes < 60) return `${minutes}分钟前`;
-    if (hours < 24) return `${hours}小时前`;
-    if (days < 7) return `${days}天前`;
+    const pad = (n) => (n < 10 ? "0" + n : "" + n);
+    const hh = pad(date.getHours());
+    const mm = pad(date.getMinutes());
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
 
-    const m = date.getMonth() + 1;
-    const d = date.getDate();
-    return `${m}月${d}日`;
+    // 今天：显示 "今天 14:30"
+    if (date.toDateString() === now.toDateString()) {
+      if (minutes < 1) return "刚刚";
+      return `今天 ${hh}:${mm}`;
+    }
+
+    // 昨天：显示 "昨天 14:30"
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (date.toDateString() === yesterday.toDateString()) {
+      return `昨天 ${hh}:${mm}`;
+    }
+
+    // 今年：显示 "3月12日 14:30"
+    if (date.getFullYear() === now.getFullYear()) {
+      return `${month}月${day}日 ${hh}:${mm}`;
+    }
+
+    // 往年：显示 "2025/3/12 14:30"
+    return `${date.getFullYear()}/${month}/${day} ${hh}:${mm}`;
   },
 
   // ══════════════════════════════════════
