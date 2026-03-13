@@ -53,49 +53,41 @@
   flex: 1;
 }
 
-/* ── Tab 切换（横向滚动）── */
+/* ── Tab 切换（Segment 控件）── */
 .tabs-wrap {
-  padding: 48rpx 0 12rpx;
-}
-
-.tabs-scroll {
-  width: 100%;
-  white-space: nowrap;
+  padding: 36rpx 32rpx 16rpx;
 }
 
 .tabs-bar {
-  display: inline-flex;
-  gap: 16rpx;
-  padding: 0 24rpx;
-}
-
-.tabs-bar-center {
   display: flex;
-  justify-content: center;
-  padding: 0 24rpx;
+  background: #f0f0f5;
+  border-radius: 20rpx;
+  padding: 6rpx;
+  gap: 0;
 }
 
 .tab {
-  display: inline-flex;
+  flex: 1;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 8rpx;
-  padding: 22rpx 28rpx;
-  border-radius: 40rpx;
-  font-size: 26rpx;
-  color: #888;
-  background: #fff;
-  border: 2rpx solid #ebebeb;
-  transition: all 0.2s;
+  padding: 24rpx 0;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  color: #666;
+  background: transparent;
+  border: none;
+  transition: all 0.25s ease;
   white-space: nowrap;
-  flex-shrink: 0;
+  position: relative;
 }
 
 .tab-active {
-  background: linear-gradient(135deg, #6366f1, #818cf8);
-  color: #fff;
-  border-color: #6366f1;
+  background: #fff;
+  color: #1a1a1a;
   font-weight: 600;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
 }
 
 .tab-disabled {
@@ -103,11 +95,11 @@
 }
 
 .tab-label {
-  font-size: 26rpx;
+  font-size: 28rpx;
 }
 
 .tab-badge {
-  font-size: 16rpx;
+  font-size: 18rpx;
   font-weight: 700;
   color: #fff;
   background: linear-gradient(135deg, #ff6b35, #ff3d71);
@@ -116,7 +108,7 @@
 }
 
 .tab-badge-active {
-  background: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(135deg, #6366f1, #818cf8);
 }
 
 .tab-desc {
@@ -151,6 +143,7 @@
 .card-orange { background: linear-gradient(135deg, #fff0e0 0%, #fff7f0 100%); }
 .card-green { background: linear-gradient(135deg, #e0ffe8 0%, #f0fff4 100%); }
 .card-pink { background: linear-gradient(135deg, #ffe0f0 0%, #fff0f7 100%); }
+.card-purple { background: linear-gradient(135deg, #ede0ff 0%, #f5f0ff 100%); }
 
 .vtc-icon {
   width: 80rpx;

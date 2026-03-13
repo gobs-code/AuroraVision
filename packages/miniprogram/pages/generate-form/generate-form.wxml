@@ -1,0 +1,551 @@
+<!-- 生成表单页 -->
+<view class="page">
+  <view style="height: {{statusBarHeight}}px; background: #fff;"></view>
+
+  <!-- 导航栏（带返回按钮） -->
+  <view class="topbar" style="height: {{navBarHeight}}px;">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-arrow">‹</text>
+    </view>
+    <text class="topbar-title">{{sceneTitle}}</text>
+  </view>
+
+  <scroll-view scroll-y class="main-scroll" style="height: {{scrollHeight}}px;">
+
+    <!-- ==================== 图片上传 ==================== -->
+    <view class="section">
+      <view class="section-header">
+        <text class="section-title">商品图片</text>
+        <text class="section-counter">{{images.length}}/5</text>
+      </view>
+      <view wx:if="{{images.length === 0}}" class="upload-area" bindtap="chooseImage">
+        <view class="upload-icon-wrap"><text class="upload-plus">+</text></view>
+        <text class="upload-text">上传商品图片</text>
+        <text class="upload-hint">支持 JPG、PNG、WEBP、BMP、GIF、HEIC，最多 5 张</text>
+      </view>
+      <view wx:else class="image-grid">
+        <view wx:for="{{images}}" wx:key="index" class="image-item">
+          <image src="{{item.path}}" mode="aspectFill" class="image-thumb"
+            bindtap="previewImage" data-index="{{index}}" />
+          <view wx:if="{{item.uploading}}" class="image-loading"><text class="loading-dot">···</text></view>
+          <view wx:elif="{{item.url}}" class="image-ok">✓</view>
+          <view class="image-del" catchtap="removeImage" data-index="{{index}}">×</view>
+        </view>
+        <view wx:if="{{images.length < 5}}" class="image-add" bindtap="chooseImage">
+          <text class="add-plus">+</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 带货视频：参考视频链接 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video'}}">
+      <view class="section-header">
+        <text class="section-title">参考视频</text>
+        <text class="section-optional">选填</text>
+      </view>
+      <input class="ref-input" placeholder="粘贴参考视频链接（抖音/快手/小红书...）"
+        value="{{referenceVideoUrl}}" bindinput="onReferenceVideoUrlInput" />
+    </view>
+
+    <!-- ==================== 带货视频：参考商品链接 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video'}}">
+      <view class="section-header">
+        <text class="section-title">商品链接</text>
+        <text class="section-optional">选填，可自动提取卖点</text>
+      </view>
+      <input class="ref-input" placeholder="粘贴商品链接（淘宝/京东/拼多多...）"
+        value="{{referenceLink}}" bindinput="onReferenceLinkInput" />
+    </view>
+
+    <!-- ==================== 口播视频：分段式脚本编辑器 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'talking_head'}}">
+      <view class="section-header">
+        <text class="section-title">讲解脚本</text>
+        <text class="section-subtitle">按段落组织你的讲解内容</text>
+      </view>
+
+      <!-- AI 脚本生成进度条 -->
+      <view wx:if="{{analyzing}}" class="script-progress-wrap">
+        <view class="script-progress-header">
+          <view class="script-progress-label">
+            <text class="script-progress-dot"></text>
+            <text class="script-progress-text">AI 正在生成讲解脚本...</text>
+          </view>
+          <text class="script-progress-pct">{{analyzeProgress}}%</text>
+        </view>
+        <view class="script-progress-bar">
+          <view class="script-progress-fill" style="width: {{analyzeProgress}}%;"></view>
+        </view>
+      </view>
+
+      <view class="script-segments">
+        <view wx:for="{{scriptSegments}}" wx:key="key"
+          class="script-seg {{item.enabled ? 'script-seg-on' : 'script-seg-off'}} {{scriptFilling && scriptFilledIdx >= index ? 'script-seg-filling' : ''}} {{scriptFilling && scriptFilledIdx === index ? 'script-seg-active-fill' : ''}}">
+          <view class="script-seg-header" bindtap="{{scriptFilling ? '' : 'toggleScriptSegment'}}" data-idx="{{index}}">
+            <view class="script-seg-left">
+              <text class="script-seg-icon">{{item.icon}}</text>
+              <text class="script-seg-label">{{item.label}}</text>
+              <text wx:if="{{scriptFilling && scriptFilledIdx === index}}" class="script-seg-writing">✍️</text>
+            </view>
+            <view wx:if="{{!scriptFilling}}" class="script-seg-toggle {{item.enabled ? 'toggle-on' : 'toggle-off'}}">
+              <view class="toggle-dot"></view>
+            </view>
+            <text wx:if="{{scriptFilling && scriptFilledIdx >= index && item.content}}" class="script-seg-done">✓</text>
+          </view>
+          <view wx:if="{{item.enabled}}" class="script-seg-body">
+            <textarea class="script-seg-input {{scriptFilling && scriptFilledIdx === index ? 'typing-anim' : ''}}"
+              value="{{item.content}}"
+              bindinput="onScriptSegmentInput" data-idx="{{index}}"
+              placeholder="{{item.placeholder}}" maxlength="200" auto-height
+              disabled="{{scriptFilling}}" />
+          </view>
+        </view>
+      </view>
+      <view class="script-tip">
+        <text class="script-tip-icon">💡</text>
+        <text class="script-tip-text">{{scriptFilling ? 'AI 正在填充脚本，请稍候...' : '关闭不需要的段落，AI会自动跳过'}}</text>
+      </view>
+    </view>
+
+    <!-- ==================== 卖点/文案（带货视频、主图、详情页）==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video' || sceneType === 'main_image' || sceneType === 'detail_page'}}">
+      <view class="section-header">
+        <text class="section-title">{{sceneType === 'product_video' ? '视频文案' : '商品卖点'}}</text>
+        <text wx:if="{{sellingPoints}}" class="section-clear" bindtap="clearSellingPoints">清空</text>
+        <text wx:else class="section-optional">{{analyzing ? '' : (images.length > 0 ? '上传图片后自动识别' : '选填')}}</text>
+      </view>
+      <!-- AI 文案生成进度条 -->
+      <view wx:if="{{analyzing && sceneType !== 'talking_head'}}" class="ai-progress-wrap">
+        <view class="ai-progress-header">
+          <view class="ai-progress-label">
+            <text class="ai-progress-dot"></text>
+            <text class="ai-progress-text">AI 正在识别商品信息...</text>
+          </view>
+          <text class="ai-progress-pct">{{analyzeProgress}}%</text>
+        </view>
+        <view class="ai-progress-bar">
+          <view class="ai-progress-fill" style="width: {{analyzeProgress}}%;"></view>
+        </view>
+        <text class="ai-progress-tip">可直接编辑下方文案，无需等待</text>
+      </view>
+      <textarea class="textarea" value="{{sellingPoints}}" bindinput="onSellingInput"
+        placeholder="{{analyzing ? '可直接输入，AI 文案生成完会自动填入' : '上传图片后 AI 自动生成，也可手动输入'}}"
+        maxlength="500" auto-height />
+      <view class="quick-tags">
+        <view wx:for="{{quickTags}}" wx:key="label"
+          class="quick-tag" hover-class="quick-tag-hover" hover-stay-time="120"
+          bindtap="addTag" data-label="{{item.label}}">
+          <view class="qtag-icon qtag-icon-{{item.icon}}"></view>
+          <text class="qtag-label">{{item.label}}</text>
+          <text class="qtag-arrow">+</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 带货视频：拍摄模式 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video'}}">
+      <view class="section-header"><text class="section-title">拍摄模式</text></view>
+      <view class="pv-mode-list">
+        <view wx:for="{{productVideoModes}}" wx:key="value"
+          class="pv-mode-card {{productVideoMode === item.value ? 'pv-mode-active' : ''}}"
+          bindtap="selectProductVideoMode" data-value="{{item.value}}">
+          <text class="pv-mode-label">{{item.label}}</text>
+          <text class="pv-mode-desc">{{item.desc}}</text>
+          <view wx:if="{{productVideoMode === item.value}}" class="pv-mode-check">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 带货视频：商品品类 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video'}}">
+      <view class="section-header">
+        <text class="section-title">商品品类</text>
+        <text class="section-optional">选填，优化生成效果</text>
+      </view>
+      <view class="category-tags">
+        <view wx:for="{{categoryOptions}}" wx:key="key"
+          class="category-tag {{qualityCategory === item.key ? 'category-tag-active' : ''}}"
+          bindtap="selectQualityCategory" data-key="{{item.key}}">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 带货视频：视频时长 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video'}}">
+      <view class="section-header"><text class="section-title">视频时长</text></view>
+      <view class="duration-row">
+        <view wx:for="{{durations}}" wx:key="value"
+          class="duration-card {{videoDuration === item.value ? 'duration-active' : ''}}"
+          bindtap="selectDuration" data-value="{{item.value}}">
+          <text class="duration-num">{{item.label}}</text>
+          <text class="duration-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 带货视频：配音选择 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video'}}">
+      <view class="section-header"><text class="section-title">配音选择</text></view>
+      <view class="voice-row">
+        <view wx:for="{{voiceOptions}}" wx:key="value"
+          class="voice-tag {{voiceOption === item.value ? 'voice-active' : ''}}"
+          bindtap="selectVoice" data-value="{{item.value}}">{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- ==================== 带货视频：适用平台 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'product_video'}}">
+      <view class="section-header"><text class="section-title">适用平台</text></view>
+      <view class="vplatform-row">
+        <view wx:for="{{videoPlatforms}}" wx:key="key"
+          class="vplatform-card {{videoPlatform === item.key ? 'vplatform-active' : ''}}"
+          bindtap="selectVideoPlatform" data-key="{{item.key}}">
+          <text class="vplatform-label">{{item.label}}</text>
+          <text class="vplatform-ratio">{{item.ratio}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：数字人形象 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'talking_head'}}">
+      <view class="section-header"><text class="section-title">数字人形象</text></view>
+      <view class="avatar-grid">
+        <view wx:for="{{avatarOptions}}" wx:key="key"
+          class="avatar-card {{avatarType === item.key ? 'avatar-active' : ''}}"
+          bindtap="selectAvatarType" data-key="{{item.key}}">
+          <text class="avatar-card-name">{{item.label}}</text>
+          <text class="avatar-card-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：情绪风格 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'talking_head'}}">
+      <view class="section-header"><text class="section-title">情绪风格</text></view>
+      <view class="emotion-tags">
+        <view wx:for="{{emotionOptions}}" wx:key="key"
+          class="emotion-tag {{voiceEmotion === item.key ? 'emotion-tag-active' : ''}}"
+          bindtap="selectVoiceEmotion" data-key="{{item.key}}">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：语言选择 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'talking_head'}}">
+      <view class="section-header"><text class="section-title">语言选择</text></view>
+      <view class="lang-tags">
+        <view wx:for="{{languageOptions}}" wx:key="key"
+          class="lang-tag {{targetLanguage === item.key ? 'lang-tag-active' : ''}}"
+          bindtap="selectTargetLanguage" data-key="{{item.key}}">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：展示方式 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'talking_head'}}">
+      <view class="section-header"><text class="section-title">展示方式</text></view>
+      <view class="presenter-row">
+        <view wx:for="{{presenterStyles}}" wx:key="value"
+          class="presenter-card {{presenterStyle === item.value ? 'presenter-active' : ''}}"
+          bindtap="selectPresenterStyle" data-value="{{item.value}}">
+          <text class="presenter-card-icon">{{item.icon}}</text>
+          <text class="presenter-card-name">{{item.name}}</text>
+          <text class="presenter-card-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 人物讲解：视频时长 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'talking_head'}}">
+      <view class="section-header"><text class="section-title">视频时长</text></view>
+      <view class="duration-row">
+        <view wx:for="{{durations}}" wx:key="value"
+          class="duration-card {{videoDuration === item.value ? 'duration-active' : ''}}"
+          bindtap="selectDuration" data-value="{{item.value}}">
+          <text class="duration-num">{{item.label}}</text>
+          <text class="duration-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：讲解脚本 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'oral_broadcast'}}">
+      <view class="section-header">
+        <text class="section-title">讲解脚本</text>
+        <text class="section-subtitle">AI 将根据脚本生成配音视频</text>
+      </view>
+      <view class="script-segments">
+        <view wx:for="{{oralScriptSegments}}" wx:key="key"
+          class="script-seg {{item.enabled ? 'script-seg-on' : 'script-seg-off'}}">
+          <view class="script-seg-header" bindtap="toggleOralSegment" data-idx="{{index}}">
+            <view class="script-seg-left">
+              <text class="script-seg-icon">{{item.icon}}</text>
+              <text class="script-seg-label">{{item.label}}</text>
+            </view>
+            <view class="script-seg-toggle {{item.enabled ? 'toggle-on' : 'toggle-off'}}">
+              <view class="toggle-dot"></view>
+            </view>
+          </view>
+          <view wx:if="{{item.enabled}}" class="script-seg-body">
+            <textarea class="script-seg-input"
+              value="{{item.content}}"
+              bindinput="onOralSegmentInput" data-idx="{{index}}"
+              placeholder="{{item.placeholder}}" maxlength="200" auto-height />
+          </view>
+        </view>
+      </view>
+      <view class="script-tip">
+        <text class="script-tip-icon">💡</text>
+        <text class="script-tip-text">上传商品图片后，AI 可自动生成脚本</text>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：卖点文案 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'oral_broadcast'}}">
+      <view class="section-header">
+        <text class="section-title">商品卖点</text>
+        <text wx:if="{{sellingPoints}}" class="section-clear" bindtap="clearSellingPoints">清空</text>
+        <text wx:else class="section-optional">选填</text>
+      </view>
+      <textarea class="textarea" value="{{sellingPoints}}" bindinput="onSellingInput"
+        placeholder="输入商品卖点，AI 会融入口播脚本中" maxlength="500" auto-height />
+    </view>
+
+    <!-- ==================== 口播视频：配音风格 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'oral_broadcast'}}">
+      <view class="section-header"><text class="section-title">配音风格</text></view>
+      <view class="avatar-grid">
+        <view wx:for="{{oralVoiceStyles}}" wx:key="value"
+          class="avatar-card {{oralVoiceStyle === item.value ? 'avatar-active' : ''}}"
+          bindtap="selectOralVoiceStyle" data-value="{{item.value}}">
+          <text class="avatar-card-name">{{item.label}}</text>
+          <text class="avatar-card-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：语言 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'oral_broadcast'}}">
+      <view class="section-header"><text class="section-title">语言选择</text></view>
+      <view class="lang-tags">
+        <view wx:for="{{languageOptions}}" wx:key="key"
+          class="lang-tag {{targetLanguage === item.key ? 'lang-tag-active' : ''}}"
+          bindtap="selectTargetLanguage" data-key="{{item.key}}">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：视频时长 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'oral_broadcast'}}">
+      <view class="section-header"><text class="section-title">视频时长</text></view>
+      <view class="duration-row">
+        <view wx:for="{{durations}}" wx:key="value"
+          class="duration-card {{videoDuration === item.value ? 'duration-active' : ''}}"
+          bindtap="selectDuration" data-value="{{item.value}}">
+          <text class="duration-num">{{item.label}}</text>
+          <text class="duration-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 主图：风格 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'main_image'}}">
+      <view class="section-header"><text class="section-title">主图风格</text></view>
+      <view class="style-grid">
+        <view wx:for="{{styles}}" wx:key="name"
+          class="style-card {{style === item.name ? 'style-active' : ''}}"
+          bindtap="selectStyle" data-name="{{item.name}}">
+          <view class="style-preview" style="background: {{item.color}};"></view>
+          <view class="style-info">
+            <text class="style-name">{{item.name}}</text>
+            <text class="style-desc">{{item.desc}}</text>
+          </view>
+          <view wx:if="{{style === item.name}}" class="style-check">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 主图：适用平台 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'main_image'}}">
+      <view class="section-header"><text class="section-title">适用平台</text></view>
+      <view class="platform-wrap">
+        <view wx:for="{{platforms}}" wx:key="name"
+          class="platform-card {{platform === item.name ? 'platform-active' : ''}}"
+          bindtap="selectPlatform" data-name="{{item.name}}">
+          <image class="plat-logo-img" src="{{item.icon}}" mode="aspectFit" />
+          <text class="plat-name">{{item.name}}</text>
+          <text class="plat-size">{{item.size}}</text>
+          <view wx:if="{{platform === item.name}}" class="plat-check">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 详情页：版式布局 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'detail_page'}}">
+      <view class="section-header"><text class="section-title">版式布局</text></view>
+      <view class="layout-row">
+        <view wx:for="{{detailLayouts}}" wx:key="value"
+          class="layout-card {{detailLayout === item.value ? 'layout-active' : ''}}"
+          bindtap="selectDetailLayout" data-value="{{item.value}}">
+          <text class="layout-name">{{item.name}}</text>
+          <text class="layout-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 详情页：内容模块 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'detail_page'}}">
+      <view class="section-header"><text class="section-title">内容模块</text></view>
+      <view class="module-grid">
+        <view wx:for="{{detailModules}}" wx:key="value"
+          class="module-tag {{item.checked ? 'module-active' : ''}}"
+          bindtap="toggleDetailModule" data-index="{{index}}">
+          <text class="module-check">{{item.checked ? '✓' : ''}}</text>
+          <text class="module-label">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 详情页：设计调性 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'detail_page'}}">
+      <view class="section-header"><text class="section-title">设计调性</text></view>
+      <view class="tone-row">
+        <view wx:for="{{detailTones}}" wx:key="value"
+          class="tone-tag {{detailTone === item.value ? 'tone-active' : ''}}"
+          bindtap="selectDetailTone" data-value="{{item.value}}">{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- ==================== 爆款复刻：视频输入 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'viral_clone'}}">
+      <view class="section-header"><text class="section-title">视频来源</text></view>
+
+      <view class="clone-input-row">
+        <input class="clone-url-input" placeholder="粘贴电商视频链接（淘宝/抖音/快手...）"
+          value="{{cloneVideoUrl}}" bindinput="onCloneUrlInput"
+          disabled="{{!!cloneUploadId}}" />
+        <view wx:if="{{cloneVideoUrl || cloneUploadId}}" class="clone-clear-btn" bindtap="clearCloneVideo">
+          <text class="clone-clear-icon">×</text>
+        </view>
+      </view>
+
+      <view class="clone-or-text">或</view>
+      <view class="clone-upload-btn" bindtap="chooseCloneVideo">
+        <text wx:if="{{cloneUploadName}}">{{cloneUploadName}}</text>
+        <text wx:else>从相册选择视频</text>
+      </view>
+
+      <view wx:if="{{(cloneVideoUrl || cloneUploadId) && !cloneAnalyzed}}"
+        class="clone-analyze-btn {{cloneAnalyzing ? 'clone-btn-loading' : ''}}"
+        bindtap="startCloneAnalysis">
+        <text>{{cloneAnalyzing ? '分析中...' : '开始分析'}}</text>
+      </view>
+    </view>
+
+    <!-- ==================== 爆款复刻：分镜预览 ==================== -->
+    <view class="section" wx:if="{{sceneType === 'viral_clone' && cloneAnalyzed}}">
+      <view class="section-header">
+        <text class="section-title">分镜预览</text>
+        <text class="clone-shots-badge">{{cloneTotalShots}}个镜头</text>
+      </view>
+
+      <scroll-view scroll-x class="clone-frames-scroll">
+        <view class="clone-frames-row">
+          <view wx:for="{{cloneShots}}" wx:key="shot_id" class="clone-frame-card">
+            <image wx:if="{{item.frame_url && !item._loadErr}}" class="clone-frame-img"
+              src="{{item.frame_url}}" mode="aspectFill" lazy-load
+              binderror="onCloneFrameError" data-idx="{{index}}" />
+            <view wx:else class="clone-frame-img clone-frame-placeholder">
+              <text class="clone-frame-ph-icon">🎬</text>
+              <text class="clone-frame-ph-text">镜头{{item.shot_id}}</text>
+            </view>
+            <text class="clone-frame-desc">{{item.analysis.description || '镜头' + item.shot_id}}</text>
+            <text class="clone-frame-time">{{item.duration}}s · {{item.analysis.framing || ''}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="section-header" style="margin-top: 20rpx;">
+        <text class="section-title">替换商品图</text>
+        <text class="section-optional">选填，不上传则保留原视频商品</text>
+      </view>
+      <view class="image-grid" style="margin-bottom: 20rpx;">
+        <view wx:for="{{images}}" wx:key="index" class="image-item">
+          <image src="{{item.path}}" mode="aspectFill" class="image-thumb"
+            bindtap="previewImage" data-index="{{index}}" />
+          <view wx:if="{{item.uploading}}" class="image-loading"><text class="loading-dot">···</text></view>
+          <view wx:elif="{{item.url}}" class="image-ok">✓</view>
+          <view class="image-del" catchtap="removeImage" data-index="{{index}}">×</view>
+        </view>
+        <view wx:if="{{images.length < 5}}" class="image-add" bindtap="chooseImage">
+          <text class="add-plus">+</text>
+        </view>
+      </view>
+
+      <view class="section-header" style="margin-top: 20rpx;">
+        <text class="section-title">场景风格</text>
+      </view>
+      <view class="style-row">
+        <view wx:for="{{styles}}" wx:key="name"
+          class="style-card {{cloneSceneStyle === item.name ? 'style-active' : ''}}"
+          bindtap="selectCloneSceneStyle" data-name="{{item.name}}">
+          <view class="style-dot" style="background: {{item.color}}"></view>
+          <text class="style-name">{{item.name}}</text>
+        </view>
+      </view>
+
+      <view class="clone-credits-tip">
+        <text>预计消耗 </text>
+        <text class="clone-credits-num">{{cloneEstimatedCredits}}</text>
+        <text> 积分</text>
+      </view>
+    </view>
+
+    <!-- ==================== 生成按钮 ==================== -->
+    <view class="generate-section">
+      <text class="ai-disclaimer">本内容由 AI 生成，仅供参考</text>
+
+      <!-- 爆款复刻模式的生成按钮 -->
+      <block wx:if="{{sceneType === 'viral_clone'}}">
+        <button class="btn-generate {{cloneAnalyzed ? '' : 'btn-disabled'}} {{btnTapped ? 'btn-tapped' : ''}}"
+          bindtap="handleCloneGenerate" disabled="{{!cloneAnalyzed || generating}}">
+          <text>开始爆款复刻</text>
+          <text class="btn-sub">{{cloneEstimatedCredits}} 积分 · 约 {{cloneTotalShots * 30}}s</text>
+        </button>
+      </block>
+
+      <!-- 常规模式的生成按钮 -->
+      <block wx:else>
+        <button class="btn-generate {{canGenerate ? '' : 'btn-disabled'}} {{btnTapped ? 'btn-tapped' : ''}}"
+          bindtap="handleGenerate" disabled="{{!canGenerate || generating}}">
+          <text>立即生成</text>
+          <text class="btn-sub">5 积分 · 约 30s</text>
+        </button>
+      </block>
+    </view>
+
+    <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
+  </scroll-view>
+
+  <!-- ═══ 自定义全屏图片预览器 ═══ -->
+  <view wx:if="{{previewVisible}}" class="img-preview-mask" catchtap="closePreview">
+    <view class="img-preview-top" catchtap="">
+      <text class="img-preview-counter">{{previewCurrent + 1}} / {{previewUrls.length}}</text>
+      <view class="img-preview-close" bindtap="closePreview">✕</view>
+    </view>
+    <swiper class="img-preview-swiper" current="{{previewCurrent}}" bindchange="onPreviewChange"
+      duration="250" catchtap="">
+      <swiper-item wx:for="{{previewUrls}}" wx:key="index">
+        <image src="{{item}}" mode="aspectFit" class="img-preview-full" />
+      </swiper-item>
+    </swiper>
+    <view wx:if="{{previewCurrent > 0}}" class="img-preview-arrow img-preview-arrow-left"
+      catchtap="previewPrev">‹</view>
+    <view wx:if="{{previewCurrent < previewUrls.length - 1}}" class="img-preview-arrow img-preview-arrow-right"
+      catchtap="previewNext">›</view>
+  </view>
+</view>
