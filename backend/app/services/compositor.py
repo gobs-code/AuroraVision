@@ -85,11 +85,33 @@ async def remove_background(image_path: str) -> Image.Image:
             raise
 
 
+def _trim_transparent(product: Image.Image) -> Image.Image:
+    """Crop away transparent padding around the actual product content."""
+    if product.mode != "RGBA":
+        return product
+    alpha = product.split()[3]
+    bbox = alpha.getbbox()
+    if bbox:
+        # Add a tiny margin (2%) to avoid clipping edges
+        margin = max(4, int(min(product.size) * 0.02))
+        x1 = max(0, bbox[0] - margin)
+        y1 = max(0, bbox[1] - margin)
+        x2 = min(product.width, bbox[2] + margin)
+        y2 = min(product.height, bbox[3] + margin)
+        cropped = product.crop((x1, y1, x2, y2))
+        logger.info(f"[COMPOSITOR] Trimmed transparent padding: {product.size} → {cropped.size}")
+        return cropped
+    return product
+
+
 def resize_product_to_fit(product: Image.Image, canvas_size: tuple[int, int],
                           padding_ratio: float = 0.06) -> Image.Image:
     """Resize product image to fit within canvas with padding.
-    The product takes up ~85-90% of the canvas area for maximum visual impact.
+    First trims transparent padding, then scales to fill ~85-90% of canvas.
     """
+    # Step 1: Trim transparent padding so the actual product content fills the bbox
+    product = _trim_transparent(product)
+
     cw, ch = canvas_size
     # Available area after padding
     max_w = int(cw * (1 - 2 * padding_ratio))
