@@ -233,7 +233,7 @@ function GenerateFormContent() {
       if (isPresenter && res.script_segments) {
         const segs = scriptSegments.map(s => ({
           ...s,
-          content: res.script_segments[s.key] || s.content,
+          content: res.script_segments?.[s.key] || s.content,
         }));
         setScriptSegments(segs);
       }
