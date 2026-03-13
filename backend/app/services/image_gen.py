@@ -348,7 +348,12 @@ async def generate_main_images(
             bg_only_prompt = (
                 f"{bg_prompt}, empty scene with NO products and NO objects in the center, "
                 f"background only, leave center area clean for product placement, "
-                f"professional commercial photography background, ultra high quality"
+                f"professional commercial photography background, ultra high quality, "
+                f"REALISTIC photo shot in a real studio or real location, "
+                f"absolutely NO particles, NO sparkles, NO golden dust, NO light rays, "
+                f"NO fog, NO mist, NO smoke, NO fantasy, NO sci-fi, NO dreamy effects, "
+                f"NO sunset glow, NO magical atmosphere, NO CG rendering, "
+                f"clean sharp realistic commercial photography only"
             )
 
             logger.info(f"[IMAGE_GEN] Scheme {idx+1} → BG-only generation: {bg_prompt[:80]}...")
@@ -523,7 +528,12 @@ async def _fallback_composite(
         bg_prompt = _sanitize_bg_prompt(bg_prompt)
 
         # Enhance prompt for better standalone background quality
-        enhanced_prompt = f"{bg_prompt}, empty scene with no objects, no products, background only, ultra high resolution, 8K, professional commercial photography"
+        enhanced_prompt = (
+            f"{bg_prompt}, empty scene with no objects, no products, background only, "
+            f"ultra high resolution, 8K, professional commercial photography, "
+            f"REALISTIC photo, NO particles, NO sparkles, NO fantasy, NO sci-fi, "
+            f"NO dreamy effects, NO fog, NO magical atmosphere, clean sharp realistic only"
+        )
 
         bg_url = await provider.generate_image(enhanced_prompt, size=wanx_size)
         bg_image = None

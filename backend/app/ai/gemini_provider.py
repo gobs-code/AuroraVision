@@ -165,6 +165,7 @@ class GeminiProvider(AIProvider):
                 config=types.GenerateImagesConfig(
                     number_of_images=1,
                     aspect_ratio=aspect_ratio,
+                    negative_prompt="fantasy, sci-fi, particles, sparkles, golden dust, light rays, fog, mist, smoke, dreamy, magical, ethereal, surreal, CG rendering, 3D graphics, neon, holographic, cosmic, sunset glow, lens flare, bokeh orbs, volumetric lighting",
                 ),
             )
 
