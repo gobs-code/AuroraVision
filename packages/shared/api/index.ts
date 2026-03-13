@@ -55,6 +55,17 @@ export class APIClient {
   public http: AxiosInstance;
   constructor(http: AxiosInstance) { this.http = http; }
 
+  // Generic request helpers
+  async post<T = any>(url: string, data?: any): Promise<T> {
+    const res = await this.http.post<T>(`/api${url}`, data);
+    return res.data;
+  }
+
+  async get<T = any>(url: string, params?: any): Promise<T> {
+    const res = await this.http.get<T>(`/api${url}`, params ? { params } : undefined);
+    return res.data;
+  }
+
   // Auth
   async login(data: LoginRequest): Promise<TokenResponse> {
     const res = await this.http.post<TokenResponse>("/api/auth/login", data);
