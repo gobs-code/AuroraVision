@@ -199,20 +199,35 @@ Page({
   },
 
   _uploadImage(filePath, index, _retry = 0) {
-    const MAX_RETRY = 2;
+    const MAX_RETRY = 3;
+    // 首次超时给足 60s（冷启动可能慢），重试用 30s
+    const timeout = _retry === 0 ? 60000 : 30000;
+    // 重试间隔递增：1s → 2s → 3s
+    const retryDelay = (_retry + 1) * 1000;
+
     wx.uploadFile({
       url: `${app.globalData.apiBaseURL}/upload`,
       filePath, name: "file",
       header: { Authorization: `Bearer ${app.globalData.token}` },
-      timeout: 30000,
+      timeout,
       success: (res) => {
         if (res.statusCode === 200) {
-          const data = JSON.parse(res.data);
-          this.setData({
-            [`images[${index}].url`]: data.url,
-            [`images[${index}].uploading`]: false,
-          });
-          this._updateCanGenerate();
+          try {
+            const data = JSON.parse(res.data);
+            this.setData({
+              [`images[${index}].url`]: data.url,
+              [`images[${index}].uploading`]: false,
+            });
+            this._updateCanGenerate();
+          } catch (e) {
+            console.error("[UPLOAD] JSON解析失败:", res.data);
+            if (_retry < MAX_RETRY) {
+              setTimeout(() => this._uploadImage(filePath, index, _retry + 1), retryDelay);
+            } else {
+              wx.showToast({ title: "上传失败，请重试", icon: "none" });
+              this.removeImage({ currentTarget: { dataset: { index } } });
+            }
+          }
         } else if (res.statusCode === 401) {
           this.removeImage({ currentTarget: { dataset: { index } } });
           app.clearAuth();
@@ -226,16 +241,16 @@ Page({
           });
         } else if (_retry < MAX_RETRY) {
           console.warn(`[UPLOAD] 状态码${res.statusCode}，第${_retry + 1}次重试...`);
-          setTimeout(() => this._uploadImage(filePath, index, _retry + 1), 800);
+          setTimeout(() => this._uploadImage(filePath, index, _retry + 1), retryDelay);
         } else {
           wx.showToast({ title: "上传失败，请重试", icon: "none" });
           this.removeImage({ currentTarget: { dataset: { index } } });
         }
       },
-      fail: () => {
+      fail: (err) => {
+        console.warn(`[UPLOAD] 网络异常(${_retry + 1}/${MAX_RETRY}):`, err.errMsg || err);
         if (_retry < MAX_RETRY) {
-          console.warn(`[UPLOAD] 网络异常，第${_retry + 1}次重试...`);
-          setTimeout(() => this._uploadImage(filePath, index, _retry + 1), 800);
+          setTimeout(() => this._uploadImage(filePath, index, _retry + 1), retryDelay);
         } else {
           wx.showToast({ title: "网络异常，请重试", icon: "none" });
           this.removeImage({ currentTarget: { dataset: { index } } });

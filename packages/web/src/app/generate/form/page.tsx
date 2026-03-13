@@ -227,21 +227,18 @@ function GenerateFormContent() {
     analyzeTimerRef.current = timer;
     try {
       const isPresenter = activeScene === "talking_head";
-      const res = await api.post("/analyze-image", {
-        image_urls: urls,
-        mode: isPresenter ? "presenter_script" : undefined,
-      });
+      const res = await api.analyzeImage(urls, isPresenter ? "presenter_script" : undefined);
       clearInterval(timer);
       setAnalyzeProgress(100);
-      if (isPresenter && res.data.script_segments) {
+      if (isPresenter && res.script_segments) {
         const segs = scriptSegments.map(s => ({
           ...s,
-          content: res.data.script_segments[s.key] || s.content,
+          content: res.script_segments[s.key] || s.content,
         }));
         setScriptSegments(segs);
       }
-      if (res.data.selling_points && !sellingPoints) {
-        setTimeout(() => setSellingPoints(res.data.selling_points), 200);
+      if (res.selling_points && !sellingPoints) {
+        setTimeout(() => setSellingPoints(res.selling_points), 200);
       }
     } catch {}
     finally {
