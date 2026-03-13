@@ -192,9 +192,7 @@ function GenerateFormContent() {
     setImages(prev => [...prev, ...newImages]);
     for (let i = 0; i < files.length; i++) {
       try {
-        const formData = new FormData();
-        formData.append("file", files[i]);
-        const res = await api.upload(formData);
+        const res = await api.upload(files[i]);
         setImages(prev => prev.map((img, idx) =>
           idx === images.length + i ? { ...img, url: res.url, uploading: false } : img
         ));
