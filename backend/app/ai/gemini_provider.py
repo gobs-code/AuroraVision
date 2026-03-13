@@ -313,21 +313,44 @@ class GeminiProvider(AIProvider):
 需要包含以下模块：
 {modules_text}
 
+⚠️⚠️⚠️ 最重要的规则——每张图的构图必须完全不同！！！
+详情页最大忌讳就是每张图看起来都一样。每个模块的 prompt 必须指定完全不同的：
+1. 拍摄角度（正面/45度俯拍/侧面特写/低角度仰拍/俯视平铺/微距细节）
+2. 景别（全景/中景/近景/特写/微距）
+3. 产品在画面中的位置和大小（居中大图/左侧留白/右侧留白/角落/铺满）
+4. 背景场景（纯色影棚/木桌生活场景/大理石台面/织物面料/使用场景/手持展示）
+5. 灯光风格（柔光棚拍/侧光质感/逆光轮廓/自然窗光/暖光氛围）
+
+每个 prompt 必须在开头明确写出拍摄角度和景别，例如：
+- "Top-down flat lay overhead shot, ..."
+- "Close-up 45-degree angle macro shot focusing on texture, ..."
+- "Low angle hero shot looking up at the product, ..."
+- "Side profile view with dramatic side lighting, ..."
+- "Lifestyle scene with human hand reaching for the product, ..."
+- "Wide establishing shot with product small in elegant environment, ..."
+
+禁止出现的情况：
+- 两张图的角度一样（比如都是正面居中）
+- 两张图的景别一样（比如都是中景）
+- 两张图的背景类型一样（比如都是白色背景）
+
 请输出JSON格式（不要输出其他内容，不要用```包裹）：
 {{
   "modules": [
     {{
       "type": "hero",
       "title": "首屏大图标题",
+      "subtitle": "副标题（一句话卖点）",
       "description": "首屏描述",
-      "prompt": "用于AI生图的英文prompt，风格要{style_desc}",
+      "prompt": "英文prompt，必须以拍摄角度+景别开头，风格要{style_desc}",
       "text_content": "首屏文案"
     }},
     {{
       "type": "selling_point",
       "title": "卖点模块标题",
+      "subtitle": "副标题",
       "description": "卖点描述",
-      "prompt": "用于AI生图的英文prompt",
+      "prompt": "英文prompt，必须以拍摄角度+景别开头，且与其他模块完全不同",
       "text_content": "卖点详细文案"
     }},
     {{
@@ -338,14 +361,16 @@ class GeminiProvider(AIProvider):
     {{
       "type": "scene",
       "title": "使用场景",
+      "subtitle": "副标题",
       "description": "场景描述",
-      "prompt": "用于AI生图的英文prompt",
+      "prompt": "英文prompt，必须以拍摄角度+景别开头，展示真实使用环境",
       "text_content": "场景文案"
     }}
   ]
 }}
 
-只生成用户选择的模块类型，总共5-8个模块。所有AI生图prompt都要体现"{style_desc}"的视觉风格。"""
+只生成用户选择的模块类型，总共5-8个模块。
+重复提醒：每个模块的 prompt 必须有完全不同的拍摄角度、景别、构图和背景，绝对不能重复！"""
 
         try:
             response = await asyncio.to_thread(
