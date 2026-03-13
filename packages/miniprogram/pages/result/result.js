@@ -106,7 +106,7 @@ Page({
 
     // 根据生成类型初始化骨架屏
     if (outputType === "main_image") {
-      initData.mainPlaceholders = [1, 2, 3, 4, 5];
+      initData.mainPlaceholders = [1, 2, 3, 4, 5, 6];
     } else if (outputType === "detail_page") {
       initData.detailPlaceholders = [1, 2, 3, 4];
     }
@@ -348,8 +348,8 @@ Page({
 
     if (newMain.length > oldMainCount) {
       updates.mainImages = newMain;
-      // 更新骨架屏占位：假设最多 5 张
-      const remaining = Math.max(0, 5 - newMain.length);
+      // 更新骨架屏占位：最多 6 张
+      const remaining = Math.max(0, 6 - newMain.length);
       updates.mainPlaceholders = remaining > 0 && this.data.status !== "success"
         ? Array.from({ length: remaining }, (_, i) => i)
         : [];

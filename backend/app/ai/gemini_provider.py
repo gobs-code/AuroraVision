@@ -56,7 +56,7 @@ class GeminiProvider(AIProvider):
                 data_bytes, mime = img_data
                 parts.append(types.Part.from_bytes(data=data_bytes, mime_type=mime))
 
-        prompt_text = f"""分析图中商品，然后为它设计5套不同风格的电商主图背景方案。
+        prompt_text = f"""分析图中商品，然后为它设计6套不同风格的电商主图背景方案。
 
 商品卖点：{selling_points}
 
@@ -99,12 +99,13 @@ class GeminiProvider(AIProvider):
   ]
 }}
 
-5套方案的背景风格（必须保持真实商业摄影感，禁止任何幻想/科幻元素）：
+6套方案的背景风格（必须保持真实商业摄影感，禁止任何幻想/科幻元素）：
 1. 简约白底：纯白/浅灰渐变影棚背景，产品放在白色平面上，柔和阴影，专业摄影灯光
 2. 场景化：与商品品类相关的【室内真实场景】（服装→简约衣柜旁/木桌上折叠，食品→餐桌上，数码→办公桌上）
 3. 轻奢感：深色大理石台面/丝绒布/金属质感台面，暗调影棚灯光，高端静物摄影
 4. 渐变色：与商品主色调搭配的纯色渐变影棚背景（像摄影棚打光），柔和过渡，简洁现代
-5. 质感台面：木纹桌面/亚麻布/水泥台面等真实材质桌面，自然窗光，生活感但不浮夸"""
+5. 质感台面：木纹桌面/亚麻布/水泥台面等真实材质桌面，自然窗光，生活感但不浮夸
+6. 色彩对比：与商品形成互补色或对比色的纯色背景（如暖色商品配冷色背景），视觉冲击力强，吸引眼球"""
 
         parts.append(types.Part.from_text(text=prompt_text))
 
@@ -502,6 +503,13 @@ class GeminiProvider(AIProvider):
                     "description": "纯白底，平台推荐抓取专用",
                     "bg_prompt": "Eye-level front-facing shot, product perfectly centered as physical item occupying 75 percent of frame, pure solid white background, absolutely no shadow no reflection no surface visible, flat even lighting from all sides eliminating all shadows completely, ultra-clean white background product photo required by Tmall and JD platform standards, NO human NO model NO mannequin, no text no characters no words no watermark no logo",
                     "text_overlay": "",
+                },
+                {
+                    "name": "色彩对比",
+                    "style": "对比",
+                    "description": "对比色背景，视觉冲击力强",
+                    "bg_prompt": "Eye-level shot, product centered as physical item occupying 60 percent of frame, bold contrasting solid color background complementary to product colors, clean studio setup, strong visual impact, modern commercial aesthetic, professional studio lighting with subtle gradient, no text no characters no words no watermark no logo",
+                    "text_overlay": "不容错过",
                 },
             ],
         }
