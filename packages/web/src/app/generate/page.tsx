@@ -36,6 +36,7 @@ interface UploadedImage {
 const SCENE_ICONS: Record<string, any> = {
   "shopping-bag": ShoppingBag,
   mic: Mic,
+  volume: Volume2,
   image: Image,
   "file-text": FileText,
   copy: Copy,
@@ -411,6 +412,19 @@ export default function GeneratePage() {
           .map(s => `【${s.label}】${s.content}`)
           .join("\n");
         body.output_types = ["video"];
+      } else if (activeScene === "oral_broadcast") {
+        body.video_duration = videoDuration;
+        body.video_style = "oral_broadcast";
+        body.voice_option = voiceOption;
+        body.target_language = targetLanguage;
+        body.script_segments = scriptSegments
+          .filter(s => s.enabled && s.content)
+          .map(s => ({ key: s.key, label: s.label, content: s.content }));
+        body.selling_points = scriptSegments
+          .filter(s => s.enabled && s.content)
+          .map(s => `【${s.label}】${s.content}`)
+          .join("\n");
+        body.output_types = ["video"];
       } else if (activeScene === "viral_clone") {
         body.output_types = ["video"];
       }
@@ -725,6 +739,58 @@ export default function GeneratePage() {
                   <p className="text-xs text-gray-400 mt-3 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
                     关闭不需要的段落，AI 会自动跳过
+                  </p>
+                </div>
+              )}
+
+              {/* ── Oral Broadcast: Script Editor ── */}
+              {activeScene === "oral_broadcast" && (
+                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-violet-500" />
+                      <h3 className="font-semibold text-sm">讲解脚本</h3>
+                    </div>
+                    <button
+                      onClick={generateScript}
+                      disabled={scriptGenerating}
+                      className="text-xs px-3 py-1.5 rounded-lg bg-violet-50 text-violet-600 hover:bg-violet-100 transition-colors flex items-center gap-1.5"
+                    >
+                      {scriptGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
+                      AI 生成脚本
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {scriptSegments.map((seg, i) => (
+                      <div key={seg.key} className={cn("rounded-xl border transition-all", seg.enabled ? "border-gray-200 bg-white" : "border-gray-100 bg-gray-50 opacity-60")}>
+                        <div className="flex items-center justify-between px-4 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-base">{seg.icon}</span>
+                            <span className="text-sm font-medium">{seg.label}</span>
+                          </div>
+                          <button
+                            onClick={() => setScriptSegments(prev => prev.map((s, j) => j === i ? { ...s, enabled: !s.enabled, content: s.enabled ? "" : s.content } : s))}
+                            className={cn("w-8 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-violet-500" : "bg-gray-300")}
+                          >
+                            <div className={cn("w-3.5 h-3.5 rounded-full bg-white absolute top-0.5 transition-all", seg.enabled ? "left-[18px]" : "left-1")} />
+                          </button>
+                        </div>
+                        {seg.enabled && (
+                          <div className="px-4 pb-3">
+                            <textarea
+                              value={seg.content}
+                              onChange={e => setScriptSegments(prev => prev.map((s, j) => j === i ? { ...s, content: e.target.value } : s))}
+                              placeholder={seg.placeholder}
+                              className="input-field text-sm w-full min-h-[60px] resize-y"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-gray-400 mt-3 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" />
+                    AI 将根据脚本生成配音视频，无需数字人
                   </p>
                 </div>
               )}
@@ -1122,6 +1188,56 @@ export default function GeneratePage() {
                           )}>
                           <span className="text-base">{v.icon}</span>
                           <span className="text-xs font-medium">{v.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* ── Oral Broadcast Config ── */}
+              {activeScene === "oral_broadcast" && (
+                <>
+                  <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+                    <h3 className="font-semibold text-sm mb-3">配音风格</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {VOICE_OPTIONS.map(v => (
+                        <button key={v.value} onClick={() => setVoiceOption(v.value)}
+                          className={cn(
+                            "flex items-center gap-2 rounded-xl px-3 py-2.5 border transition-all",
+                            voiceOption === v.value ? "border-violet-500 bg-violet-50" : "border-gray-100 hover:border-violet-200"
+                          )}>
+                          <span className="text-base">{v.icon}</span>
+                          <span className="text-xs font-medium">{v.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+                    <h3 className="font-semibold text-sm mb-3">语言</h3>
+                    <div className="grid grid-cols-4 gap-2">
+                      {LANGUAGE_OPTIONS.map(l => (
+                        <button key={l.key} onClick={() => setTargetLanguage(l.key)}
+                          className={cn(
+                            "rounded-xl px-2.5 py-2 text-center border transition-all",
+                            targetLanguage === l.key ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          )}>
+                          <p className="text-xs font-medium">{l.label}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+                    <h3 className="font-semibold text-sm mb-3">视频时长</h3>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[{ v: 15, l: "15s", d: "快节奏" }, { v: 30, l: "30s", d: "标准" }, { v: 60, l: "60s", d: "深度" }].map(d => (
+                        <button key={d.v} onClick={() => setVideoDuration(d.v)}
+                          className={cn(
+                            "rounded-xl px-3 py-3 text-center border transition-all",
+                            videoDuration === d.v ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          )}>
+                          <p className="text-lg font-bold">{d.l}</p>
+                          <p className="text-[10px] text-gray-400">{d.d}</p>
                         </button>
                       ))}
                     </div>

@@ -211,6 +211,38 @@ def _build_presenter_prompt(product_info: dict, video_duration: int = 30) -> str
     return prompt
 
 
+def _build_oral_broadcast_prompt(product_info: dict, video_duration: int = 30) -> str:
+    """口播视频风格 prompt — 纯语音讲解，产品图片展示为主（无数字人）"""
+    category = product_info.get("category", "product")
+    product_name = product_info.get("product_name", "")
+    features = product_info.get("features", [])
+    colors = product_info.get("colors", [])
+
+    product_desc = product_name if product_name else category
+    hero_feature = features[0] if features else "product details"
+    second_feature = features[1] if len(features) > 1 else "quality craftsmanship"
+    color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm natural tones"
+
+    prompt = (
+        f"Professional e-commerce product showcase video for {product_desc}. "
+        f"CRITICAL: The camera must be MOVING from the very first frame. No static opening. "
+        f"No freeze frames. Continuous smooth motion throughout. "
+        f"The video focuses ONLY on the product — NO human, NO presenter, NO hands in frame. "
+        f"[0-3s] Dramatic reveal: camera slides in from the side, revealing the product "
+        f"on a clean elevated surface {color_mood}. "
+        f"[3-7s] Detail exploration: smooth slow zoom into {hero_feature}, "
+        f"showcasing texture and craftsmanship at close range. "
+        f"[7-10s] Full reveal: camera pulls back and slowly orbits, "
+        f"showing the complete product from multiple angles. "
+        f"Clean studio environment, professional three-point lighting. "
+        f"Shallow depth of field with soft bokeh background. "
+        f"The product must remain EXACTLY as shown — do not modify or distort it. "
+        f"Photorealistic 4K quality. "
+        f"No text, no watermarks, no logos, no overlays, no humans."
+    )
+    return prompt
+
+
 async def generate_video(
     provider: AIProvider,
     task_id: str,
@@ -270,6 +302,9 @@ async def generate_video(
     if video_style == "presenter":
         video_prompt = _build_presenter_prompt(product_info, video_duration=video_duration)
         logger.info(f"[VIDEO_GEN] Using PRESENTER style prompt, duration={video_duration}s, length={len(video_prompt)}")
+    elif video_style == "oral_broadcast":
+        video_prompt = _build_oral_broadcast_prompt(product_info, video_duration=video_duration)
+        logger.info(f"[VIDEO_GEN] Using ORAL_BROADCAST style prompt, duration={video_duration}s, length={len(video_prompt)}")
     else:
         video_prompt = _build_cinematic_prompt(product_info, video_duration=video_duration)
         logger.info(f"[VIDEO_GEN] Using PRODUCT style prompt, duration={video_duration}s, length={len(video_prompt)}")

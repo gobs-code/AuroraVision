@@ -13,7 +13,7 @@
 
   <scroll-view scroll-y class="main-scroll" style="height: {{scrollHeight}}px;">
 
-    <!-- Tab — 6 场景横向滚动 -->
+    <!-- Tab — 7 场景横向滚动 -->
     <view class="tabs-wrap">
       <scroll-view scroll-x class="tabs-scroll" enhanced show-scrollbar="{{false}}">
         <view class="tabs-bar">
@@ -28,6 +28,28 @@
       <text class="tab-desc">{{currentDesc}}</text>
     </view>
 
+    <!-- ==================== 视频类型选择卡片 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'product_video' || activeTab === 'talking_head' || activeTab === 'oral_broadcast' || activeTab === 'viral_clone'}}">
+      <view class="video-type-cards">
+        <view wx:for="{{videoTypeCards}}" wx:key="key"
+          class="video-type-card {{item.bg}} {{activeTab === item.key ? 'video-type-card-active' : ''}}"
+          bindtap="switchTab" data-key="{{item.key}}">
+          <view class="vtc-icon">{{item.icon}}</view>
+          <view class="vtc-content">
+            <view class="vtc-title-row">
+              <text class="vtc-title">{{item.title}}</text>
+              <text wx:if="{{item.badge}}" class="vtc-badge">{{item.badge}}</text>
+            </view>
+            <text class="vtc-desc">{{item.desc}}</text>
+            <view class="vtc-tags">
+              <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="vtc-tag">{{tag}}</text>
+            </view>
+          </view>
+          <text class="vtc-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
     <!-- ==================== 引流直播间 — 即将上线占位 ==================== -->
     <view class="section" wx:if="{{activeTab === 'livestream_clip'}}">
       <view class="coming-soon-wrap">
@@ -38,8 +60,8 @@
       </view>
     </view>
 
-    <!-- ==================== 图片上传（带货视频、口播视频、主图、详情页）==================== -->
-    <view class="section" wx:if="{{activeTab === 'product_video' || activeTab === 'talking_head' || activeTab === 'main_image' || activeTab === 'detail_page'}}">
+    <!-- ==================== 图片上传（产品展示、人物讲解、口播视频、主图、详情页）==================== -->
+    <view class="section" wx:if="{{activeTab === 'product_video' || activeTab === 'talking_head' || activeTab === 'oral_broadcast' || activeTab === 'main_image' || activeTab === 'detail_page'}}">
       <view class="section-header">
         <text class="section-title">商品图片</text>
         <text class="section-counter">{{images.length}}/5</text>
@@ -284,8 +306,89 @@
       </view>
     </view>
 
-    <!-- ==================== 口播视频：视频时长 ==================== -->
+    <!-- ==================== 人物讲解：视频时长 ==================== -->
     <view class="section" wx:if="{{activeTab === 'talking_head'}}">
+      <view class="section-header"><text class="section-title">视频时长</text></view>
+      <view class="duration-row">
+        <view wx:for="{{durations}}" wx:key="value"
+          class="duration-card {{videoDuration === item.value ? 'duration-active' : ''}}"
+          bindtap="selectDuration" data-value="{{item.value}}">
+          <text class="duration-num">{{item.label}}</text>
+          <text class="duration-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：讲解脚本 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+      <view class="section-header">
+        <text class="section-title">讲解脚本</text>
+        <text class="section-subtitle">AI 将根据脚本生成配音视频</text>
+      </view>
+      <view class="script-segments">
+        <view wx:for="{{oralScriptSegments}}" wx:key="key"
+          class="script-seg {{item.enabled ? 'script-seg-on' : 'script-seg-off'}}">
+          <view class="script-seg-header" bindtap="toggleOralSegment" data-idx="{{index}}">
+            <view class="script-seg-left">
+              <text class="script-seg-icon">{{item.icon}}</text>
+              <text class="script-seg-label">{{item.label}}</text>
+            </view>
+            <view class="script-seg-toggle {{item.enabled ? 'toggle-on' : 'toggle-off'}}">
+              <view class="toggle-dot"></view>
+            </view>
+          </view>
+          <view wx:if="{{item.enabled}}" class="script-seg-body">
+            <textarea class="script-seg-input"
+              value="{{item.content}}"
+              bindinput="onOralSegmentInput" data-idx="{{index}}"
+              placeholder="{{item.placeholder}}" maxlength="200" auto-height />
+          </view>
+        </view>
+      </view>
+      <view class="script-tip">
+        <text class="script-tip-icon">💡</text>
+        <text class="script-tip-text">上传商品图片后，AI 可自动生成脚本</text>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：卖点文案 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+      <view class="section-header">
+        <text class="section-title">商品卖点</text>
+        <text wx:if="{{sellingPoints}}" class="section-clear" bindtap="clearSellingPoints">清空</text>
+        <text wx:else class="section-optional">选填</text>
+      </view>
+      <textarea class="textarea" value="{{sellingPoints}}" bindinput="onSellingInput"
+        placeholder="输入商品卖点，AI 会融入口播脚本中" maxlength="500" auto-height />
+    </view>
+
+    <!-- ==================== 口播视频：配音风格 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+      <view class="section-header"><text class="section-title">配音风格</text></view>
+      <view class="avatar-grid">
+        <view wx:for="{{oralVoiceStyles}}" wx:key="value"
+          class="avatar-card {{oralVoiceStyle === item.value ? 'avatar-active' : ''}}"
+          bindtap="selectOralVoiceStyle" data-value="{{item.value}}">
+          <text class="avatar-card-name">{{item.label}}</text>
+          <text class="avatar-card-desc">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：语言 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
+      <view class="section-header"><text class="section-title">语言选择</text></view>
+      <view class="lang-tags">
+        <view wx:for="{{languageOptions}}" wx:key="key"
+          class="lang-tag {{targetLanguage === item.key ? 'lang-tag-active' : ''}}"
+          bindtap="selectTargetLanguage" data-key="{{item.key}}">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- ==================== 口播视频：视频时长 ==================== -->
+    <view class="section" wx:if="{{activeTab === 'oral_broadcast'}}">
       <view class="section-header"><text class="section-title">视频时长</text></view>
       <view class="duration-row">
         <view wx:for="{{durations}}" wx:key="value"

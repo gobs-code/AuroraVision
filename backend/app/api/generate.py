@@ -56,6 +56,7 @@ class GenerateResponse(BaseModel):
 SCENE_OUTPUT_MAP = {
     "product_video": ["video"],
     "talking_head": ["video"],
+    "oral_broadcast": ["video"],
     "main_image": ["main_image"],
     "detail_page": ["detail_page"],
     "viral_clone": ["video"],
@@ -96,6 +97,8 @@ async def create_generate_task(
         video_style = "product"
     elif scene_type == "talking_head":
         video_style = "presenter"
+    elif scene_type == "oral_broadcast":
+        video_style = "oral_broadcast"
 
     # 构建扩展配置
     extra_config = {}
