@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Sparkles, Image, FileText, ChevronRight, ArrowRight,
-} from "lucide-react";
+import { Sparkles, ArrowRight } from "lucide-react";
 import { cn } from "@auroravision/shared/utils";
 import type { SceneType } from "@auroravision/shared/types";
 
@@ -40,7 +38,13 @@ export default function GeneratePage() {
             ]).map(tab => (
               <button
                 key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => {
+                  if (tab.key === "main_image" || tab.key === "detail_page") {
+                    navigateToForm(tab.key);
+                  } else {
+                    setActiveTab(tab.key);
+                  }
+                }}
                 className={cn(
                   "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200",
                   activeTab === tab.key
@@ -109,53 +113,6 @@ export default function GeneratePage() {
           </div>
         )}
 
-        {/* 商品主图 entry card */}
-        {activeTab === "main_image" && (
-          <div className="max-w-lg mx-auto">
-            <button
-              onClick={() => navigateToForm("main_image")}
-              className="w-full flex items-center gap-4 p-6 rounded-2xl border-2 border-violet-200 bg-gradient-to-r from-violet-50 to-purple-50 hover:shadow-md transition-all text-left"
-            >
-              <div className="w-16 h-16 rounded-xl bg-white/70 flex items-center justify-center flex-shrink-0">
-                <Image className="w-8 h-8 text-violet-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <span className="font-bold text-gray-800 text-lg">商品主图生成</span>
-                <p className="text-sm text-gray-500 mt-1">上传商品图片，AI 一键生成 5 套电商主图，支持多平台尺寸</p>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {["多风格", "多平台", "品类优化"].map(tag => (
-                    <span key={tag} className="text-[10px] px-2 py-0.5 rounded bg-violet-50 text-violet-600">{tag}</span>
-                  ))}
-                </div>
-              </div>
-              <ArrowRight className="w-5 h-5 text-gray-400 flex-shrink-0" />
-            </button>
-          </div>
-        )}
-
-        {/* 详情页 entry card */}
-        {activeTab === "detail_page" && (
-          <div className="max-w-lg mx-auto">
-            <button
-              onClick={() => navigateToForm("detail_page")}
-              className="w-full flex items-center gap-4 p-6 rounded-2xl border-2 border-indigo-200 bg-gradient-to-r from-indigo-50 to-blue-50 hover:shadow-md transition-all text-left"
-            >
-              <div className="w-16 h-16 rounded-xl bg-white/70 flex items-center justify-center flex-shrink-0">
-                <FileText className="w-8 h-8 text-indigo-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <span className="font-bold text-gray-800 text-lg">详情页生成</span>
-                <p className="text-sm text-gray-500 mt-1">AI 智能生成详情页模块，首屏大图、卖点、参数、场景一键搞定</p>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {["多模块", "多风格", "多平台"].map(tag => (
-                    <span key={tag} className="text-[10px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">{tag}</span>
-                  ))}
-                </div>
-              </div>
-              <ArrowRight className="w-5 h-5 text-gray-400 flex-shrink-0" />
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

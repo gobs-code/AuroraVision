@@ -48,48 +48,6 @@
       </view>
     </view>
 
-    <!-- ==================== 商品主图：入口卡片 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'main_image'}}">
-      <view class="video-type-cards">
-        <view class="video-type-card card-blue" bindtap="goToForm" data-scene="main_image">
-          <view class="vtc-icon">🖼️</view>
-          <view class="vtc-content">
-            <view class="vtc-title-row">
-              <text class="vtc-title">商品主图</text>
-            </view>
-            <text class="vtc-desc">AI 一键生成 5 套电商主图，适配各大平台尺寸</text>
-            <view class="vtc-tags">
-              <text class="vtc-tag">多风格</text>
-              <text class="vtc-tag">多平台</text>
-              <text class="vtc-tag">批量生成</text>
-            </view>
-          </view>
-          <text class="vtc-arrow">›</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- ==================== 详情页：入口卡片 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'detail_page'}}">
-      <view class="video-type-cards">
-        <view class="video-type-card card-purple" bindtap="goToForm" data-scene="detail_page">
-          <view class="vtc-icon">📄</view>
-          <view class="vtc-content">
-            <view class="vtc-title-row">
-              <text class="vtc-title">商品详情页</text>
-            </view>
-            <text class="vtc-desc">AI 智能生成详情页模块，支持多版式布局</text>
-            <view class="vtc-tags">
-              <text class="vtc-tag">多版式</text>
-              <text class="vtc-tag">内容模块</text>
-              <text class="vtc-tag">设计调性</text>
-            </view>
-          </view>
-          <text class="vtc-arrow">›</text>
-        </view>
-      </view>
-    </view>
-
     <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
   </scroll-view>
 </view>
