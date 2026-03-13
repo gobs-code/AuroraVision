@@ -105,9 +105,12 @@ def _trim_transparent(product: Image.Image) -> Image.Image:
 
 
 def resize_product_to_fit(product: Image.Image, canvas_size: tuple[int, int],
-                          padding_ratio: float = 0.06) -> Image.Image:
+                          padding_ratio: float = 0.06,
+                          scale_factor: float = 1.0) -> Image.Image:
     """Resize product image to fit within canvas with padding.
     First trims transparent padding, then scales to fill ~85-90% of canvas.
+
+    scale_factor: additional multiplier (0.5 = half size, 1.0 = default, 1.1 = 10% bigger)
     """
     # Step 1: Trim transparent padding so the actual product content fills the bbox
     product = _trim_transparent(product)
@@ -118,9 +121,9 @@ def resize_product_to_fit(product: Image.Image, canvas_size: tuple[int, int],
     max_h = int(ch * (1 - 2 * padding_ratio))
 
     pw, ph = product.size
-    ratio = min(max_w / pw, max_h / ph)
-    new_w = int(pw * ratio)
-    new_h = int(ph * ratio)
+    ratio = min(max_w / pw, max_h / ph) * scale_factor
+    new_w = max(1, int(pw * ratio))
+    new_h = max(1, int(ph * ratio))
     return product.resize((new_w, new_h), Image.LANCZOS)
 
 
@@ -128,27 +131,37 @@ def composite_product_on_background(
     product: Image.Image,
     background: Image.Image,
     position: str = "center",
+    rotation: float = 0.0,
 ) -> Image.Image:
-    """Place product (with transparent bg) onto background."""
+    """Place product (with transparent bg) onto background.
+
+    Supports positions: center, center-bottom, left, right,
+    top-left, top-right, bottom-left, bottom-right, lower-center.
+    Optional rotation in degrees (counter-clockwise).
+    """
     bg = background.copy().convert("RGBA")
     bw, bh = bg.size
-    pw, ph = product.size
 
-    if position == "center":
-        x = (bw - pw) // 2
-        y = (bh - ph) // 2
-    elif position == "center-bottom":
-        x = (bw - pw) // 2
-        y = bh - ph - int(bh * 0.08)
-    elif position == "left":
-        x = int(bw * 0.08)
-        y = (bh - ph) // 2
-    elif position == "right":
-        x = bw - pw - int(bw * 0.08)
-        y = (bh - ph) // 2
-    else:
-        x = (bw - pw) // 2
-        y = (bh - ph) // 2
+    # Apply rotation if needed
+    prod = product
+    if rotation and abs(rotation) > 0.5:
+        prod = product.rotate(rotation, expand=True, resample=Image.BICUBIC)
+
+    pw, ph = prod.size
+
+    # Position mapping
+    _positions = {
+        "center":        lambda: ((bw - pw) // 2, (bh - ph) // 2),
+        "center-bottom": lambda: ((bw - pw) // 2, bh - ph - int(bh * 0.06)),
+        "lower-center":  lambda: ((bw - pw) // 2, int(bh * 0.55) - ph // 2),
+        "left":          lambda: (int(bw * 0.06), (bh - ph) // 2),
+        "right":         lambda: (bw - pw - int(bw * 0.06), (bh - ph) // 2),
+        "top-left":      lambda: (int(bw * 0.08), int(bh * 0.08)),
+        "top-right":     lambda: (bw - pw - int(bw * 0.08), int(bh * 0.08)),
+        "bottom-left":   lambda: (int(bw * 0.08), bh - ph - int(bh * 0.08)),
+        "bottom-right":  lambda: (bw - pw - int(bw * 0.08), bh - ph - int(bh * 0.08)),
+    }
+    x, y = _positions.get(position, _positions["center"])()
 
     # Add subtle shadow under product
     shadow = Image.new("RGBA", bg.size, (0, 0, 0, 0))
@@ -163,7 +176,7 @@ def composite_product_on_background(
     bg = Image.alpha_composite(bg, shadow)
 
     # Paste product
-    bg.paste(product, (x, y), product)
+    bg.paste(prod, (x, y), prod)
     return bg.convert("RGB")
 
 
@@ -466,18 +479,23 @@ def composite_with_product(
     text_overlay: str = "",
     target_size: tuple[int, int] = (1024, 1024),
     position: str = "center",
+    scale_factor: float = 1.0,
+    rotation: float = 0.0,
 ) -> Image.Image:
     """Composite a pre-processed product (already bg-removed) onto a background.
     This is the fast path that skips rembg since it was already done once.
+
+    scale_factor: product size multiplier (0.5 = half, 1.0 = default)
+    rotation: rotation in degrees (counter-clockwise)
     """
     # Resize background to target size
     bg = background_image.resize(target_size, Image.LANCZOS)
 
-    # Resize product to fit
-    product = resize_product_to_fit(product_rgba, target_size)
+    # Resize product to fit (with optional scale adjustment)
+    product = resize_product_to_fit(product_rgba, target_size, scale_factor=scale_factor)
 
-    # Composite
-    result = composite_product_on_background(product, bg, position)
+    # Composite with position and optional rotation
+    result = composite_product_on_background(product, bg, position, rotation=rotation)
 
     # Text overlay
     if text_overlay:
