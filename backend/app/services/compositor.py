@@ -86,9 +86,9 @@ async def remove_background(image_path: str) -> Image.Image:
 
 
 def resize_product_to_fit(product: Image.Image, canvas_size: tuple[int, int],
-                          padding_ratio: float = 0.12) -> Image.Image:
+                          padding_ratio: float = 0.06) -> Image.Image:
     """Resize product image to fit within canvas with padding.
-    The product takes up ~70-80% of the canvas area.
+    The product takes up ~85-90% of the canvas area for maximum visual impact.
     """
     cw, ch = canvas_size
     # Available area after padding
