@@ -189,7 +189,13 @@ def _resolve_local_path(url_or_path: str) -> Optional[str]:
 
 
 def _build_cinematic_prompt(product_info: dict, video_duration: int = 30) -> str:
-    """产品环绕展示风格 prompt — 参考电商爆量视频结构（钩子→卖点→促转化）"""
+    """
+    产品展款风格 prompt — 千川爆量三段论结构
+    参考：《千川素材创作爆量手册》产品展款型
+    - 无口播，纯视觉冲击 + 音乐/音效
+    - 7-15秒，追求高完播率
+    - 集中99%精力打造视觉锤，用视觉穿透卖点
+    """
     category = product_info.get("category", "product")
     product_name = product_info.get("product_name", "")
     features = product_info.get("features", [])
@@ -199,57 +205,90 @@ def _build_cinematic_prompt(product_info: dict, video_duration: int = 30) -> str
     product_desc = product_name if product_name else category
     hero_feature = features[0] if features else "craftsmanship details"
     second_feature = features[1] if len(features) > 1 else "premium quality"
+    third_feature = features[2] if len(features) > 2 else "overall design"
     color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm cinematic tones"
 
-    # 爆量三段论结构：开头钩子(0-2s) → 卖点展示(2-7s) → 促转化(7-10s)
-    motion_desc = (
-        f"VIDEO STRUCTURE (e-commerce viral video formula):\n"
-        f"[HOOK 0-2s] The camera is ALREADY IN MOTION — dramatic low-angle close-up sweeping across "
-        f"the product surface revealing {hero_feature}, creating immediate visual impact and curiosity. "
-        f"[SHOWCASE 2-7s] Camera pulls back and orbits smoothly around the product, "
-        f"pausing briefly on key selling points: first showcasing {hero_feature} from an angled close-up, "
-        f"then rotating to reveal {second_feature} from a different perspective. "
-        f"Multiple angle changes highlight different aspects of the product. "
-        f"[FINALE 7-10s] Camera settles into a hero shot — the product centered at eye level, "
-        f"perfectly lit, occupying most of the frame, giving a clear final look at the complete product."
-    )
-
+    # 千川三段论：钩子(0-2s) → 卖点视觉锤(2-7s) → 英雄定格(7-10s)
     prompt = (
-        f"Premium e-commerce product commercial for {product_desc}. "
-        f"CRITICAL: The camera must be MOVING from the very first frame. No static opening. "
-        f"No freeze frames. Continuous motion throughout the entire video. "
-        f"{motion_desc} "
-        f"Professional studio three-point lighting with soft key light, warm rim light creating "
-        f"golden edge highlights, and subtle fill light. Shallow depth of field with creamy bokeh background. "
-        f"Clean studio environment {color_mood}. "
-        f"Smooth continuous camera motion, no cuts, no jumps. "
+        f"Premium e-commerce product viral video for {product_desc}. "
+        f"CRITICAL: Camera MUST be moving from frame 1. NO static opening. NO freeze frames. "
+        f"Continuous dynamic motion throughout. "
+        f"\n\n"
+        f"=== THREE-ACT STRUCTURE (千川爆量三段论) ===\n"
+        f"[ACT 1: HOOK 0-2s — 视觉钩子，制造冲击] "
+        f"DRAMATIC extreme close-up macro shot — camera sweeps across product surface at ultra-close range, "
+        f"revealing {hero_feature} in stunning detail (texture, material grain, light reflections). "
+        f"The tight framing creates mystery and curiosity — viewer cannot immediately tell what the product is. "
+        f"Camera speed: FAST lateral sweep with slight upward tilt. "
+        f"\n"
+        f"[ACT 2: SHOWCASE 2-7s — 卖点视觉锤，多角度展示] "
+        f"Camera PULLS BACK dramatically to reveal the full product — this is the 'reveal moment'. "
+        f"Then smooth orbital motion around the product showcasing selling points through PURE VISUALS: "
+        f"(1) {hero_feature}: angled close-up with rim lighting emphasizing this feature; "
+        f"(2) {second_feature}: camera rotates 90° to new angle, slight zoom highlighting this aspect; "
+        f"(3) {third_feature}: low-angle hero perspective showing overall quality. "
+        f"Each angle transition is SMOOTH with continuous motion — no cuts, no jumps. "
+        f"Use SHALLOW DEPTH OF FIELD to draw attention to each feature as it's highlighted. "
+        f"\n"
+        f"[ACT 3: HERO SHOT 7-10s — 英雄定格，激发购买欲] "
+        f"Camera settles into the PERFECT hero composition: product centered, slightly below eye level, "
+        f"professional three-point lighting creating golden rim highlights and subtle shadows. "
+        f"SLOW gentle rotation (barely perceptible) keeps the frame alive. "
+        f"Product fills 60-70% of frame, surrounded by clean premium background. "
+        f"This is the 'I want to buy this' moment — the product looks its absolute best. "
+        f"\n\n"
+        f"=== VISUAL TECHNIQUES (视觉化技巧) ===\n"
+        f"• Macro detail shots: show material texture, stitching, finish at extreme close range\n"
+        f"• Rim lighting: warm golden edge light creating premium feel\n"
+        f"• Shallow DOF: creamy bokeh isolates product from background\n"
+        f"• Light play: subtle light reflections moving across product surface\n"
+        f"• Studio environment {color_mood}\n"
+        f"\n"
         f"The product must remain EXACTLY as shown — do not modify, reshape, or distort it. "
-        f"Photorealistic 4K quality, luxury brand commercial aesthetic. "
-        f"No text, no watermarks, no logos, no overlays."
+        f"Photorealistic 4K quality. Luxury brand commercial aesthetic. "
+        f"No text, no watermarks, no logos, no overlays, no humans, no hands."
     )
     return prompt
 
 
 def _build_presenter_prompt(product_info: dict, video_duration: int = 30) -> str:
-    """人物讲解风格 prompt — 真人模特手持产品展示"""
+    """
+    素人口播/达人测评风格 prompt — 千川爆量三段论
+    参考：《千川素材创作爆量手册》素人口播型 + 达人测评型
+    - 真人安利，同人同音，拉近用户距离
+    - 开头3秒制造吸引力 → 中间展示卖点 → 结尾引导转化
+    """
     category = product_info.get("category", "product")
     product_name = product_info.get("product_name", "")
     features = product_info.get("features", [])
 
     product_desc = product_name if product_name else category
     hero_feature = features[0] if features else "its premium quality"
-
-    action_desc = (
-        f"ALREADY IN MOTION — she is actively holding and rotating a {product_desc}, "
-        f"showcasing it to the camera with a confident smile, "
-        f"pointing at {hero_feature}, then bringing it closer for a detailed reveal."
-    )
+    second_feature = features[1] if len(features) > 1 else "its excellent design"
 
     prompt = (
         f"A young attractive Asian female presenter in a modern bright studio. "
         f"CRITICAL: Motion and action must begin from the very first frame. No static opening. "
         f"No freeze frames. The presenter is already moving when the video starts. "
-        f"{action_desc} "
+        f"\n\n"
+        f"=== THREE-ACT STRUCTURE (千川素人口播三段论) ===\n"
+        f"[ACT 1: HOOK 0-2s — 吸引力开头] "
+        f"Presenter is ALREADY holding the {product_desc} and actively gesturing toward camera "
+        f"with an excited, surprised expression — as if sharing an amazing discovery with a close friend. "
+        f"She brings the product toward the camera for a quick teasing close-up. "
+        f"\n"
+        f"[ACT 2: SHOWCASE 2-7s — 卖点展示] "
+        f"Presenter naturally demonstrates the product: "
+        f"(1) Points at and touches {hero_feature}, showing it from multiple angles; "
+        f"(2) Rotates the product to reveal {second_feature}, genuine reactions of approval; "
+        f"(3) Brief close-up of product in her hands, showing detail and quality. "
+        f"Natural, enthusiastic hand gestures — like a professional product reviewer or livestream host. "
+        f"\n"
+        f"[ACT 3: CTA 7-10s — 引导转化] "
+        f"Presenter holds the product at chest level, facing the camera with a warm confident smile, "
+        f"nodding approvingly. The product is clearly displayed and well-lit. "
+        f"Final pose communicates 'you should definitely get this'. "
+        f"\n\n"
         f"Medium shot, waist-up framing, presenter centered in frame. "
         f"The presenter's face and upper body must be FULLY VISIBLE and UNOBSTRUCTED at all times. "
         f"CLEAN simple background ONLY — solid white or light gray studio wall. "
@@ -266,7 +305,13 @@ def _build_presenter_prompt(product_info: dict, video_duration: int = 30) -> str
 
 
 def _build_oral_broadcast_prompt(product_info: dict, video_duration: int = 30) -> str:
-    """口播视频风格 prompt — 纯语音讲解，产品图片展示为主（无数字人）"""
+    """
+    口播视频风格 prompt — 千川情景种草三段论
+    参考：《千川素材创作爆量手册》情景种草型
+    - 产品置身使用环境，突出生活感
+    - 纯产品视觉（配后期语音），无真人出镜
+    - 重视场景化展示和卖点视觉表达
+    """
     category = product_info.get("category", "product")
     product_name = product_info.get("product_name", "")
     features = product_info.get("features", [])
@@ -278,20 +323,31 @@ def _build_oral_broadcast_prompt(product_info: dict, video_duration: int = 30) -
     color_mood = f"with {' and '.join(colors[:2])} tones" if colors else "with warm natural tones"
 
     prompt = (
-        f"Professional e-commerce product showcase video for {product_desc}. "
-        f"CRITICAL: The camera must be MOVING from the very first frame. No static opening. "
-        f"No freeze frames. Continuous smooth motion throughout. "
+        f"E-commerce scenario-based product video for {product_desc}. "
+        f"CRITICAL: Camera MUST be moving from frame 1. NO static opening. NO freeze frames. "
         f"The video focuses ONLY on the product — NO human, NO presenter, NO hands in frame. "
-        f"[0-3s] Dramatic reveal: camera slides in from the side, revealing the product "
-        f"on a clean elevated surface {color_mood}. "
-        f"[3-7s] Detail exploration: smooth slow zoom into {hero_feature}, "
-        f"showcasing texture and craftsmanship at close range. "
-        f"[7-10s] Full reveal: camera pulls back and slowly orbits, "
-        f"showing the complete product from multiple angles. "
-        f"Clean studio environment, professional three-point lighting. "
-        f"Shallow depth of field with soft bokeh background. "
+        f"\n\n"
+        f"=== THREE-ACT STRUCTURE (千川情景种草三段论) ===\n"
+        f"[ACT 1: HOOK 0-2s — 情景钩子] "
+        f"Product revealed in a LIFESTYLE CONTEXT — not just a studio, but a real usage environment. "
+        f"Camera slides in from the side with a dramatic reveal, product appears on a "
+        f"stylish surface (marble countertop, wooden desk, fabric backdrop) {color_mood}. "
+        f"Warm ambient lighting creates an inviting atmosphere. "
+        f"\n"
+        f"[ACT 2: SHOWCASE 2-7s — 卖点视觉化] "
+        f"Camera explores the product in detail with CONTINUOUS smooth motion: "
+        f"(1) Slow zoom into {hero_feature} — macro detail showing texture/quality at close range; "
+        f"(2) Smooth transition to {second_feature} — slight orbit revealing new angle; "
+        f"(3) Pull back to show product in its lifestyle context, natural light play on surface. "
+        f"Shallow depth of field draws focus to each selling point as it's featured. "
+        f"\n"
+        f"[ACT 3: HERO 7-10s — 全貌定格] "
+        f"Camera pulls back and slowly orbits to reveal the complete product "
+        f"in its beautiful lifestyle setting. Product perfectly lit, occupying the center of frame. "
+        f"Gentle continued motion keeps the image alive and premium-feeling. "
+        f"\n\n"
         f"The product must remain EXACTLY as shown — do not modify or distort it. "
-        f"Photorealistic 4K quality. "
+        f"Photorealistic 4K quality. Premium lifestyle photography aesthetic. "
         f"No text, no watermarks, no logos, no overlays, no humans."
     )
     return prompt
