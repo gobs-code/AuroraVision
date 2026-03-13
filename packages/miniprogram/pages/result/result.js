@@ -222,6 +222,19 @@ Page({
           });
           return;
         }
+        if (res.statusCode === 404) {
+          // task 不存在（后端可能崩溃未创建成功）
+          this._poll404Count = (this._poll404Count || 0) + 1;
+          if (this._poll404Count >= 3) {
+            this._stopPolling();
+            this._stopTipRotation();
+            this.setData({
+              status: "failed",
+              errorMsg: "生成任务创建失败，请返回重试",
+            });
+          }
+          return;
+        }
         if (res.statusCode !== 200) return;
 
         const task = res.data;

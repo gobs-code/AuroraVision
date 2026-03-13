@@ -423,8 +423,8 @@ async def generate_main_images(
             logger.error(traceback.format_exc())
             return None
 
-    # Run all schemes in parallel, 2 at a time to avoid rate limits
-    sem = asyncio.Semaphore(2)
+    # Run schemes sequentially (1 at a time) to avoid Imagen 3 rate limits
+    sem = asyncio.Semaphore(1)
     completed_count = [0]  # mutable counter for closure
 
     async def gen_with_sem(idx, scheme):
@@ -482,7 +482,7 @@ async def generate_main_images(
                 is_dup = False
                 for existing_h in hashes:
                     dist = _hamming_distance(h, existing_h)
-                    if dist < 50:  # 汉明距离 < 50 认为过于相似（256位中，~20%相似度阈值）
+                    if dist < 20:  # 汉明距离 < 20 才认为几乎一模一样（放宽阈值，避免误删）
                         logger.warning(f"[IMAGE_GEN] Duplicate detected (hamming={dist}): {r.get('scheme_name')}")
                         is_dup = True
                         break
