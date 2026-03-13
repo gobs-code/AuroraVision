@@ -688,6 +688,26 @@ async def generate_detail_pages(
         pname = product_info.get("product_name", "")
         detail_product_identity = f"{cat} ({pname})" if pname else cat
 
+    # ── 构图多样性：每个模块强制使用不同的拍摄方式 ──
+    _COMPOSITION_DIRECTIVES = [
+        # idx=0: hero — 正面全景大图
+        "COMPOSITION: Front-facing eye-level hero shot, product centered occupying 70% of frame, clean background with generous negative space, studio lighting, ",
+        # idx=1: 近景特写质感
+        "COMPOSITION: Extreme close-up macro shot at 30-degree angle, focusing on product surface texture and material details, shallow depth of field f/2.0, only a portion of the product visible filling the frame, ",
+        # idx=2: 45度俯拍生活场景
+        "COMPOSITION: 45-degree overhead angled shot, product placed on the LEFT side occupying 40% of frame, lifestyle scene with props on a wooden desk surface, warm natural window lighting from the left, ",
+        # idx=3: 侧面轮廓
+        "COMPOSITION: Side profile view showing product silhouette and thickness, product on the RIGHT side of frame, dramatic side lighting creating depth and shadow, clean minimal background, ",
+        # idx=4: 俯视平铺
+        "COMPOSITION: Top-down flat lay overhead bird's-eye view looking straight down, product in lower-right area with accessories/props arranged artistically around it, even soft lighting eliminating shadows, ",
+        # idx=5: 低角度仰拍
+        "COMPOSITION: Low angle shot looking slightly upward at the product, product appears grand and prominent, placed slightly left of center, elegant surface reflection below, premium studio lighting from above, ",
+        # idx=6: 环境大景
+        "COMPOSITION: Wide establishing shot, product small (30% of frame) placed in a beautiful real-world environment, environmental storytelling, natural ambient lighting, lifestyle context, ",
+        # idx=7: 手持/使用中
+        "COMPOSITION: In-use lifestyle shot with a human hand interacting with the product, close-medium shot, warm natural lighting, real-world context showing product being actively used, ",
+    ]
+
     if image_modules and rgba_path:
         sem = asyncio.Semaphore(2)
 
@@ -695,10 +715,16 @@ async def generate_detail_pages(
             async with sem:
                 try:
                     bg_prompt = _sanitize_bg_prompt(mod["prompt"])
+
+                    # 强制加上不同的构图指令，确保每张图视觉完全不同
+                    module_index = image_modules.index((idx, mod, mod_result))
+                    composition = _COMPOSITION_DIRECTIVES[module_index % len(_COMPOSITION_DIRECTIVES)]
+                    bg_prompt = f"{composition}{bg_prompt}"
+
                     scene_filename = f"_scene_{uuid.uuid4()}.png"
                     scene_path = os.path.join(save_dir, scene_filename)
 
-                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} → Gemini (sanitized): {bg_prompt[:80]}...")
+                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} (comp #{module_index}) → Gemini: {bg_prompt[:100]}...")
                     saved = await provider.generate_product_scene(
                         product_image_path=rgba_path,
                         bg_prompt=bg_prompt,
