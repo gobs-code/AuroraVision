@@ -135,6 +135,10 @@ Page({
     wx.navigateTo({ url: "/pages/profile/profile" });
   },
 
+  goHistory() {
+    wx.navigateTo({ url: "/pages/profile/profile?tab=history" });
+  },
+
   // ══════ 登录检查 ══════
   _checkLogin() {
     if (app.globalData.token) return true;
