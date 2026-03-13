@@ -1,0 +1,21 @@
+/* 导入生成页共用样式 */
+@import "../generate/generate.wxss";
+
+/* ── 返回按钮 ── */
+.back-btn {
+  width: 88rpx;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+.back-arrow {
+  font-size: 52rpx;
+  color: #333;
+  font-weight: 300;
+  line-height: 1;
+  margin-top: -4rpx;
+}
