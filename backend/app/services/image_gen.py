@@ -82,6 +82,37 @@ def _sanitize_bg_prompt(bg_prompt: str) -> str:
     return cleaned
 
 
+def _generate_gradient_bg(idx: int, size: tuple[int, int]) -> Image.Image:
+    """Generate visually distinct gradient backgrounds using numpy (fast).
+
+    Each index produces a completely different color scheme.
+    """
+    w, h = size
+
+    # 8 种完全不同的渐变方案：(上部颜色, 下部颜色)
+    _GRADIENT_SCHEMES = [
+        ((255, 255, 255), (235, 235, 240)),   # 0: 纯白渐变
+        ((245, 235, 220), (200, 175, 145)),   # 1: 暖木桌感
+        ((80, 80, 85), (30, 30, 35)),         # 2: 深色高端
+        ((240, 220, 225), (215, 195, 205)),   # 3: 莫兰迪粉
+        ((200, 220, 245), (235, 245, 255)),   # 4: 清新蓝
+        ((240, 230, 215), (225, 210, 190)),   # 5: 暖米色
+        ((215, 240, 225), (235, 250, 240)),   # 6: 薄荷绿
+        ((220, 215, 230), (200, 195, 215)),   # 7: 高级灰紫
+    ]
+
+    top, bottom = _GRADIENT_SCHEMES[idx % len(_GRADIENT_SCHEMES)]
+
+    # 用 numpy 一次性生成渐变（比 putpixel 快 1000 倍）
+    gradient = np.linspace(0, 1, h).reshape(h, 1, 1)  # (h, 1, 1)
+    top_arr = np.array(top, dtype=np.float64).reshape(1, 1, 3)
+    bot_arr = np.array(bottom, dtype=np.float64).reshape(1, 1, 3)
+    arr = (top_arr + (bot_arr - top_arr) * gradient)  # (h, 1, 3)
+    arr = np.broadcast_to(arr, (h, w, 3)).astype(np.uint8)
+
+    return Image.fromarray(arr, "RGB")
+
+
 def _perceptual_hash(img: Image.Image, hash_size: int = 16) -> int:
     """计算感知哈希（pHash）用于检测相似图片。"""
     gray = img.convert("L").resize((hash_size, hash_size), Image.LANCZOS)
@@ -365,20 +396,9 @@ async def generate_main_images(
                 bg_image = await download_image_as_pil(bg_url)
 
             if bg_image is None:
-                # 如果背景生成失败，用不同颜色的纯色背景（确保每张不同）
-                _FALLBACK_COLORS = [
-                    (255, 255, 255),   # 0: 纯白
-                    (240, 240, 245),   # 1: 浅灰
-                    (60, 60, 65),      # 2: 深灰/黑
-                    (245, 235, 225),   # 3: 暖米色
-                    (225, 235, 245),   # 4: 浅蓝
-                    (240, 230, 235),   # 5: 莫兰迪粉
-                    (235, 245, 235),   # 6: 浅绿
-                    (245, 240, 230),   # 7: 奶茶色
-                ]
-                fallback_color = _FALLBACK_COLORS[idx % len(_FALLBACK_COLORS)]
-                bg_image = Image.new("RGB", target_size, fallback_color)
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} BG generation failed, using fallback color {fallback_color}")
+                # Imagen 3 失败，用 PIL 生成渐变背景（每张视觉完全不同）
+                bg_image = _generate_gradient_bg(idx, target_size)
+                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} BG generation failed, using gradient fallback #{idx}")
 
             # 代码合成：原始 RGBA 产品 + AI 背景
             composite = composite_with_product(
