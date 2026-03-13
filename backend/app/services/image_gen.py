@@ -357,37 +357,81 @@ async def generate_main_images(
     if product_appearance:
         product_identity += f" — {product_appearance}"
 
-    # ── 简洁背景模板：短而具体，避免触发 Imagen 3 安全过滤 ──
-    _SAFE_BG_TEMPLATES = [
-        "Pure white studio background, clean white surface, soft studio lighting, commercial photography",
-        "Light gray gradient studio backdrop, smooth surface, professional photography lighting",
-        "Warm oak wood table surface, natural daylight from window, cozy indoor, lifestyle photography",
-        "Dark marble countertop with white veins, moody spotlight, luxury product photography",
-        "Beige linen fabric texture surface, soft wrinkles, warm daylight, organic minimal",
-        "Muted dusty rose pink wall and surface, Morandi palette, soft even lighting, elegant",
-        "Concrete cement surface, industrial minimal, cool gray, diffused overhead light",
-        "Soft baby blue gradient backdrop, bright fresh feeling, clean studio lighting",
+    # ── 6 种完全不同的主图构图方案 ──
+    # 每种方案有：独立的背景描述、产品位置、缩放、旋转角度
+    # 目标：6张图看起来像6张不同的拍摄照片，而不是同一张换背景
+    _MAIN_IMAGE_LAYOUTS = [
+        {
+            # 1: 经典白底主图 — 居中大图，电商标配
+            "bg_prompt": "Pure white seamless studio background, clean white acrylic surface, soft even studio lighting, commercial product photography",
+            "position": "center",
+            "scale": 0.92,
+            "rotation": 0,
+        },
+        {
+            # 2: 45度侧放 — 放在木桌上，偏左，有角度感
+            "bg_prompt": "Warm light oak wood desk surface viewed from above, natural soft daylight from left window, cozy indoor setting, lifestyle product photography",
+            "position": "left",
+            "scale": 0.75,
+            "rotation": -15,
+        },
+        {
+            # 3: 右侧摆放 — 大理石台面，高端感
+            "bg_prompt": "Dark black marble countertop with subtle white veining, soft moody overhead spotlight from right, luxury premium product photography",
+            "position": "right",
+            "scale": 0.78,
+            "rotation": 8,
+        },
+        {
+            # 4: 俯视平铺 — 小一点，留大量负空间，高级杂志感
+            "bg_prompt": "Clean light gray linen fabric texture surface seen from directly above, soft even diffused daylight, minimal editorial flat-lay photography",
+            "position": "bottom-right",
+            "scale": 0.60,
+            "rotation": 25,
+        },
+        {
+            # 5: 近景偏大 — 水泥台面上，工业简约
+            "bg_prompt": "Smooth concrete cement countertop surface, industrial minimal style, cool neutral gray tones, soft diffused overhead lighting, architectural interior",
+            "position": "lower-center",
+            "scale": 0.95,
+            "rotation": 0,
+        },
+        {
+            # 6: 左下角小景 — 粉色莫兰迪色调，文艺范
+            "bg_prompt": "Muted dusty rose pink painted wall and matching surface, Morandi color palette, soft warm golden hour lighting, elegant feminine editorial style",
+            "position": "bottom-left",
+            "scale": 0.65,
+            "rotation": -10,
+        },
+        {
+            # 7 (备用): 蓝色清新
+            "bg_prompt": "Soft baby blue to white gradient studio background, bright and fresh commercial feeling, even soft studio lighting",
+            "position": "top-right",
+            "scale": 0.70,
+            "rotation": 12,
+        },
+        {
+            # 8 (备用): 暖米色
+            "bg_prompt": "Natural beige cotton canvas fabric surface, warm amber sunlight from side, organic minimal earth tones, artisan craft photography",
+            "position": "top-left",
+            "scale": 0.68,
+            "rotation": -20,
+        },
     ]
 
     async def gen_one_gemini(idx: int, scheme: dict):
-        """Generate background with safe template + sanitized AI prompt.
+        """Generate ONE main image with unique composition.
 
-        Product fidelity is 100% via code compositing.
+        Each image gets a distinct background + position + scale + rotation,
+        so the 6 results look like 6 different studio shots, not just bg swaps.
         """
         try:
-            text_overlay = scheme.get("text_overlay", "")
+            layout = _MAIN_IMAGE_LAYOUTS[idx % len(_MAIN_IMAGE_LAYOUTS)]
 
-            # 安全模板作为基底
-            safe_bg = _SAFE_BG_TEMPLATES[idx % len(_SAFE_BG_TEMPLATES)]
+            bg_only_prompt = f"{layout['bg_prompt']}, background only, empty scene, no objects, real photo"
 
-            # AI 的 bg_prompt 过滤后拼接，增加多样性
-            ai_bg = scheme.get("bg_prompt", "") or ""
-            if ai_bg:
-                ai_bg = _sanitize_bg_prompt(ai_bg)
-
-            bg_only_prompt = f"{safe_bg}, background only, real photo"
-
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → SAFE BG template #{idx % len(_SAFE_BG_TEMPLATES)}: {safe_bg[:80]}...")
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Layout: pos={layout['position']}, "
+                        f"scale={layout['scale']}, rot={layout['rotation']}°, bg={layout['bg_prompt'][:60]}...")
 
             # 生成纯背景
             bg_url = await provider.generate_image(bg_only_prompt, size=f"{target_size[0]}*{target_size[1]}")
@@ -396,17 +440,19 @@ async def generate_main_images(
                 bg_image = await download_image_as_pil(bg_url)
 
             if bg_image is None:
-                # Imagen 3 失败，用 PIL 生成渐变背景（每张视觉完全不同）
+                # API 失败，用 PIL 渐变背景
                 bg_image = _generate_gradient_bg(idx, target_size)
                 logger.warning(f"[IMAGE_GEN] Scheme {idx+1} BG generation failed, using gradient fallback #{idx}")
 
-            # 代码合成：原始 RGBA 产品 + AI 背景
+            # 代码合成：不同的位置 + 缩放 + 旋转 → 每张图视觉差异大
             composite = composite_with_product(
                 product_rgba=product_rgba,
                 background_image=bg_image,
                 text_overlay="",
                 target_size=target_size,
-                position="center",
+                position=layout["position"],
+                scale_factor=layout["scale"],
+                rotation=layout["rotation"],
             )
 
             out_filename = f"{uuid.uuid4()}.png"
@@ -423,7 +469,7 @@ async def generate_main_images(
                 "scheme_name": scheme.get("name", f"方案{idx+1}"),
                 "style": scheme_style,
                 "description": scheme.get("description", ""),
-                "text_overlay": text_overlay,
+                "text_overlay": scheme.get("text_overlay", ""),
                 "url": f"/api/generated/{task_id}/main_images/{out_filename}",
                 "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
                 "original_url": "",
@@ -552,24 +598,27 @@ async def _fallback_composite(
     wanx_size = "1024*1024"
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
 
-    # Reuse safe templates from main generation
-    _FALLBACK_SAFE_BG = [
-        "A completely empty pure white photography studio background, white seamless paper backdrop, clean white acrylic surface, soft diffused studio lighting, real photo",
-        "Empty light gray to white smooth gradient studio backdrop, professional photography studio lighting, commercial catalog photography background, real photo",
-        "Empty warm oak wood desk surface, natural daylight from window, cozy indoor setting, lifestyle product photography, real photo",
-        "Empty dark black marble countertop with subtle white veining, soft overhead spotlight, luxury product photography, real photo",
-        "Empty natural beige linen fabric texture surface, soft wrinkles, warm natural daylight, minimal background, real photo",
-        "Empty solid muted dusty pink background wall with matching light surface, Morandi color palette, soft even studio lighting, real photo",
-        "Empty concrete cement surface with subtle texture, industrial minimalist, cool neutral gray, soft diffused overhead lighting, real photo",
-        "Empty soft baby blue to white gradient studio background, bright and fresh commercial feeling, even studio lighting, real photo",
+    # Reuse layout configs from main generation
+    _FALLBACK_LAYOUTS = [
+        {"bg": "Pure white studio background, clean white surface, soft studio lighting",
+         "position": "center", "scale": 0.92, "rotation": 0},
+        {"bg": "Warm oak wood desk surface, natural daylight from window, lifestyle",
+         "position": "left", "scale": 0.75, "rotation": -15},
+        {"bg": "Dark marble countertop with white veins, moody spotlight, luxury",
+         "position": "right", "scale": 0.78, "rotation": 8},
+        {"bg": "Light gray linen fabric surface, soft diffused daylight, flat-lay",
+         "position": "bottom-right", "scale": 0.60, "rotation": 25},
+        {"bg": "Concrete cement surface, industrial minimal, cool gray, overhead light",
+         "position": "lower-center", "scale": 0.95, "rotation": 0},
+        {"bg": "Dusty rose pink wall and surface, Morandi palette, soft warm lighting",
+         "position": "bottom-left", "scale": 0.65, "rotation": -10},
     ]
 
     async def gen_one(idx: int, scheme: dict):
-        # 使用安全模板
-        safe_bg = _FALLBACK_SAFE_BG[idx % len(_FALLBACK_SAFE_BG)]
+        layout = _FALLBACK_LAYOUTS[idx % len(_FALLBACK_LAYOUTS)]
         enhanced_prompt = (
-            f"{safe_bg}, empty scene with no objects, no products, background only, "
-            f"leave center area clean, ultra high resolution, professional commercial photography"
+            f"{layout['bg']}, empty scene with no objects, no products, background only, "
+            f"ultra high resolution, professional commercial photography, real photo"
         )
 
         bg_url = await provider.generate_image(enhanced_prompt, size=wanx_size)
@@ -577,18 +626,19 @@ async def _fallback_composite(
         if bg_url:
             bg_image = await download_image_as_pil(bg_url)
         if bg_image is None:
-            # Create a more sophisticated default background than plain white
-            bg_image = Image.new("RGB", target_size, (248, 248, 250))
+            bg_image = _generate_gradient_bg(idx, target_size)
 
         text_overlay = scheme.get("text_overlay", "")
 
-        # Clean product composite — no text overlay on image
+        # Varied composite — different position, scale, rotation per image
         composite = composite_with_product(
             product_rgba=product_rgba,
             background_image=bg_image,
             text_overlay="",
             target_size=target_size,
-            position="center",
+            position=layout["position"],
+            scale_factor=layout["scale"],
+            rotation=layout["rotation"],
         )
 
         filename = f"{uuid.uuid4()}.png"
