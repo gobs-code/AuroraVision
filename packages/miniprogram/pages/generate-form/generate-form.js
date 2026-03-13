@@ -319,11 +319,13 @@ Page({
     });
   },
 
-  _uploadImage(filePath, index) {
+  _uploadImage(filePath, index, _retry = 0) {
+    const MAX_RETRY = 2;
     wx.uploadFile({
       url: `${app.globalData.apiBaseURL}/upload`,
       filePath, name: "file",
       header: { Authorization: `Bearer ${app.globalData.token}` },
+      timeout: 30000,
       success: (res) => {
         if (res.statusCode === 200) {
           const data = JSON.parse(res.data);
@@ -345,14 +347,22 @@ Page({
               if (r.confirm) wx.navigateTo({ url: "/pages/index/index" });
             },
           });
+        } else if (_retry < MAX_RETRY) {
+          console.warn(`[UPLOAD] 状态码${res.statusCode}，第${_retry + 1}次重试...`);
+          setTimeout(() => this._uploadImage(filePath, index, _retry + 1), 800);
         } else {
           wx.showToast({ title: "上传失败，请重试", icon: "none" });
           this.removeImage({ currentTarget: { dataset: { index } } });
         }
       },
       fail: () => {
-        wx.showToast({ title: "网络异常，请重试", icon: "none" });
-        this.removeImage({ currentTarget: { dataset: { index } } });
+        if (_retry < MAX_RETRY) {
+          console.warn(`[UPLOAD] 网络异常，第${_retry + 1}次重试...`);
+          setTimeout(() => this._uploadImage(filePath, index, _retry + 1), 800);
+        } else {
+          wx.showToast({ title: "网络异常，请重试", icon: "none" });
+          this.removeImage({ currentTarget: { dataset: { index } } });
+        }
       },
     });
   },
