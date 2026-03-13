@@ -326,37 +326,56 @@ async def generate_main_images(
     if product_appearance:
         product_identity += f" — {product_appearance}"
 
-    async def gen_one_gemini(idx: int, scheme: dict):
-        """Generate background with AI, then programmatically composite original product.
+    # ── 硬编码安全背景模板：完全不依赖 AI 生成的 bg_prompt ──
+    # Imagen 3 无论 prompt 怎么写都可能生成科幻效果，所以用经过验证的固定模板
+    _SAFE_BG_TEMPLATES = [
+        # 0: 纯白影棚
+        "A completely empty pure white photography studio background, white seamless paper backdrop, product placed on clean white acrylic surface, soft diffused studio lighting from two softboxes, subtle contact shadow on surface, minimalist commercial product photography, real photo",
+        # 1: 浅灰渐变
+        "Empty light gray to white smooth gradient studio backdrop, no objects, clean surface, professional photography studio with two strip lights, subtle vignette, smooth transition from gray to white, commercial catalog photography background, real photo",
+        # 2: 木桌生活
+        "Empty warm oak wood desk surface viewed from slightly above, natural daylight from a window on the left side, a white coffee cup and small green plant in the far background out of focus, shallow depth of field, cozy indoor setting, lifestyle product photography, real photo",
+        # 3: 深色大理石
+        "Empty dark black marble countertop surface with subtle white veining, elegant and premium feel, soft overhead spotlight creating a gentle pool of light on the surface center, luxury product photography, dark moody studio lighting, real photo",
+        # 4: 亚麻布质感
+        "Empty natural beige linen fabric texture surface filling the frame, soft wrinkles and folds, warm natural daylight, clean and organic feeling, simple minimal background for product display, textile surface photography, real photo",
+        # 5: 莫兰迪色
+        "Empty solid muted dusty pink background wall with a matching light surface below, Morandi color palette, soft even studio lighting with no harsh shadows, calm and elegant atmosphere, pastel commercial photography backdrop, real photo",
+        # 6: 水泥台面
+        "Empty concrete cement surface with subtle texture, industrial minimalist style, cool neutral gray tones, soft diffused overhead lighting, clean modern product display surface, architectural material background, real photo",
+        # 7: 浅蓝渐变
+        "Empty soft baby blue to white gradient studio background, clean smooth transition, professional photography backdrop, bright and fresh commercial feeling, even studio lighting, no objects on clean white surface, real photo",
+    ]
 
-        This approach guarantees 100% product fidelity — the product is never
-        re-drawn by AI, only the background is AI-generated.
+    async def gen_one_gemini(idx: int, scheme: dict):
+        """Generate background with hardcoded safe templates, then composite original product.
+
+        Uses fixed background prompts instead of AI-generated ones to guarantee
+        no sci-fi/fantasy elements. Product fidelity is 100% via code compositing.
         """
         try:
-            bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
-            if not bg_prompt:
-                bg_prompt = "Clean pure white studio background with professional photography lighting, soft shadow"
-
-            # 过滤掉 AI 可能返回的科幻/梦幻违禁词
-            bg_prompt = _sanitize_bg_prompt(bg_prompt)
-
             text_overlay = scheme.get("text_overlay", "")
 
-            # ── 方案A: 用 Gemini 生成带产品的完整场景，再提取背景区域 ──
-            # ── 方案B（当前）: 只生成纯背景图，然后代码合成原始产品 ──
-            # 方案B 保证产品零变形
+            # 使用硬编码安全模板，而非 AI 生成的 bg_prompt
+            safe_bg = _SAFE_BG_TEMPLATES[idx % len(_SAFE_BG_TEMPLATES)]
+
+            # 只从 AI 方案中提取颜色信息来微调（如果有的话）
+            ai_bg = scheme.get("bg_prompt", "") or ""
+            # 从 AI prompt 中尝试提取具体材质关键词（木/石/布），但忽略其他一切
+            import re as _re_local
+            material_hints = _re_local.findall(
+                r'\b(oak|walnut|bamboo|marble|granite|slate|linen|silk|velvet|concrete|terrazzo|ceramic)\b',
+                ai_bg.lower()
+            )
+            if material_hints:
+                safe_bg = safe_bg.replace("surface", f"{material_hints[0]} surface", 1)
+
             bg_only_prompt = (
-                f"{bg_prompt}, empty scene with NO products and NO objects in the center, "
-                f"background only, leave center area clean for product placement, "
-                f"professional commercial photography background, ultra high quality, "
-                f"REALISTIC photo shot in a real studio or real location, "
-                f"absolutely NO particles, NO sparkles, NO golden dust, NO light rays, "
-                f"NO fog, NO mist, NO smoke, NO fantasy, NO sci-fi, NO dreamy effects, "
-                f"NO sunset glow, NO magical atmosphere, NO CG rendering, "
-                f"clean sharp realistic commercial photography only"
+                f"{safe_bg}, empty scene with absolutely NO products NO objects in the center, "
+                f"background and surface only, leave center 60 percent of frame completely empty clean"
             )
 
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → BG-only generation: {bg_prompt[:80]}...")
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → SAFE BG template #{idx % len(_SAFE_BG_TEMPLATES)}: {safe_bg[:80]}...")
 
             # 生成纯背景
             bg_url = await provider.generate_image(bg_only_prompt, size=f"{target_size[0]}*{target_size[1]}")
@@ -521,18 +540,24 @@ async def _fallback_composite(
     wanx_size = "1024*1024"
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
 
-    async def gen_one(idx: int, scheme: dict):
-        bg_prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
-        if not bg_prompt:
-            bg_prompt = "Clean pure white studio background with soft professional lighting"
-        bg_prompt = _sanitize_bg_prompt(bg_prompt)
+    # Reuse safe templates from main generation
+    _FALLBACK_SAFE_BG = [
+        "A completely empty pure white photography studio background, white seamless paper backdrop, clean white acrylic surface, soft diffused studio lighting, real photo",
+        "Empty light gray to white smooth gradient studio backdrop, professional photography studio lighting, commercial catalog photography background, real photo",
+        "Empty warm oak wood desk surface, natural daylight from window, cozy indoor setting, lifestyle product photography, real photo",
+        "Empty dark black marble countertop with subtle white veining, soft overhead spotlight, luxury product photography, real photo",
+        "Empty natural beige linen fabric texture surface, soft wrinkles, warm natural daylight, minimal background, real photo",
+        "Empty solid muted dusty pink background wall with matching light surface, Morandi color palette, soft even studio lighting, real photo",
+        "Empty concrete cement surface with subtle texture, industrial minimalist, cool neutral gray, soft diffused overhead lighting, real photo",
+        "Empty soft baby blue to white gradient studio background, bright and fresh commercial feeling, even studio lighting, real photo",
+    ]
 
-        # Enhance prompt for better standalone background quality
+    async def gen_one(idx: int, scheme: dict):
+        # 使用安全模板
+        safe_bg = _FALLBACK_SAFE_BG[idx % len(_FALLBACK_SAFE_BG)]
         enhanced_prompt = (
-            f"{bg_prompt}, empty scene with no objects, no products, background only, "
-            f"ultra high resolution, 8K, professional commercial photography, "
-            f"REALISTIC photo, NO particles, NO sparkles, NO fantasy, NO sci-fi, "
-            f"NO dreamy effects, NO fog, NO magical atmosphere, clean sharp realistic only"
+            f"{safe_bg}, empty scene with no objects, no products, background only, "
+            f"leave center area clean, ultra high resolution, professional commercial photography"
         )
 
         bg_url = await provider.generate_image(enhanced_prompt, size=wanx_size)
