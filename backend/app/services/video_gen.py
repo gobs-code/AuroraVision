@@ -115,6 +115,60 @@ async def _trim_static_opening(video_path: str, output_dir: str) -> str:
         return video_path
 
 
+async def _optimize_video(video_path: str, output_dir: str, max_duration: float = 10) -> str:
+    """
+    后处理优化：
+    1. 如果视频超过 max_duration 秒，裁剪到 max_duration（AI 模型生成的长视频
+       后半段往往动态不足，一帧停留太久）
+    2. 添加 movflags +faststart 让视频在小程序中快速开始播放
+    """
+    import subprocess
+
+    actual = await _get_video_duration_seconds(video_path)
+    if actual <= 0:
+        return video_path
+
+    need_trim = actual > max_duration + 0.5  # 超过上限才裁剪
+    optimized_path = os.path.join(output_dir, f"opt_{os.path.basename(video_path)}")
+
+    try:
+        cmd = ["ffmpeg", "-y", "-i", video_path]
+        if need_trim:
+            cmd.extend(["-t", f"{max_duration:.2f}"])
+            logger.info(f"[VIDEO_GEN] Trimming {actual:.1f}s → {max_duration}s")
+        cmd.extend([
+            "-c:v", "libx264", "-preset", "fast", "-crf", "23",
+            "-c:a", "aac",
+            "-movflags", "+faststart",
+            optimized_path,
+        ])
+
+        result = await asyncio.to_thread(
+            subprocess.run, cmd,
+            capture_output=True, text=True, timeout=60,
+        )
+
+        if result.returncode == 0 and os.path.exists(optimized_path):
+            new_dur = await _get_video_duration_seconds(optimized_path)
+            if new_dur >= 2.0:
+                logger.info(f"[VIDEO_GEN] ✅ Optimized: {actual:.1f}s → {new_dur:.1f}s, faststart enabled")
+                os.remove(video_path)
+                return optimized_path
+            else:
+                os.remove(optimized_path)
+                return video_path
+        else:
+            logger.warning(f"[VIDEO_GEN] Optimize failed: {result.stderr[:200]}")
+            if os.path.exists(optimized_path):
+                os.remove(optimized_path)
+            return video_path
+    except Exception as e:
+        logger.warning(f"[VIDEO_GEN] Optimize error: {e}")
+        if os.path.exists(optimized_path):
+            os.remove(optimized_path)
+        return video_path
+
+
 def _resolve_local_path(url_or_path: str) -> Optional[str]:
     """Convert various URL formats to local file path."""
     if url_or_path.startswith("file://"):
@@ -357,8 +411,12 @@ async def generate_video(
     if saved and os.path.exists(saved):
         saved = await _trim_static_opening(saved, output_dir)
 
+    # 后处理：限制最大时长 + 优化加载速度（faststart）
     if saved and os.path.exists(saved):
-        # 更新文件名（可能被 _trim_static_opening 改了）
+        saved = await _optimize_video(saved, output_dir, max_duration=10)
+
+    if saved and os.path.exists(saved):
+        # 更新文件名（可能被后处理改了）
         video_filename = os.path.basename(saved)
         video_url = f"/api/generated/{task_id}/video/{video_filename}"
         logger.info(f"[VIDEO_GEN] ✅ Grok Video generated: {video_url}")
