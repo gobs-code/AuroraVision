@@ -40,7 +40,7 @@ class QwenProvider(AIProvider):
                 "content": [
                     *[{"image": url} for url in image_urls[:3]],
                     {
-                        "text": f"""分析图中商品，然后为它设计5套电商主图方案。
+                        "text": f"""分析图中商品，然后为它设计6套电商主图方案。
 
 商品卖点：{selling_points}
 
@@ -114,6 +114,11 @@ class QwenProvider(AIProvider):
 要求: 纯白背景RGB(255,255,255)，正面平视，产品居中占画面70-80%，无阴影无道具，绝对干净
 参考: "Eye-level front-facing shot, product perfectly centered as physical item occupying 75 percent of frame, pure solid white background RGB 255 255 255, absolutely no shadow no reflection no surface visible, product floating on pure white, flat even lighting from all sides eliminating all shadows completely, ultra-clean white background product photo required by Tmall and JD platform standards, NO human NO model NO mannequin, no text no characters no words no watermark no logo"
 
+### 方案6: 色彩对比（name=色彩对比, style=对比色）
+用与产品形成鲜明对比的纯色背景，形成视觉冲击力，吸引注意力。
+要求: 正面或3/4角度，产品居中占画面65%，背景是与商品主色调互补/对比的纯色或双色渐变
+参考: "Front-facing or three-quarter angle shot, product centered as physical item occupying 65 percent of frame, bold solid contrasting color background that creates strong visual contrast with the product color, professional studio lighting, eye-catching commercial product photography, NO human NO model NO mannequin, no text no characters no words no watermark no logo"
+
 请输出JSON格式（只输出JSON，不要输出其他内容）：
 {{
   "category": "商品具体品类",
@@ -125,7 +130,7 @@ class QwenProvider(AIProvider):
   "schemes": [
     {{
       "name": "方案名称",
-      "style": "首图/场景/细节/角度/白底",
+      "style": "首图/场景/细节/角度/白底/对比色",
       "description": "方案一句话描述",
       "bg_prompt": "60-90词英文prompt，必须在开头描述camera angle和composition，末尾必须加 no text no characters no words no watermark no logo",
       "text_overlay": "4-6字中文促销文案（方案5白底图此字段留空字符串）"
@@ -139,7 +144,8 @@ class QwenProvider(AIProvider):
 3. 方案3=细节图（近景、浅景深聚焦细节、产品仍可辨认）
 4. 方案4=多角度（侧面/背面/3/4角度、白色或浅色背景）
 5. 方案5=白底图（纯白背景、正面、无阴影、产品占75%以上）⚠️ 这是平台硬性要求！
-6. 每个bg_prompt末尾有 "no text no characters no words no watermark no logo"
+6. 方案6=色彩对比（与产品互补色/对比色纯色背景、正面或3/4角度、视觉冲击力强）
+7. 每个bg_prompt末尾有 "no text no characters no words no watermark no logo"
 7. ❗ 严禁生成模特穿着/佩戴/使用商品的图片！所有bg_prompt中必须加入 "NO human NO model NO mannequin, product displayed as physical item"。即使是服装品类，也必须展示衣物本身（平铺/折叠/悬挂），绝不能出现人穿着。
 8. 每张图必须看起来像真实电商平台在售商品的主图——不允许艺术化、梦幻化、电影化的风格
 9. 禁止出现以下元素：雾气(fog/mist)、光粒子(particles/bokeh)、光晕(halo/glow)、渐变天空(gradient sky)、戏剧性灯光(dramatic/cinematic lighting)、任何非真实摄影元素
@@ -216,16 +222,29 @@ class QwenProvider(AIProvider):
     async def generate_image(self, prompt: str, ref_image_url: Optional[str] = None, size: str = "1024*1024") -> str:
         """Use Wanx to generate an image."""
         try:
-            logger.info(f"[WANX] Generating image: prompt={prompt[:80]}..., size={size}, ref={ref_image_url is not None}")
+            # Wanx 只支持固定尺寸，强制映射到最近的支持尺寸
+            _SUPPORTED_SIZES = ["1024*1024", "720*1280", "1280*720"]
+            if size not in _SUPPORTED_SIZES:
+                # 尝试匹配最接近的，默认用 1024*1024
+                try:
+                    w, h = map(int, size.split("*"))
+                    if w > h:
+                        size = "1280*720"
+                    elif h > w:
+                        size = "720*1280"
+                    else:
+                        size = "1024*1024"
+                except Exception:
+                    size = "1024*1024"
+                logger.info(f"[WANX] Mapped size to supported: {size}")
 
-            # ImageSynthesis.call(model, prompt, ...) - prompt is a positional/keyword arg
-            # NOT nested inside an 'input' dict
+            logger.info(f"[WANX] Generating image: prompt={prompt[:80]}..., size={size}")
+
             kwargs = {
                 "n": 1,
                 "size": size,
             }
 
-            # ImageSynthesis.call() is synchronous, run in thread
             response = await asyncio.to_thread(
                 ImageSynthesis.call,
                 model=settings.WANX_MODEL,
@@ -238,9 +257,14 @@ class QwenProvider(AIProvider):
                 return ""
 
             if hasattr(response, 'status_code') and response.status_code == 200 and response.output:
-                url = response.output.results[0].url
-                logger.info(f"[WANX] Generated image: {url[:80]}...")
-                return url
+                results = getattr(response.output, 'results', [])
+                if results and len(results) > 0:
+                    url = results[0].url
+                    logger.info(f"[WANX] Generated image: {url[:80]}...")
+                    return url
+                else:
+                    logger.error(f"[WANX] API returned 200 but results is empty")
+                    return ""
             else:
                 code = getattr(response, 'code', '?')
                 msg = getattr(response, 'message', '?')
