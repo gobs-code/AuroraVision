@@ -11,18 +11,15 @@ Page({
     scrollHeight: 0,
     userInfo: null,
 
-    // Tabs — 7 场景
+    // Tabs — 3 大类（短视频 | 商品主图 | 详情页）
     tabs: [
-      { key: "product_video", label: "产品展示", desc: "AI 自动生成环绕拍摄·产品特写视频", badge: "推荐" },
-      { key: "talking_head", label: "人物讲解", desc: "AI 生成真人模特手持展示讲解视频" },
-      { key: "oral_broadcast", label: "口播视频", desc: "AI 配音+字幕·纯语音讲解产品视频" },
+      { key: "short_video", label: "短视频", desc: "AI 智能生成电商短视频", badge: "热门" },
       { key: "main_image", label: "商品主图", desc: "AI 一键生成 5 套电商主图" },
       { key: "detail_page", label: "详情页", desc: "AI 智能生成详情页模块" },
-      { key: "viral_clone", label: "爆款复刻", desc: "分析爆款视频结构，AI 一键复刻同款效果", badge: "HOT" },
-      { key: "livestream_clip", label: "引流直播间", desc: "即将上线", badge: "即将上线" },
     ],
-    activeTab: "product_video",
-    currentDesc: "AI 自动生成环绕拍摄·产品特写视频",
+    activeTab: "short_video",
+    activeVideoType: "",  // 选中的视频子类型：product_video / talking_head / oral_broadcast / viral_clone
+    currentDesc: "AI 智能生成电商短视频",
 
     // 视频类型卡片
     videoTypeCards: [
@@ -257,21 +254,47 @@ Page({
 
   switchTab(e) {
     const key = e.currentTarget.dataset.key;
-    // 引流直播间为禁用状态，不可切换
-    if (key === "livestream_clip") return;
-
     const tab = this.data.tabs.find((t) => t.key === key);
     const update = { activeTab: key, currentDesc: tab?.desc || "" };
-    const oldTab = this.data.activeTab;
 
-    // 离开视频模式 tab 时保存图片
-    if (oldTab === "product_video") {
+    // 切换父级 tab 时，清空视频子类型选择
+    if (key !== "short_video") {
+      update.activeVideoType = "";
+    } else {
+      // 回到短视频 tab 时，如果之前有选中的视频子类型则保留，否则清空
+      if (this.data.activeTab !== "short_video") {
+        update.activeVideoType = "";
+      }
+    }
+
+    const oldVideoType = this.data.activeVideoType;
+
+    // 离开视频模式时保存图片
+    if (oldVideoType === "product_video") {
       update.productVideoModeImages = [...this.data.images];
-    } else if (oldTab === "talking_head") {
+    } else if (oldVideoType === "talking_head") {
       update.talkingHeadModeImages = [...this.data.images];
     }
 
-    // 切到视频模式 tab 时恢复图片
+    this.setData(update);
+    if (this.data.canGenerate && !this.data.analyzing && !this.data.sellingPoints) {
+      this._autoAnalyze();
+    }
+  },
+
+  selectVideoType(e) {
+    const key = e.currentTarget.dataset.key;
+    const oldVideoType = this.data.activeVideoType;
+    const update = { activeVideoType: key };
+
+    // 离开旧视频模式时保存图片
+    if (oldVideoType === "product_video") {
+      update.productVideoModeImages = [...this.data.images];
+    } else if (oldVideoType === "talking_head") {
+      update.talkingHeadModeImages = [...this.data.images];
+    }
+
+    // 切到新视频模式时恢复图片
     if (key === "product_video") {
       update.images = [...(this.data.productVideoModeImages || [])];
     } else if (key === "talking_head") {
@@ -279,7 +302,6 @@ Page({
     }
 
     this.setData(update);
-    // 切换 tab 后，如果图片已上传且卖点为空，自动触发 AI 分析
     if (this.data.canGenerate && !this.data.analyzing && !this.data.sellingPoints) {
       this._autoAnalyze();
     }
@@ -454,7 +476,7 @@ Page({
     this.setData({ canGenerate: allDone });
 
     if (allDone && !this.data.analyzing) {
-      if (this.data.activeTab === "talking_head") {
+      if (this.data.activeVideoType === "talking_head") {
         const hasContent = this.data.scriptSegments.some(s => s.content);
         if (!hasContent) this._autoAnalyzeScript();
       } else if (!this.data.sellingPoints) {
@@ -885,11 +907,14 @@ Page({
     this.data.generating = true;
 
     const taskId = this._uuid();
-    const { activeTab } = this.data;
+    const { activeTab, activeVideoType } = this.data;
+
+    // 实际场景类型：视频子类型 or 父级 tab
+    const sceneType = activeTab === "short_video" ? activeVideoType : activeTab;
 
     // 根据场景确定 outputType
-    let outputType = activeTab;
-    if (activeTab === "product_video" || activeTab === "talking_head" || activeTab === "oral_broadcast") {
+    let outputType = sceneType;
+    if (sceneType === "product_video" || sceneType === "talking_head" || sceneType === "oral_broadcast") {
       outputType = "video";
     }
 
@@ -908,10 +933,10 @@ Page({
         task_id: taskId,
         images: images.map((i) => i.url),
         selling_points: sellingPoints,
-        scene_type: activeTab,
+        scene_type: sceneType,
       };
 
-      if (activeTab === "product_video") {
+      if (sceneType === "product_video") {
         body.output_types = ["video"];
         body.video_duration = videoDuration;
         body.voice_option = voiceOption;
@@ -921,7 +946,7 @@ Page({
         body.video_platform = this.data.videoPlatform;
         if (this.data.referenceVideoUrl) body.reference_video_url = this.data.referenceVideoUrl;
         if (this.data.referenceLink) body.reference_link = this.data.referenceLink;
-      } else if (activeTab === "talking_head") {
+      } else if (sceneType === "talking_head") {
         body.output_types = ["video"];
         body.video_duration = videoDuration;
         body.avatar_type = this.data.avatarType;
@@ -931,7 +956,7 @@ Page({
         const enabledSegs = this.data.scriptSegments.filter(s => s.enabled && s.content);
         body.script_segments = enabledSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
         body.selling_points = enabledSegs.map(s => `【${s.label}】${s.content}`).join("\n");
-      } else if (activeTab === "oral_broadcast") {
+      } else if (sceneType === "oral_broadcast") {
         body.output_types = ["video"];
         body.video_duration = videoDuration;
         body.voice_option = this.data.oralVoiceStyle;
@@ -940,12 +965,12 @@ Page({
         const oralSegs = this.data.oralScriptSegments.filter(s => s.enabled && s.content);
         body.script_segments = oralSegs.map(s => ({ key: s.key, label: s.label, content: s.content }));
         body.selling_points = oralSegs.map(s => `【${s.label}】${s.content}`).join("\n");
-      } else if (activeTab === "main_image") {
+      } else if (sceneType === "main_image") {
         body.output_types = ["main_image"];
         body.style = style;
         const plat = this.data.platforms.find((p) => p.name === platform);
         body.platform = plat ? `${plat.name}${plat.size}` : platform;
-      } else if (activeTab === "detail_page") {
+      } else if (sceneType === "detail_page") {
         body.output_types = ["detail_page"];
         body.detail_layout = detailLayout;
         body.detail_modules = detailModules.filter((m) => m.checked).map((m) => m.value);
