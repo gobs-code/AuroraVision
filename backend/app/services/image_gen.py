@@ -326,54 +326,35 @@ async def generate_main_images(
     if product_appearance:
         product_identity += f" — {product_appearance}"
 
-    # ── 硬编码安全背景模板：完全不依赖 AI 生成的 bg_prompt ──
-    # Imagen 3 无论 prompt 怎么写都可能生成科幻效果，所以用经过验证的固定模板
+    # ── 简洁背景模板：短而具体，避免触发 Imagen 3 安全过滤 ──
     _SAFE_BG_TEMPLATES = [
-        # 0: 纯白影棚
-        "A completely empty pure white photography studio background, white seamless paper backdrop, product placed on clean white acrylic surface, soft diffused studio lighting from two softboxes, subtle contact shadow on surface, minimalist commercial product photography, real photo",
-        # 1: 浅灰渐变
-        "Empty light gray to white smooth gradient studio backdrop, no objects, clean surface, professional photography studio with two strip lights, subtle vignette, smooth transition from gray to white, commercial catalog photography background, real photo",
-        # 2: 木桌生活
-        "Empty warm oak wood desk surface viewed from slightly above, natural daylight from a window on the left side, a white coffee cup and small green plant in the far background out of focus, shallow depth of field, cozy indoor setting, lifestyle product photography, real photo",
-        # 3: 深色大理石
-        "Empty dark black marble countertop surface with subtle white veining, elegant and premium feel, soft overhead spotlight creating a gentle pool of light on the surface center, luxury product photography, dark moody studio lighting, real photo",
-        # 4: 亚麻布质感
-        "Empty natural beige linen fabric texture surface filling the frame, soft wrinkles and folds, warm natural daylight, clean and organic feeling, simple minimal background for product display, textile surface photography, real photo",
-        # 5: 莫兰迪色
-        "Empty solid muted dusty pink background wall with a matching light surface below, Morandi color palette, soft even studio lighting with no harsh shadows, calm and elegant atmosphere, pastel commercial photography backdrop, real photo",
-        # 6: 水泥台面
-        "Empty concrete cement surface with subtle texture, industrial minimalist style, cool neutral gray tones, soft diffused overhead lighting, clean modern product display surface, architectural material background, real photo",
-        # 7: 浅蓝渐变
-        "Empty soft baby blue to white gradient studio background, clean smooth transition, professional photography backdrop, bright and fresh commercial feeling, even studio lighting, no objects on clean white surface, real photo",
+        "Pure white studio background, clean white surface, soft studio lighting, commercial photography",
+        "Light gray gradient studio backdrop, smooth surface, professional photography lighting",
+        "Warm oak wood table surface, natural daylight from window, cozy indoor, lifestyle photography",
+        "Dark marble countertop with white veins, moody spotlight, luxury product photography",
+        "Beige linen fabric texture surface, soft wrinkles, warm daylight, organic minimal",
+        "Muted dusty rose pink wall and surface, Morandi palette, soft even lighting, elegant",
+        "Concrete cement surface, industrial minimal, cool gray, diffused overhead light",
+        "Soft baby blue gradient backdrop, bright fresh feeling, clean studio lighting",
     ]
 
     async def gen_one_gemini(idx: int, scheme: dict):
-        """Generate background with hardcoded safe templates, then composite original product.
+        """Generate background with safe template + sanitized AI prompt.
 
-        Uses fixed background prompts instead of AI-generated ones to guarantee
-        no sci-fi/fantasy elements. Product fidelity is 100% via code compositing.
+        Product fidelity is 100% via code compositing.
         """
         try:
             text_overlay = scheme.get("text_overlay", "")
 
-            # 使用硬编码安全模板，而非 AI 生成的 bg_prompt
+            # 安全模板作为基底
             safe_bg = _SAFE_BG_TEMPLATES[idx % len(_SAFE_BG_TEMPLATES)]
 
-            # 只从 AI 方案中提取颜色信息来微调（如果有的话）
+            # AI 的 bg_prompt 过滤后拼接，增加多样性
             ai_bg = scheme.get("bg_prompt", "") or ""
-            # 从 AI prompt 中尝试提取具体材质关键词（木/石/布），但忽略其他一切
-            import re as _re_local
-            material_hints = _re_local.findall(
-                r'\b(oak|walnut|bamboo|marble|granite|slate|linen|silk|velvet|concrete|terrazzo|ceramic)\b',
-                ai_bg.lower()
-            )
-            if material_hints:
-                safe_bg = safe_bg.replace("surface", f"{material_hints[0]} surface", 1)
+            if ai_bg:
+                ai_bg = _sanitize_bg_prompt(ai_bg)
 
-            bg_only_prompt = (
-                f"{safe_bg}, empty scene with absolutely NO products NO objects in the center, "
-                f"background and surface only, leave center 60 percent of frame completely empty clean"
-            )
+            bg_only_prompt = f"{safe_bg}, background only, real photo"
 
             logger.info(f"[IMAGE_GEN] Scheme {idx+1} → SAFE BG template #{idx % len(_SAFE_BG_TEMPLATES)}: {safe_bg[:80]}...")
 
@@ -384,9 +365,20 @@ async def generate_main_images(
                 bg_image = await download_image_as_pil(bg_url)
 
             if bg_image is None:
-                # 如果背景生成失败，用简单渐变背景
-                bg_image = Image.new("RGB", target_size, (248, 248, 250))
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} BG generation failed, using plain background")
+                # 如果背景生成失败，用不同颜色的纯色背景（确保每张不同）
+                _FALLBACK_COLORS = [
+                    (255, 255, 255),   # 0: 纯白
+                    (240, 240, 245),   # 1: 浅灰
+                    (60, 60, 65),      # 2: 深灰/黑
+                    (245, 235, 225),   # 3: 暖米色
+                    (225, 235, 245),   # 4: 浅蓝
+                    (240, 230, 235),   # 5: 莫兰迪粉
+                    (235, 245, 235),   # 6: 浅绿
+                    (245, 240, 230),   # 7: 奶茶色
+                ]
+                fallback_color = _FALLBACK_COLORS[idx % len(_FALLBACK_COLORS)]
+                bg_image = Image.new("RGB", target_size, fallback_color)
+                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} BG generation failed, using fallback color {fallback_color}")
 
             # 代码合成：原始 RGBA 产品 + AI 背景
             composite = composite_with_product(
