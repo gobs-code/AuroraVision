@@ -424,12 +424,62 @@ async def generate_main_images(
             logger.error(f"[IMAGE_GEN] White bg composite failed: {e}")
             return None
 
+    async def _try_ai_scene(idx: int, prompt: str) -> Optional[str]:
+        """尝试 AI 场景生成，带重试和延迟。返回保存路径或 None。"""
+        MAX_RETRIES = 2
+        for attempt in range(MAX_RETRIES):
+            try:
+                scene_path = os.path.join(save_dir, f"_scene_{uuid.uuid4()}.png")
+                saved = await provider.generate_product_scene_creative(
+                    product_image_path=rgba_path,
+                    bg_prompt=prompt,
+                    save_path=scene_path,
+                    product_identity=product_identity,
+                )
+                if saved and os.path.exists(saved):
+                    return saved
+                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} attempt {attempt+1} returned empty")
+            except Exception as e:
+                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} attempt {attempt+1} error: {e}")
+
+            if attempt < MAX_RETRIES - 1:
+                wait = 8 * (attempt + 1)  # 8s, 16s
+                logger.info(f"[IMAGE_GEN] Waiting {wait}s before retry...")
+                await asyncio.sleep(wait)
+        return None
+
+    def _save_scene_result(scene_img: Image.Image, idx: int, scheme: dict) -> dict:
+        """保存AI场景图并返回结果 dict。"""
+        if scene_img.mode == "RGBA":
+            rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
+            rgb_bg.paste(scene_img, mask=scene_img.split()[3])
+            scene_img = rgb_bg
+        elif scene_img.mode != "RGB":
+            scene_img = scene_img.convert("RGB")
+
+        scene_img = _resize_to_target(scene_img, target_size)
+
+        out_filename = f"{uuid.uuid4()}.png"
+        clean_filename = f"_clean_{out_filename}"
+        out_path = os.path.join(save_dir, out_filename)
+        clean_path = os.path.join(save_dir, clean_filename)
+        scene_img.save(out_path, "PNG", quality=95)
+        scene_img.save(clean_path, "PNG", quality=95)
+
+        return {
+            "scheme_name": scheme.get("name", f"方案{idx+1}"),
+            "style": scheme.get("style", ""),
+            "description": scheme.get("description", ""),
+            "text_overlay": "",
+            "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+            "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
+            "original_url": "",
+        }
+
     async def gen_ai_scene(idx: int, scheme: dict):
-        """图2-6: AI 完整场景生成 — 产品角度/构图/场景全部由AI决定，每张都不同。"""
+        """图2-6: AI 完整场景生成 — 带重试 + 延迟防限流。"""
         try:
             scene_prompt_base = _SCENE_PROMPTS[(idx - 1) % len(_SCENE_PROMPTS)]
-
-            # 加入 AI 分析的方案描述
             scheme_desc = scheme.get("description", "")
             scheme_bg = scheme.get("bg_prompt", "")
 
@@ -442,89 +492,71 @@ async def generate_main_images(
                 f"realistic commercial product photography, NO fantasy, NO particles, NO glow, NO sci-fi"
             )
 
-            scene_path = os.path.join(save_dir, f"_scene_{uuid.uuid4()}.png")
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → AI scene: {full_prompt[:100]}...")
 
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → AI scene generation: {full_prompt[:120]}...")
+            saved = await _try_ai_scene(idx, full_prompt)
 
-            saved = await provider.generate_product_scene_creative(
-                product_image_path=rgba_path,
-                bg_prompt=full_prompt,
-                save_path=scene_path,
-                product_identity=product_identity,
-            )
-
-            if saved and os.path.exists(saved):
-                # 成功：AI 生成了完整场景图
+            if saved:
                 scene_img = Image.open(saved)
-                if scene_img.mode == "RGBA":
-                    rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
-                    rgb_bg.paste(scene_img, mask=scene_img.split()[3])
-                    scene_img = rgb_bg
-                elif scene_img.mode != "RGB":
-                    scene_img = scene_img.convert("RGB")
-
-                # 裁剪到目标尺寸
-                scene_img = _resize_to_target(scene_img, target_size)
-
-                out_filename = f"{uuid.uuid4()}.png"
-                clean_filename = f"_clean_{out_filename}"
-                out_path = os.path.join(save_dir, out_filename)
-                clean_path = os.path.join(save_dir, clean_filename)
-                scene_img.save(out_path, "PNG", quality=95)
-                scene_img.save(clean_path, "PNG", quality=95)
-
-                # 清理临时文件
+                result = _save_scene_result(scene_img, idx, scheme)
                 try:
-                    os.remove(scene_path)
+                    os.remove(saved)
                 except Exception:
                     pass
+                logger.info(f"[IMAGE_GEN] Scheme {idx+1} AI scene SUCCESS")
+                return result
 
-                logger.info(f"[IMAGE_GEN] Scheme {idx+1} AI scene done: {out_filename}")
-                return {
-                    "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                    "style": scheme.get("style", ""),
-                    "description": scheme.get("description", ""),
-                    "text_overlay": "",
-                    "url": f"/api/generated/{task_id}/main_images/{out_filename}",
-                    "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
-                    "original_url": "",
-                }
-            else:
-                # AI 场景生成失败 → 回退到渐变背景合成（不同颜色/位置/缩放，确保不跟白底图重复）
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} AI scene failed, falling back to gradient composite")
-                _FALLBACK_POSITIONS = ["left", "right", "center-bottom", "lower-center", "bottom-left"]
-                _FALLBACK_SCALES = [0.72, 0.75, 0.58, 0.80, 0.65]
-                _FALLBACK_ROTATIONS = [-12, 10, 20, -5, -15]
-                fi = (idx - 1) % len(_FALLBACK_POSITIONS)
+            # ── 回退：用 Wanx 生成背景图 + 合成（比纯渐变好看很多）──
+            logger.warning(f"[IMAGE_GEN] Scheme {idx+1} AI scene failed after retries, trying Wanx bg...")
+            _FALLBACK_BG_PROMPTS = [
+                "Warm oak wood desk surface, natural daylight, lifestyle photography, no objects",
+                "Dark marble countertop, dramatic spotlight, luxury commercial photography, empty surface",
+                "Light gray linen fabric, soft diffused daylight, flat-lay editorial, empty background",
+                "Smooth concrete surface, industrial minimal, cool gray tones, empty scene",
+                "Dusty rose pink wall and surface, Morandi palette, warm lighting, empty background",
+            ]
+            _FALLBACK_POSITIONS = ["left", "right", "center-bottom", "lower-center", "bottom-left"]
+            _FALLBACK_SCALES = [0.72, 0.75, 0.58, 0.80, 0.65]
+            _FALLBACK_ROTATIONS = [-12, 10, 20, -5, -15]
+            fi = (idx - 1) % len(_FALLBACK_POSITIONS)
 
-                # idx+1 to skip white gradient (index 0), ensuring fallback never looks like white bg
+            bg_prompt = _FALLBACK_BG_PROMPTS[fi]
+            bg_url = await provider.generate_image(
+                f"{bg_prompt}, background only, real photo",
+                size=f"{target_size[0]}*{target_size[1]}"
+            )
+            bg_image = None
+            if bg_url:
+                bg_image = await download_image_as_pil(bg_url)
+            if bg_image is None:
                 bg_image = _generate_gradient_bg(idx + 1, target_size)
-                composite = composite_with_product(
-                    product_rgba=product_rgba,
-                    background_image=bg_image,
-                    text_overlay="",
-                    target_size=target_size,
-                    position=_FALLBACK_POSITIONS[fi],
-                    scale_factor=_FALLBACK_SCALES[fi],
-                    rotation=_FALLBACK_ROTATIONS[fi],
-                )
 
-                out_filename = f"{uuid.uuid4()}.png"
-                clean_filename = f"_clean_{out_filename}"
-                out_path = os.path.join(save_dir, out_filename)
-                clean_path = os.path.join(save_dir, clean_filename)
-                composite.save(out_path, "PNG", quality=95)
-                composite.save(clean_path, "PNG", quality=95)
+            composite = composite_with_product(
+                product_rgba=product_rgba,
+                background_image=bg_image,
+                text_overlay="",
+                target_size=target_size,
+                position=_FALLBACK_POSITIONS[fi],
+                scale_factor=_FALLBACK_SCALES[fi],
+                rotation=_FALLBACK_ROTATIONS[fi],
+            )
 
-                return {
-                    "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                    "style": scheme.get("style", ""),
-                    "description": scheme.get("description", ""),
-                    "text_overlay": "",
-                    "url": f"/api/generated/{task_id}/main_images/{out_filename}",
-                    "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
-                    "original_url": "",
-                }
+            out_filename = f"{uuid.uuid4()}.png"
+            clean_filename = f"_clean_{out_filename}"
+            out_path = os.path.join(save_dir, out_filename)
+            clean_path = os.path.join(save_dir, clean_filename)
+            composite.save(out_path, "PNG", quality=95)
+            composite.save(clean_path, "PNG", quality=95)
+
+            return {
+                "scheme_name": scheme.get("name", f"方案{idx+1}"),
+                "style": scheme.get("style", ""),
+                "description": scheme.get("description", ""),
+                "text_overlay": "",
+                "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+                "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
+                "original_url": "",
+            }
 
         except Exception as e:
             logger.error(f"[IMAGE_GEN] Scheme {idx+1} AI scene error: {e}")
@@ -533,15 +565,17 @@ async def generate_main_images(
             return None
 
     # ── 图1: 白底合成（快速，产品保真） ──
-    # ── 图2-6: AI完整场景生成（每张不同角度/构图/场景）──
+    # ── 图2-6: AI完整场景生成（顺序+延迟防限流）──
     completed_count = [0]
 
     async def gen_with_progress(idx, scheme):
         if idx == 0:
-            # 图1: 白底合成
             result = await gen_white_bg_composite(scheme)
         else:
-            # 图2-6: AI 场景生成（顺序执行，避免 API 限流）
+            # 每张图之间等 5 秒，防止 API 限流
+            if idx > 1:
+                logger.info(f"[IMAGE_GEN] Waiting 5s before scheme {idx+1} (rate limit prevention)...")
+                await asyncio.sleep(5)
             result = await gen_ai_scene(idx, scheme)
 
         if result:
@@ -553,7 +587,6 @@ async def generate_main_images(
                 await progress_callback(min(p, 60), f"主图 {completed_count[0]}/{num_schemes} 完成")
         return result
 
-    # 图1 先执行（白底合成很快），然后图2-6 顺序执行 AI 生成
     gen_results = []
     for i, s in enumerate(schemes):
         r = await gen_with_progress(i, s)
@@ -864,73 +897,83 @@ async def generate_detail_pages(
     ]
 
     if image_modules and rgba_path:
-        sem = asyncio.Semaphore(2)
+        async def gen_detail_image(idx: int, mod: dict, mod_result: dict, module_index: int):
+            """生成单个详情页模块图片 — 用 creative 方法，带重试。"""
+            try:
+                bg_prompt = _sanitize_bg_prompt(mod["prompt"])
+                composition = _COMPOSITION_DIRECTIVES[module_index % len(_COMPOSITION_DIRECTIVES)]
+                bg_prompt = f"{composition}{bg_prompt}"
 
-        async def gen_detail_image(idx: int, mod: dict, mod_result: dict):
-            async with sem:
-                try:
-                    bg_prompt = _sanitize_bg_prompt(mod["prompt"])
+                logger.info(f"[IMAGE_GEN] Detail module {idx+1} (comp #{module_index}) → creative scene: {bg_prompt[:100]}...")
 
-                    # 强制加上不同的构图指令，确保每张图视觉完全不同
-                    module_index = image_modules.index((idx, mod, mod_result))
-                    composition = _COMPOSITION_DIRECTIVES[module_index % len(_COMPOSITION_DIRECTIVES)]
-                    bg_prompt = f"{composition}{bg_prompt}"
-
-                    scene_filename = f"_scene_{uuid.uuid4()}.png"
-                    scene_path = os.path.join(save_dir, scene_filename)
-
-                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} (comp #{module_index}) → Gemini: {bg_prompt[:100]}...")
-                    saved = await provider.generate_product_scene(
-                        product_image_path=rgba_path,
-                        bg_prompt=bg_prompt,
-                        save_path=scene_path,
-                        product_identity=detail_product_identity,
-                    )
-                    if saved and os.path.exists(saved):
-                        # Compose complete banner: product image + integrated text
-                        scene_img = Image.open(saved)
-                        # 确保 RGB 模式，去除可能的透明通道
-                        if scene_img.mode == "RGBA":
-                            rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
-                            rgb_bg.paste(scene_img, mask=scene_img.split()[3])
-                            scene_img = rgb_bg
-                        elif scene_img.mode != "RGB":
-                            scene_img = scene_img.convert("RGB")
-                        banner = compose_detail_banner(
-                            product_image=scene_img,
-                            title=mod.get("title", ""),
-                            subtitle=mod.get("subtitle", ""),
-                            text_content=mod.get("text_content", ""),
-                            module_type=mod.get("type", "selling_point"),
-                            banner_width=1024,
+                # 尝试 creative 方法（2次重试）
+                saved = None
+                for attempt in range(2):
+                    try:
+                        scene_path = os.path.join(save_dir, f"_scene_{uuid.uuid4()}.png")
+                        saved = await provider.generate_product_scene_creative(
+                            product_image_path=rgba_path,
+                            bg_prompt=bg_prompt,
+                            save_path=scene_path,
+                            product_identity=detail_product_identity,
                         )
-                        banner_filename = f"{uuid.uuid4()}.png"
-                        banner_path = os.path.join(save_dir, banner_filename)
-                        banner.save(banner_path, "PNG", quality=95)
+                        if saved and os.path.exists(saved):
+                            break
+                        saved = None
+                    except Exception as e:
+                        logger.warning(f"[IMAGE_GEN] Detail {idx+1} attempt {attempt+1} failed: {e}")
+                        saved = None
+                    if attempt == 0:
+                        await asyncio.sleep(8)
 
-                        # Clean up scene temp file
-                        try:
-                            os.remove(scene_path)
-                        except Exception:
-                            pass
+                if saved and os.path.exists(saved):
+                    scene_img = Image.open(saved)
+                    if scene_img.mode == "RGBA":
+                        rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
+                        rgb_bg.paste(scene_img, mask=scene_img.split()[3])
+                        scene_img = rgb_bg
+                    elif scene_img.mode != "RGB":
+                        scene_img = scene_img.convert("RGB")
 
-                        mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{banner_filename}"
-                        # Clear text fields since they're now in the banner image
-                        mod_result["title"] = ""
-                        mod_result["text_content"] = ""
-                        logger.info(f"[IMAGE_GEN] Detail module {idx+1} banner done: {banner_filename}")
-                        # 增量写入 DB
-                        if save_partial_fn:
-                            clean_result = {k: v for k, v in mod_result.items() if k != "_idx"}
-                            await save_partial_fn(task_id, "detail_pages", clean_result)
-                except Exception as e:
-                    logger.error(f"[IMAGE_GEN] Detail module {idx+1} Gemini failed: {e}")
-                    import traceback
-                    logger.error(traceback.format_exc())
+                    banner = compose_detail_banner(
+                        product_image=scene_img,
+                        title=mod.get("title", ""),
+                        subtitle=mod.get("subtitle", ""),
+                        text_content=mod.get("text_content", ""),
+                        module_type=mod.get("type", "selling_point"),
+                        banner_width=1024,
+                    )
+                    banner_filename = f"{uuid.uuid4()}.png"
+                    banner_path = os.path.join(save_dir, banner_filename)
+                    banner.save(banner_path, "PNG", quality=95)
+
+                    try:
+                        os.remove(saved)
+                    except Exception:
+                        pass
+
+                    mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{banner_filename}"
+                    mod_result["title"] = ""
+                    mod_result["text_content"] = ""
+                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} banner done: {banner_filename}")
+                    if save_partial_fn:
+                        clean_result = {k: v for k, v in mod_result.items() if k != "_idx"}
+                        await save_partial_fn(task_id, "detail_pages", clean_result)
+                else:
+                    logger.warning(f"[IMAGE_GEN] Detail module {idx+1} all attempts failed")
+
+            except Exception as e:
+                logger.error(f"[IMAGE_GEN] Detail module {idx+1} error: {e}")
+                import traceback
+                logger.error(traceback.format_exc())
             return mod_result
 
-        img_tasks = [gen_detail_image(idx, mod, mr) for idx, mod, mr in image_modules]
-        await asyncio.gather(*img_tasks, return_exceptions=True)
+        # 顺序执行 + 延迟，防止 API 限流
+        for mi, (idx, mod, mr) in enumerate(image_modules):
+            if mi > 0:
+                logger.info(f"[IMAGE_GEN] Detail: waiting 5s before module {idx+1}...")
+                await asyncio.sleep(5)
+            await gen_detail_image(idx, mod, mr, mi)
 
     elif image_modules:
         logger.warning("[IMAGE_GEN] No product image available for detail page Gemini generation")
