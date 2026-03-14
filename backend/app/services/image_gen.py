@@ -384,9 +384,9 @@ async def generate_main_images(
     ]
 
     async def gen_white_bg_composite(scheme: dict):
-        """图1: 白底合成 — 产品100%保真，居中大图。"""
+        """图1: 白底合成 — 产品100%保真，居中大图，纯净白底无阴影。"""
         try:
-            # 生成纯白背景或用白色画布
+            # 纯白画布
             bg_image = Image.new("RGB", target_size, (255, 255, 255))
 
             composite = composite_with_product(
@@ -397,6 +397,7 @@ async def generate_main_images(
                 position="center",
                 scale_factor=0.88,
                 rotation=0,
+                no_shadow=True,
             )
 
             out_filename = f"{uuid.uuid4()}.png"
@@ -486,14 +487,15 @@ async def generate_main_images(
                     "original_url": "",
                 }
             else:
-                # AI 场景生成失败 → 回退到背景合成（不同位置/缩放）
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} AI scene failed, falling back to composite")
-                _FALLBACK_POSITIONS = ["left", "right", "bottom-right", "lower-center", "bottom-left"]
-                _FALLBACK_SCALES = [0.75, 0.78, 0.60, 0.90, 0.65]
-                _FALLBACK_ROTATIONS = [-15, 8, 25, 0, -10]
+                # AI 场景生成失败 → 回退到渐变背景合成（不同颜色/位置/缩放，确保不跟白底图重复）
+                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} AI scene failed, falling back to gradient composite")
+                _FALLBACK_POSITIONS = ["left", "right", "center-bottom", "lower-center", "bottom-left"]
+                _FALLBACK_SCALES = [0.72, 0.75, 0.58, 0.80, 0.65]
+                _FALLBACK_ROTATIONS = [-12, 10, 20, -5, -15]
                 fi = (idx - 1) % len(_FALLBACK_POSITIONS)
 
-                bg_image = _generate_gradient_bg(idx, target_size)
+                # idx+1 to skip white gradient (index 0), ensuring fallback never looks like white bg
+                bg_image = _generate_gradient_bg(idx + 1, target_size)
                 composite = composite_with_product(
                     product_rgba=product_rgba,
                     background_image=bg_image,
