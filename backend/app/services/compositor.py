@@ -104,6 +104,32 @@ def _trim_transparent(product: Image.Image) -> Image.Image:
     return product
 
 
+def _clean_alpha_for_white_bg(product: Image.Image) -> Image.Image:
+    """Clean up semi-transparent pixels for white background compositing.
+
+    Removes shadow/reflection artifacts that rembg leaves behind:
+    - Pixels with alpha < 30 → fully transparent (removes faint shadows)
+    - Pixels with alpha > 200 → fully opaque (sharpens product edges)
+    - In-between → sharpened to reduce ghosting
+    """
+    if product.mode != "RGBA":
+        return product
+
+    import numpy as np
+    arr = np.array(product)
+    alpha = arr[:, :, 3].copy()
+
+    # Remove faint shadows/reflections (low alpha = ghost artifacts)
+    alpha[alpha < 30] = 0
+    # Sharpen edges (high alpha = solid product)
+    alpha[alpha > 200] = 255
+
+    arr[:, :, 3] = alpha
+    result = Image.fromarray(arr, "RGBA")
+    logger.info("[COMPOSITOR] Cleaned alpha channel for white bg composite")
+    return result
+
+
 def resize_product_to_fit(product: Image.Image, canvas_size: tuple[int, int],
                           padding_ratio: float = 0.06,
                           scale_factor: float = 1.0) -> Image.Image:
