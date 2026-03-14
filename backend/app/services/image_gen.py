@@ -442,7 +442,7 @@ async def generate_main_images(
 
             logger.info(f"[IMAGE_GEN] Scheme {idx+1} → AI scene generation: {full_prompt[:120]}...")
 
-            saved = await provider.generate_product_scene(
+            saved = await provider.generate_product_scene_creative(
                 product_image_path=rgba_path,
                 bg_prompt=full_prompt,
                 save_path=scene_path,

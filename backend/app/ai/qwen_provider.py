@@ -710,6 +710,215 @@ class QwenProvider(AIProvider):
             logger.error(traceback.format_exc())
             return ""
 
+    async def generate_product_scene_creative(self, product_image_path: str, bg_prompt: str,
+                                                save_path: str, product_identity: str = "") -> str:
+        """Generate a CREATIVE product scene where AI re-renders the product from a NEW ANGLE.
+
+        Unlike generate_product_scene (pixel-perfect copy), this method tells the AI to:
+        - Use the input image as a REFERENCE for what the product looks like
+        - RE-DRAW the product from a completely different angle/perspective
+        - Place it naturally in the described scene
+
+        Used for main images 2-6 where visual diversity is more important than pixel fidelity.
+        """
+        import re
+
+        api_url = settings.GEMINI_IMAGE_GEN_API_URL
+        api_key = settings.GEMINI_IMAGE_GEN_API_KEY
+
+        if not api_key or not api_url:
+            logger.warning("[GEMINI-IMG-CREATIVE] No API key or URL configured, skipping")
+            return ""
+
+        try:
+            local_path = product_image_path
+            if local_path.startswith("file://"):
+                local_path = local_path[7:]
+
+            with open(local_path, "rb") as f:
+                img_bytes = f.read()
+            img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+
+            identity_line = ""
+            if product_identity:
+                identity_line = f"\nPRODUCT: This is a {product_identity}.\n"
+
+            prompt_text = (
+                f"You are a professional e-commerce product photographer.\n"
+                f"The attached image shows a product for REFERENCE ONLY — use it to understand the product's appearance, "
+                f"color, material, shape, brand, and design details.\n"
+                f"{identity_line}\n"
+                f"YOUR TASK: Create a brand-new professional product photo showing this SAME product "
+                f"but from a COMPLETELY DIFFERENT ANGLE and in a NEW SCENE.\n\n"
+                f"SCENE & ANGLE:\n{bg_prompt}\n\n"
+                f"CRITICAL CREATIVE RULES:\n"
+                f"- You MUST re-draw/re-render the product from the angle described above\n"
+                f"- The product should look like a REAL PHOTO taken from that specific angle with a REAL camera\n"
+                f"- Keep the product's core identity: same color, same brand, same material, same design\n"
+                f"- But show it from a DIFFERENT perspective than the reference — tilted, rotated, angled, or viewed from a new side\n"
+                f"- The product must be NATURALLY placed in the scene — sitting on a surface, leaning, standing — NOT floating\n"
+                f"- Product should be the clear focus, occupying 40-70% of the frame\n"
+                f"- Realistic natural shadows and reflections based on the scene's lighting\n\n"
+                f"📸 PHOTOGRAPHY STYLE:\n"
+                f"- Real camera, real studio/location — professional commercial product photography\n"
+                f"- Soft, natural lighting — like Tmall/JD/Amazon product listings\n"
+                f"- Clean, premium feel\n\n"
+                f"🚫 FORBIDDEN:\n"
+                f"- Do NOT just paste the reference image onto a background — you must RE-DRAW it from a new angle\n"
+                f"- No fantasy, sci-fi, particles, glow, sparkles, fog, smoke, cosmic elements\n"
+                f"- No text, watermarks, logos, labels, or annotations of any kind\n"
+                f"- No humans or body parts\n"
+                f"- Do NOT duplicate/mirror/repeat the product — show it ONCE only\n\n"
+                f"Generate the image directly without any explanation."
+            )
+
+            request_body = json.dumps({
+                "model": settings.GEMINI_IMAGE_GEN_MODEL,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:image/png;base64,{img_b64}"
+                                }
+                            },
+                            {
+                                "type": "text",
+                                "text": prompt_text
+                            }
+                        ]
+                    }
+                ],
+                "stream": True,
+            })
+
+            headers = {
+                "Accept": "text/event-stream",
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            }
+
+            logger.info(f"[GEMINI-IMG-CREATIVE] Generating creative scene: {bg_prompt[:100]}...")
+
+            # Reuse the same streaming + image extraction logic as generate_product_scene
+            collected_content = []
+            collected_parts = []
+
+            async with httpx.AsyncClient(timeout=180) as client:
+                async with client.stream(
+                    "POST", api_url,
+                    content=request_body,
+                    headers=headers,
+                ) as resp:
+                    if resp.status_code != 200:
+                        body = await resp.aread()
+                        logger.error(f"[GEMINI-IMG-CREATIVE] API error {resp.status_code}: {body[:500]}")
+                        return ""
+
+                    async for line in resp.aiter_lines():
+                        if not line.startswith("data: "):
+                            continue
+                        data_str = line[6:]
+                        if data_str.strip() == "[DONE]":
+                            break
+                        try:
+                            chunk = json.loads(data_str)
+                            choices = chunk.get("choices", [])
+                            if not choices:
+                                continue
+                            delta = choices[0].get("delta", {})
+
+                            # Text content
+                            if "content" in delta and delta["content"]:
+                                collected_content.append(delta["content"])
+
+                            # Multimodal parts
+                            if "multimodal_content" in delta:
+                                for part in delta["multimodal_content"]:
+                                    collected_parts.append(part)
+                            if "parts" in delta:
+                                for part in delta["parts"]:
+                                    collected_parts.append(part)
+                        except json.JSONDecodeError:
+                            continue
+
+            full_content = "".join(collected_content)
+
+            # === Extract image (same logic as generate_product_scene) ===
+            # Method 1: multimodal parts
+            for part in collected_parts:
+                image_url = part.get("image_url", {})
+                url_val = image_url.get("url", "") if isinstance(image_url, dict) else ""
+                if url_val.startswith("data:image/"):
+                    match = re.match(r"data:image/\w+;base64,(.+)", url_val)
+                    if match:
+                        img_data = base64.b64decode(match.group(1))
+                        with open(save_path, "wb") as f:
+                            f.write(img_data)
+                        logger.info(f"[GEMINI-IMG-CREATIVE] Saved from multimodal part: {save_path}")
+                        return save_path
+                elif url_val.startswith("http"):
+                    async with httpx.AsyncClient(timeout=60) as dl:
+                        r = await dl.get(url_val)
+                        if r.status_code == 200:
+                            with open(save_path, "wb") as f:
+                                f.write(r.content)
+                            logger.info(f"[GEMINI-IMG-CREATIVE] Saved from URL: {save_path}")
+                            return save_path
+
+                inline = part.get("inline_data", {})
+                if inline.get("data"):
+                    img_data = base64.b64decode(inline["data"])
+                    with open(save_path, "wb") as f:
+                        f.write(img_data)
+                    logger.info(f"[GEMINI-IMG-CREATIVE] Saved from inline_data: {save_path}")
+                    return save_path
+
+            # Method 2: data URI in text
+            data_uri_match = re.search(r"data:image/(\w+);base64,([A-Za-z0-9+/=]+)", full_content)
+            if data_uri_match:
+                img_data = base64.b64decode(data_uri_match.group(2))
+                with open(save_path, "wb") as f:
+                    f.write(img_data)
+                logger.info(f"[GEMINI-IMG-CREATIVE] Saved from data URI in text: {save_path}")
+                return save_path
+
+            # Method 3: raw base64
+            b64_match = re.search(r"(?:^|[\s\"'])([A-Za-z0-9+/]{500,}={0,2})(?:[\s\"']|$)", full_content)
+            if b64_match:
+                try:
+                    img_data = base64.b64decode(b64_match.group(1))
+                    if img_data[:4] in [b'\x89PNG', b'\xff\xd8\xff\xe0', b'\xff\xd8\xff\xe1']:
+                        with open(save_path, "wb") as f:
+                            f.write(img_data)
+                        logger.info(f"[GEMINI-IMG-CREATIVE] Saved from raw base64: {save_path}")
+                        return save_path
+                except Exception:
+                    pass
+
+            # Method 4: HTTP URL
+            url_match = re.search(r'(https?://[^\s"\'\]>]+\.(?:png|jpg|jpeg|webp))', full_content)
+            if url_match:
+                async with httpx.AsyncClient(timeout=60) as dl:
+                    r = await dl.get(url_match.group(1))
+                    if r.status_code == 200:
+                        with open(save_path, "wb") as f:
+                            f.write(r.content)
+                        logger.info(f"[GEMINI-IMG-CREATIVE] Saved from URL in text: {save_path}")
+                        return save_path
+
+            logger.warning(f"[GEMINI-IMG-CREATIVE] Could not extract image. "
+                          f"content_len={len(full_content)}, parts={len(collected_parts)}")
+            return ""
+
+        except Exception as e:
+            logger.error(f"[GEMINI-IMG-CREATIVE] Generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return ""
+
     async def generate_product_video(self, image_path: str, prompt: str,
                                        save_path: str, video_duration: int = 30) -> str:
         """Use DashScope VideoSynthesis (Wan I2V) to generate video from image + prompt.
