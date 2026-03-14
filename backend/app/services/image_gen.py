@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 from typing import Optional, Callable
 from app.services.ai_provider import AIProvider
-from app.services.compositor import remove_background, composite_with_product, add_text_overlay, compose_detail_banner
+from app.services.compositor import remove_background, composite_with_product, add_text_overlay, compose_detail_banner, _clean_alpha_for_white_bg
 from app.config import get_settings
 
 logger = logging.getLogger("image_gen")
@@ -384,13 +384,16 @@ async def generate_main_images(
     ]
 
     async def gen_white_bg_composite(scheme: dict):
-        """图1: 白底合成 — 产品100%保真，居中大图，纯净白底无阴影。"""
+        """图1: 白底合成 — 产品100%保真，居中大图，纯净白底无阴影无残影。"""
         try:
             # 纯白画布
             bg_image = Image.new("RGB", target_size, (255, 255, 255))
 
+            # 清理抠图残留的半透明阴影/倒影像素
+            clean_product = _clean_alpha_for_white_bg(product_rgba)
+
             composite = composite_with_product(
-                product_rgba=product_rgba,
+                product_rgba=clean_product,
                 background_image=bg_image,
                 text_overlay="",
                 target_size=target_size,
