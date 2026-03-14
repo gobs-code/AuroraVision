@@ -337,7 +337,7 @@ async def generate_main_images(
     logger.info(f"[IMAGE_GEN] RGBA product saved: {rgba_path}, size={product_rgba.size}")
 
     if progress_callback:
-        await progress_callback(25, "抠图完成，正在 AI 生成背景...")
+        await progress_callback(25, "抠图完成，正在 AI 生成场景图...")
 
     # ── Step 3: Generate product scenes with Gemini Flash ──
     target_size = _parse_target_size(platform)
@@ -357,102 +357,46 @@ async def generate_main_images(
     if product_appearance:
         product_identity += f" — {product_appearance}"
 
-    # ── 6 种完全不同的主图构图方案 ──
-    # 每种方案有：独立的背景描述、产品位置、缩放、旋转角度
-    # 目标：6张图看起来像6张不同的拍摄照片，而不是同一张换背景
-    _MAIN_IMAGE_LAYOUTS = [
-        {
-            # 1: 经典白底主图 — 居中大图，电商标配
-            "bg_prompt": "Pure white seamless studio background, clean white acrylic surface, soft even studio lighting, commercial product photography",
-            "position": "center",
-            "scale": 0.92,
-            "rotation": 0,
-        },
-        {
-            # 2: 45度侧放 — 放在木桌上，偏左，有角度感
-            "bg_prompt": "Warm light oak wood desk surface viewed from above, natural soft daylight from left window, cozy indoor setting, lifestyle product photography",
-            "position": "left",
-            "scale": 0.75,
-            "rotation": -15,
-        },
-        {
-            # 3: 右侧摆放 — 大理石台面，高端感
-            "bg_prompt": "Dark black marble countertop with subtle white veining, soft moody overhead spotlight from right, luxury premium product photography",
-            "position": "right",
-            "scale": 0.78,
-            "rotation": 8,
-        },
-        {
-            # 4: 俯视平铺 — 小一点，留大量负空间，高级杂志感
-            "bg_prompt": "Clean light gray linen fabric texture surface seen from directly above, soft even diffused daylight, minimal editorial flat-lay photography",
-            "position": "bottom-right",
-            "scale": 0.60,
-            "rotation": 25,
-        },
-        {
-            # 5: 近景偏大 — 水泥台面上，工业简约
-            "bg_prompt": "Smooth concrete cement countertop surface, industrial minimal style, cool neutral gray tones, soft diffused overhead lighting, architectural interior",
-            "position": "lower-center",
-            "scale": 0.95,
-            "rotation": 0,
-        },
-        {
-            # 6: 左下角小景 — 粉色莫兰迪色调，文艺范
-            "bg_prompt": "Muted dusty rose pink painted wall and matching surface, Morandi color palette, soft warm golden hour lighting, elegant feminine editorial style",
-            "position": "bottom-left",
-            "scale": 0.65,
-            "rotation": -10,
-        },
-        {
-            # 7 (备用): 蓝色清新
-            "bg_prompt": "Soft baby blue to white gradient studio background, bright and fresh commercial feeling, even soft studio lighting",
-            "position": "top-right",
-            "scale": 0.70,
-            "rotation": 12,
-        },
-        {
-            # 8 (备用): 暖米色
-            "bg_prompt": "Natural beige cotton canvas fabric surface, warm amber sunlight from side, organic minimal earth tones, artisan craft photography",
-            "position": "top-left",
-            "scale": 0.68,
-            "rotation": -20,
-        },
+    # ── 6 种完全不同的主图方案 ──
+    # 图1: 白底合成（产品保真，电商标配）
+    # 图2-6: AI 完整场景生成（generate_product_scene，产品角度/构图/场景完全不同）
+    _SCENE_PROMPTS = [
+        # idx=1: 45度木桌生活场景
+        "ANGLE: 45-degree overhead view. SCENE: Product placed naturally on a warm oak wood desk surface near a window, "
+        "soft natural daylight from the left, a coffee cup and notebook partially visible in the background, "
+        "cozy indoor lifestyle photography, shallow depth of field",
+        # idx=2: 正面特写大理石台面
+        "ANGLE: Straight-on eye-level close-up. SCENE: Product prominently displayed on a dark black marble countertop, "
+        "dramatic single spotlight from the upper right creating elegant shadows, luxury premium feel, "
+        "the product fills 60% of the frame, high-end commercial photography",
+        # idx=3: 俯视平铺
+        "ANGLE: Top-down bird's-eye flat-lay looking straight down. SCENE: Product arranged artistically on a clean light gray linen fabric, "
+        "surrounded by small decorative props (a leaf, a ribbon, a small card), even soft diffused daylight, "
+        "minimal editorial flat-lay photography, the product is in the center-left area",
+        # idx=4: 低角度仰拍
+        "ANGLE: Low angle shot looking slightly upward. SCENE: Product standing upright on a smooth concrete surface, "
+        "appears grand and prominent against a clean minimal background, cool neutral gray tones, "
+        "subtle surface reflection below the product, architectural interior lighting from above",
+        # idx=5: 生活使用场景
+        "ANGLE: Natural candid perspective. SCENE: Product in a real-life usage context — on a bedside table, kitchen counter, "
+        "or work desk depending on the product type. Warm ambient lighting, other everyday objects around it, "
+        "lifestyle photography showing the product in its natural environment, storytelling composition",
     ]
 
-    async def gen_one_gemini(idx: int, scheme: dict):
-        """Generate ONE main image with unique composition.
-
-        Each image gets a distinct background + position + scale + rotation,
-        so the 6 results look like 6 different studio shots, not just bg swaps.
-        """
+    async def gen_white_bg_composite(scheme: dict):
+        """图1: 白底合成 — 产品100%保真，居中大图。"""
         try:
-            layout = _MAIN_IMAGE_LAYOUTS[idx % len(_MAIN_IMAGE_LAYOUTS)]
+            # 生成纯白背景或用白色画布
+            bg_image = Image.new("RGB", target_size, (255, 255, 255))
 
-            bg_only_prompt = f"{layout['bg_prompt']}, background only, empty scene, no objects, real photo"
-
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → Layout: pos={layout['position']}, "
-                        f"scale={layout['scale']}, rot={layout['rotation']}°, bg={layout['bg_prompt'][:60]}...")
-
-            # 生成纯背景
-            bg_url = await provider.generate_image(bg_only_prompt, size=f"{target_size[0]}*{target_size[1]}")
-            bg_image = None
-            if bg_url:
-                bg_image = await download_image_as_pil(bg_url)
-
-            if bg_image is None:
-                # API 失败，用 PIL 渐变背景
-                bg_image = _generate_gradient_bg(idx, target_size)
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} BG generation failed, using gradient fallback #{idx}")
-
-            # 代码合成：不同的位置 + 缩放 + 旋转 → 每张图视觉差异大
             composite = composite_with_product(
                 product_rgba=product_rgba,
                 background_image=bg_image,
                 text_overlay="",
                 target_size=target_size,
-                position=layout["position"],
-                scale_factor=layout["scale"],
-                rotation=layout["rotation"],
+                position="center",
+                scale_factor=0.88,
+                rotation=0,
             )
 
             out_filename = f"{uuid.uuid4()}.png"
@@ -462,44 +406,153 @@ async def generate_main_images(
             composite.save(out_path, "PNG", quality=95)
             composite.save(clean_path, "PNG", quality=95)
 
-            scheme_style = scheme.get("style", "")
-
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} composite done: {out_filename}")
+            logger.info(f"[IMAGE_GEN] Scheme 1 (white bg composite) done: {out_filename}")
             return {
-                "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                "style": scheme_style,
-                "description": scheme.get("description", ""),
-                "text_overlay": scheme.get("text_overlay", ""),
+                "scheme_name": scheme.get("name", "白底图"),
+                "style": "白底",
+                "description": scheme.get("description", "纯白底产品主图"),
+                "text_overlay": "",
                 "url": f"/api/generated/{task_id}/main_images/{out_filename}",
                 "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
                 "original_url": "",
             }
+        except Exception as e:
+            logger.error(f"[IMAGE_GEN] White bg composite failed: {e}")
+            return None
+
+    async def gen_ai_scene(idx: int, scheme: dict):
+        """图2-6: AI 完整场景生成 — 产品角度/构图/场景全部由AI决定，每张都不同。"""
+        try:
+            scene_prompt_base = _SCENE_PROMPTS[(idx - 1) % len(_SCENE_PROMPTS)]
+
+            # 加入 AI 分析的方案描述
+            scheme_desc = scheme.get("description", "")
+            scheme_bg = scheme.get("bg_prompt", "")
+
+            full_prompt = (
+                f"{scene_prompt_base}. "
+                f"Product context: {product_identity}. "
+                f"Style direction: {scheme_desc}. "
+                f"Background reference: {scheme_bg}. "
+                f"CRITICAL: This is a {product_category} — show it naturally in the scene, "
+                f"realistic commercial product photography, NO fantasy, NO particles, NO glow, NO sci-fi"
+            )
+
+            scene_path = os.path.join(save_dir, f"_scene_{uuid.uuid4()}.png")
+
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → AI scene generation: {full_prompt[:120]}...")
+
+            saved = await provider.generate_product_scene(
+                product_image_path=rgba_path,
+                bg_prompt=full_prompt,
+                save_path=scene_path,
+                product_identity=product_identity,
+            )
+
+            if saved and os.path.exists(saved):
+                # 成功：AI 生成了完整场景图
+                scene_img = Image.open(saved)
+                if scene_img.mode == "RGBA":
+                    rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
+                    rgb_bg.paste(scene_img, mask=scene_img.split()[3])
+                    scene_img = rgb_bg
+                elif scene_img.mode != "RGB":
+                    scene_img = scene_img.convert("RGB")
+
+                # 裁剪到目标尺寸
+                scene_img = _resize_to_target(scene_img, target_size)
+
+                out_filename = f"{uuid.uuid4()}.png"
+                clean_filename = f"_clean_{out_filename}"
+                out_path = os.path.join(save_dir, out_filename)
+                clean_path = os.path.join(save_dir, clean_filename)
+                scene_img.save(out_path, "PNG", quality=95)
+                scene_img.save(clean_path, "PNG", quality=95)
+
+                # 清理临时文件
+                try:
+                    os.remove(scene_path)
+                except Exception:
+                    pass
+
+                logger.info(f"[IMAGE_GEN] Scheme {idx+1} AI scene done: {out_filename}")
+                return {
+                    "scheme_name": scheme.get("name", f"方案{idx+1}"),
+                    "style": scheme.get("style", ""),
+                    "description": scheme.get("description", ""),
+                    "text_overlay": "",
+                    "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+                    "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
+                    "original_url": "",
+                }
+            else:
+                # AI 场景生成失败 → 回退到背景合成（不同位置/缩放）
+                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} AI scene failed, falling back to composite")
+                _FALLBACK_POSITIONS = ["left", "right", "bottom-right", "lower-center", "bottom-left"]
+                _FALLBACK_SCALES = [0.75, 0.78, 0.60, 0.90, 0.65]
+                _FALLBACK_ROTATIONS = [-15, 8, 25, 0, -10]
+                fi = (idx - 1) % len(_FALLBACK_POSITIONS)
+
+                bg_image = _generate_gradient_bg(idx, target_size)
+                composite = composite_with_product(
+                    product_rgba=product_rgba,
+                    background_image=bg_image,
+                    text_overlay="",
+                    target_size=target_size,
+                    position=_FALLBACK_POSITIONS[fi],
+                    scale_factor=_FALLBACK_SCALES[fi],
+                    rotation=_FALLBACK_ROTATIONS[fi],
+                )
+
+                out_filename = f"{uuid.uuid4()}.png"
+                clean_filename = f"_clean_{out_filename}"
+                out_path = os.path.join(save_dir, out_filename)
+                clean_path = os.path.join(save_dir, clean_filename)
+                composite.save(out_path, "PNG", quality=95)
+                composite.save(clean_path, "PNG", quality=95)
+
+                return {
+                    "scheme_name": scheme.get("name", f"方案{idx+1}"),
+                    "style": scheme.get("style", ""),
+                    "description": scheme.get("description", ""),
+                    "text_overlay": "",
+                    "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+                    "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
+                    "original_url": "",
+                }
 
         except Exception as e:
-            logger.error(f"[IMAGE_GEN] Scheme {idx+1} composite failed: {e}")
+            logger.error(f"[IMAGE_GEN] Scheme {idx+1} AI scene error: {e}")
             import traceback
             logger.error(traceback.format_exc())
             return None
 
-    # Run schemes sequentially (1 at a time) to avoid Imagen 3 rate limits
-    sem = asyncio.Semaphore(1)
-    completed_count = [0]  # mutable counter for closure
+    # ── 图1: 白底合成（快速，产品保真） ──
+    # ── 图2-6: AI完整场景生成（每张不同角度/构图/场景）──
+    completed_count = [0]
 
-    async def gen_with_sem(idx, scheme):
-        async with sem:
-            result = await gen_one_gemini(idx, scheme)
-            if result:
-                # 增量写入 DB，前端立刻可见
-                if save_partial_fn:
-                    await save_partial_fn(task_id, "main_images", result)
-                completed_count[0] += 1
-                if progress_callback:
-                    p = 20 + int(completed_count[0] / num_schemes * 40)
-                    await progress_callback(min(p, 60), f"主图 {completed_count[0]}/{num_schemes} 完成")
-            return result
+    async def gen_with_progress(idx, scheme):
+        if idx == 0:
+            # 图1: 白底合成
+            result = await gen_white_bg_composite(scheme)
+        else:
+            # 图2-6: AI 场景生成（顺序执行，避免 API 限流）
+            result = await gen_ai_scene(idx, scheme)
 
-    bg_tasks = [gen_with_sem(i, s) for i, s in enumerate(schemes)]
-    gen_results = await asyncio.gather(*bg_tasks, return_exceptions=True)
+        if result:
+            if save_partial_fn:
+                await save_partial_fn(task_id, "main_images", result)
+            completed_count[0] += 1
+            if progress_callback:
+                p = 20 + int(completed_count[0] / num_schemes * 40)
+                await progress_callback(min(p, 60), f"主图 {completed_count[0]}/{num_schemes} 完成")
+        return result
+
+    # 图1 先执行（白底合成很快），然后图2-6 顺序执行 AI 生成
+    gen_results = []
+    for i, s in enumerate(schemes):
+        r = await gen_with_progress(i, s)
+        gen_results.append(r)
 
     for r in gen_results:
         if r and not isinstance(r, Exception):
