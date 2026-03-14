@@ -132,12 +132,14 @@ def composite_product_on_background(
     background: Image.Image,
     position: str = "center",
     rotation: float = 0.0,
+    no_shadow: bool = False,
 ) -> Image.Image:
     """Place product (with transparent bg) onto background.
 
     Supports positions: center, center-bottom, left, right,
     top-left, top-right, bottom-left, bottom-right, lower-center.
     Optional rotation in degrees (counter-clockwise).
+    no_shadow: skip shadow for clean white-background composites.
     """
     bg = background.copy().convert("RGBA")
     bw, bh = bg.size
@@ -163,17 +165,18 @@ def composite_product_on_background(
     }
     x, y = _positions.get(position, _positions["center"])()
 
-    # Add subtle shadow under product
-    shadow = Image.new("RGBA", bg.size, (0, 0, 0, 0))
-    shadow_draw = ImageDraw.Draw(shadow)
-    shadow_offset = 8
-    shadow_draw.ellipse(
-        [x + pw * 0.15, y + ph - 10 + shadow_offset,
-         x + pw * 0.85, y + ph + 20 + shadow_offset],
-        fill=(0, 0, 0, 40)
-    )
-    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=15))
-    bg = Image.alpha_composite(bg, shadow)
+    # Add subtle shadow under product (skip for pure white bg)
+    if not no_shadow:
+        shadow = Image.new("RGBA", bg.size, (0, 0, 0, 0))
+        shadow_draw = ImageDraw.Draw(shadow)
+        shadow_offset = 8
+        shadow_draw.ellipse(
+            [x + pw * 0.15, y + ph - 10 + shadow_offset,
+             x + pw * 0.85, y + ph + 20 + shadow_offset],
+            fill=(0, 0, 0, 40)
+        )
+        shadow = shadow.filter(ImageFilter.GaussianBlur(radius=15))
+        bg = Image.alpha_composite(bg, shadow)
 
     # Paste product
     bg.paste(prod, (x, y), prod)
@@ -481,12 +484,14 @@ def composite_with_product(
     position: str = "center",
     scale_factor: float = 1.0,
     rotation: float = 0.0,
+    no_shadow: bool = False,
 ) -> Image.Image:
     """Composite a pre-processed product (already bg-removed) onto a background.
     This is the fast path that skips rembg since it was already done once.
 
     scale_factor: product size multiplier (0.5 = half, 1.0 = default)
     rotation: rotation in degrees (counter-clockwise)
+    no_shadow: skip shadow for clean white-background composites
     """
     # Resize background to target size
     bg = background_image.resize(target_size, Image.LANCZOS)
@@ -495,7 +500,7 @@ def composite_with_product(
     product = resize_product_to_fit(product_rgba, target_size, scale_factor=scale_factor)
 
     # Composite with position and optional rotation
-    result = composite_product_on_background(product, bg, position, rotation=rotation)
+    result = composite_product_on_background(product, bg, position, rotation=rotation, no_shadow=no_shadow)
 
     # Text overlay
     if text_overlay:
