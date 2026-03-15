@@ -58,10 +58,10 @@
 /* ═══ 用户头部 ═══ */
 .user-header {
   width: 100%;
-  background: #fff;
-  padding: 24rpx 28rpx 20rpx;
+  background: linear-gradient(180deg, #f8f6ff, #fff);
+  padding: 28rpx 28rpx 24rpx;
   flex-shrink: 0;
-  border-bottom: 1rpx solid #f0f0f0;
+  border-bottom: 1rpx solid #f0eef5;
 }
 
 .user-row {
@@ -84,7 +84,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: linear-gradient(135deg, #ede9fe, #dbeafe);
 }
 
 .avatar-letter {
@@ -118,9 +118,10 @@
   align-items: center;
   justify-content: space-between;
   margin-top: 16rpx;
-  padding: 18rpx 24rpx;
-  background: #fafafa;
-  border-radius: 14rpx;
+  padding: 20rpx 24rpx;
+  background: linear-gradient(135deg, #fffbf0, #fff7ed);
+  border-radius: 16rpx;
+  border: 1rpx solid rgba(245, 158, 11, 0.1);
 }
 
 .credits-side {
@@ -236,7 +237,7 @@
 }
 
 .filter-tab-active {
-  background: #1a1a1a;
+  background: #1a1a2e;
   color: #fff;
   font-weight: 600;
 }
@@ -529,9 +530,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 76rpx;
-  background: #1a1a1a;
-  border-radius: 14rpx;
+  height: 80rpx;
+  background: linear-gradient(135deg, #7c3aed, #6366f1);
+  border-radius: 20rpx;
+  box-shadow: 0 6rpx 20rpx rgba(99, 102, 241, 0.25);
 }
 
 .login-btn:active {
