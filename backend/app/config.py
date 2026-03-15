@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     GEMINI_IMAGE_GEN_API_KEY: str = ""
     GEMINI_IMAGE_GEN_MODEL: str = "gemini-3.1-flash-image-preview"
 
+    # Google Gemini Official API (direct, for image generation)
+    GOOGLE_GEMINI_API_KEY: str = ""
+    GOOGLE_GEMINI_IMAGE_MODEL: str = "gemini-2.5-flash-image"
+
     # Google Veo Video Generation (native Gemini API)
     VEO_MODEL: str = "veo-2.0-generate-001"
 

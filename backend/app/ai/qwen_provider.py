@@ -921,6 +921,127 @@ class QwenProvider(AIProvider):
             logger.error(traceback.format_exc())
             return ""
 
+    async def generate_product_scene_google_gemini(self, product_image_path: str, bg_prompt: str,
+                                                     save_path: str, product_identity: str = "") -> str:
+        """Generate a product scene using Google's official Gemini API (direct, not proxy).
+
+        This method sends the product image + scene prompt to Google Gemini,
+        which can re-render the product from different angles and place it in new scenes.
+
+        Uses the REST API directly (no SDK dependency).
+        Returns save_path on success, empty string on failure.
+        """
+        api_key = settings.GOOGLE_GEMINI_API_KEY
+        model = settings.GOOGLE_GEMINI_IMAGE_MODEL
+
+        if not api_key:
+            logger.warning("[GOOGLE-GEMINI] No GOOGLE_GEMINI_API_KEY configured, skipping")
+            return ""
+
+        try:
+            local_path = product_image_path
+            if local_path.startswith("file://"):
+                local_path = local_path[7:]
+
+            with open(local_path, "rb") as f:
+                img_bytes = f.read()
+            img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+
+            # Detect mime type
+            mime_type = "image/png"
+            if local_path.lower().endswith((".jpg", ".jpeg")):
+                mime_type = "image/jpeg"
+            elif local_path.lower().endswith(".webp"):
+                mime_type = "image/webp"
+
+            identity_line = ""
+            if product_identity:
+                identity_line = f"\nPRODUCT: This is a {product_identity}.\n"
+
+            prompt_text = (
+                f"You are a professional e-commerce product photographer.\n"
+                f"The attached image shows product(s) for REFERENCE — study EVERY ITEM carefully.\n"
+                f"{identity_line}\n"
+                f"⚠️ IMPORTANT: Include ALL items from the reference. Do NOT omit any item.\n\n"
+                f"YOUR TASK: Create a professional product photo showing the SAME product(s) "
+                f"in a NEW SCENE from a different angle.\n\n"
+                f"SCENE & ANGLE:\n{bg_prompt}\n\n"
+                f"🔒 PRODUCT FIDELITY (MOST IMPORTANT):\n"
+                f"- The product's SHAPE, SILHOUETTE, and PROPORTIONS must EXACTLY match the reference\n"
+                f"- Do NOT change the product's form factor\n"
+                f"- Same color, same brand markings, same material texture, same design details\n"
+                f"- The product must be INSTANTLY RECOGNIZABLE as the exact same product\n\n"
+                f"📐 COMPOSITION:\n"
+                f"- Show the product from the angle described above\n"
+                f"- Product naturally placed on a surface — NOT floating\n"
+                f"- Products occupy 40-70% of the frame\n"
+                f"- Realistic shadows and reflections\n\n"
+                f"📸 STYLE: Professional commercial photography. Soft natural lighting, clean premium feel.\n\n"
+                f"🚫 FORBIDDEN: No fantasy, sci-fi, particles, glow, fog, smoke, text, watermarks, humans.\n\n"
+                f"Generate the image directly."
+            )
+
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+
+            request_body = {
+                "contents": [
+                    {
+                        "parts": [
+                            {"text": prompt_text},
+                            {
+                                "inline_data": {
+                                    "mime_type": mime_type,
+                                    "data": img_b64
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "generationConfig": {
+                    "responseModalities": ["Text", "Image"]
+                }
+            }
+
+            logger.info(f"[GOOGLE-GEMINI] Generating scene: {bg_prompt[:100]}...")
+
+            async with httpx.AsyncClient(timeout=180) as client:
+                resp = await client.post(
+                    url,
+                    json=request_body,
+                    headers={"Content-Type": "application/json"},
+                )
+
+                if resp.status_code != 200:
+                    logger.error(f"[GOOGLE-GEMINI] API error {resp.status_code}: {resp.text[:500]}")
+                    return ""
+
+                result = resp.json()
+
+            # Extract image from response
+            candidates = result.get("candidates", [])
+            if not candidates:
+                logger.warning(f"[GOOGLE-GEMINI] No candidates in response")
+                return ""
+
+            parts = candidates[0].get("content", {}).get("parts", [])
+            for part in parts:
+                inline_data = part.get("inlineData") or part.get("inline_data")
+                if inline_data and inline_data.get("data"):
+                    img_data = base64.b64decode(inline_data["data"])
+                    with open(save_path, "wb") as f:
+                        f.write(img_data)
+                    logger.info(f"[GOOGLE-GEMINI] Saved scene image: {save_path}")
+                    return save_path
+
+            logger.warning(f"[GOOGLE-GEMINI] No image in response parts (got {len(parts)} parts)")
+            return ""
+
+        except Exception as e:
+            logger.error(f"[GOOGLE-GEMINI] Generation error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
+            return ""
+
     async def generate_product_video(self, image_path: str, prompt: str,
                                        save_path: str, video_duration: int = 30) -> str:
         """Use DashScope VideoSynthesis (Wan I2V) to generate video from image + prompt.
