@@ -362,25 +362,21 @@ async def generate_main_images(
     # 图2-6: AI 完整场景生成（generate_product_scene，产品角度/构图/场景完全不同）
     _SCENE_PROMPTS = [
         # idx=1: 45度木桌生活场景
-        "ANGLE: 45-degree overhead view. SCENE: Product placed naturally on a warm oak wood desk surface near a window, "
-        "soft natural daylight from the left, a coffee cup and notebook partially visible in the background, "
-        "cozy indoor lifestyle photography, shallow depth of field",
-        # idx=2: 正面特写大理石台面
-        "ANGLE: Straight-on eye-level close-up. SCENE: Product prominently displayed on a dark black marble countertop, "
-        "dramatic single spotlight from the upper right creating elegant shadows, luxury premium feel, "
-        "the product fills 60% of the frame, high-end commercial photography",
+        "ANGLE: 45-degree overhead view. SCENE: Product on a warm oak wood desk near a window, "
+        "soft natural daylight, a coffee cup in the background, cozy indoor lifestyle photography",
+        # idx=2: 浅色大理石台面正面
+        "ANGLE: Straight-on eye-level. SCENE: Product on a white marble countertop with subtle gray veins, "
+        "soft even studio lighting from both sides, clean luxury feel, product fills 60% of frame, "
+        "high-end commercial product photography, bright and clean",
         # idx=3: 俯视平铺
-        "ANGLE: Top-down bird's-eye flat-lay looking straight down. SCENE: Product arranged artistically on a clean light gray linen fabric, "
-        "surrounded by small decorative props (a leaf, a ribbon, a small card), even soft diffused daylight, "
-        "minimal editorial flat-lay photography, the product is in the center-left area",
-        # idx=4: 低角度仰拍
-        "ANGLE: Low angle shot looking slightly upward. SCENE: Product standing upright on a smooth concrete surface, "
-        "appears grand and prominent against a clean minimal background, cool neutral gray tones, "
-        "subtle surface reflection below the product, architectural interior lighting from above",
+        "ANGLE: Top-down flat-lay looking straight down. SCENE: Product on clean light gray linen fabric, "
+        "small decorative props around it (a leaf, a card), soft even daylight, minimal editorial style",
+        # idx=4: 浅灰桌面侧面
+        "ANGLE: Slight side angle 30 degrees. SCENE: Product on a light gray painted wood surface, "
+        "soft window light from the left, clean minimal Scandinavian interior, product slightly off-center",
         # idx=5: 生活使用场景
-        "ANGLE: Natural candid perspective. SCENE: Product in a real-life usage context — on a bedside table, kitchen counter, "
-        "or work desk depending on the product type. Warm ambient lighting, other everyday objects around it, "
-        "lifestyle photography showing the product in its natural environment, storytelling composition",
+        "ANGLE: Natural perspective. SCENE: Product in everyday use context — on a clean white desk "
+        "with a laptop and plant nearby, warm natural daylight, lifestyle photography, storytelling",
     ]
 
     async def gen_white_bg_composite(scheme: dict):
@@ -443,7 +439,7 @@ async def generate_main_images(
                 logger.warning(f"[IMAGE_GEN] Scheme {idx+1} attempt {attempt+1} error: {e}")
 
             if attempt < MAX_RETRIES - 1:
-                wait = 8 * (attempt + 1)  # 8s, 16s
+                wait = 3
                 logger.info(f"[IMAGE_GEN] Waiting {wait}s before retry...")
                 await asyncio.sleep(wait)
         return None
@@ -510,10 +506,10 @@ async def generate_main_images(
             logger.warning(f"[IMAGE_GEN] Scheme {idx+1} AI scene failed after retries, trying Wanx bg...")
             _FALLBACK_BG_PROMPTS = [
                 "Warm oak wood desk surface, natural daylight, lifestyle photography, no objects",
-                "Dark marble countertop, dramatic spotlight, luxury commercial photography, empty surface",
+                "White marble countertop with subtle gray veins, soft even studio lighting, empty surface",
                 "Light gray linen fabric, soft diffused daylight, flat-lay editorial, empty background",
-                "Smooth concrete surface, industrial minimal, cool gray tones, empty scene",
-                "Dusty rose pink wall and surface, Morandi palette, warm lighting, empty background",
+                "Light gray painted wood surface, soft window light, Scandinavian style, empty scene",
+                "Clean white desk surface with subtle warm tones, natural daylight, empty background",
             ]
             _FALLBACK_POSITIONS = ["left", "right", "center-bottom", "lower-center", "bottom-left"]
             _FALLBACK_SCALES = [0.72, 0.75, 0.58, 0.80, 0.65]
@@ -574,8 +570,8 @@ async def generate_main_images(
         else:
             # 每张图之间等 5 秒，防止 API 限流
             if idx > 1:
-                logger.info(f"[IMAGE_GEN] Waiting 5s before scheme {idx+1} (rate limit prevention)...")
-                await asyncio.sleep(5)
+                logger.info(f"[IMAGE_GEN] Waiting 2s before scheme {idx+1} (rate limit prevention)...")
+                await asyncio.sleep(2)
             result = await gen_ai_scene(idx, scheme)
 
         if result:
@@ -924,7 +920,7 @@ async def generate_detail_pages(
                         logger.warning(f"[IMAGE_GEN] Detail {idx+1} attempt {attempt+1} failed: {e}")
                         saved = None
                     if attempt == 0:
-                        await asyncio.sleep(8)
+                        await asyncio.sleep(3)
 
                 if saved and os.path.exists(saved):
                     scene_img = Image.open(saved)
@@ -971,8 +967,8 @@ async def generate_detail_pages(
         # 顺序执行 + 延迟，防止 API 限流
         for mi, (idx, mod, mr) in enumerate(image_modules):
             if mi > 0:
-                logger.info(f"[IMAGE_GEN] Detail: waiting 5s before module {idx+1}...")
-                await asyncio.sleep(5)
+                logger.info(f"[IMAGE_GEN] Detail: waiting 2s before module {idx+1}...")
+                await asyncio.sleep(2)
             await gen_detail_image(idx, mod, mr, mi)
 
     elif image_modules:
