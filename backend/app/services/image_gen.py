@@ -83,13 +83,8 @@ def _sanitize_bg_prompt(bg_prompt: str) -> str:
 
 
 def _generate_gradient_bg(idx: int, size: tuple[int, int]) -> Image.Image:
-    """Generate visually distinct gradient backgrounds using numpy (fast).
-
-    Each index produces a completely different color scheme.
-    """
+    """Generate visually distinct gradient backgrounds using numpy (fast)."""
     w, h = size
-
-    # 8 种完全不同的渐变方案：(上部颜色, 下部颜色)
     _GRADIENT_SCHEMES = [
         ((255, 255, 255), (235, 235, 240)),   # 0: 纯白渐变
         ((245, 235, 220), (200, 175, 145)),   # 1: 暖木桌感
@@ -100,16 +95,12 @@ def _generate_gradient_bg(idx: int, size: tuple[int, int]) -> Image.Image:
         ((215, 240, 225), (235, 250, 240)),   # 6: 薄荷绿
         ((220, 215, 230), (200, 195, 215)),   # 7: 高级灰紫
     ]
-
     top, bottom = _GRADIENT_SCHEMES[idx % len(_GRADIENT_SCHEMES)]
-
-    # 用 numpy 一次性生成渐变（比 putpixel 快 1000 倍）
-    gradient = np.linspace(0, 1, h).reshape(h, 1, 1)  # (h, 1, 1)
+    gradient = np.linspace(0, 1, h).reshape(h, 1, 1)
     top_arr = np.array(top, dtype=np.float64).reshape(1, 1, 3)
     bot_arr = np.array(bottom, dtype=np.float64).reshape(1, 1, 3)
-    arr = (top_arr + (bot_arr - top_arr) * gradient)  # (h, 1, 3)
+    arr = (top_arr + (bot_arr - top_arr) * gradient)
     arr = np.broadcast_to(arr, (h, w, 3)).astype(np.uint8)
-
     return Image.fromarray(arr, "RGB")
 
 
@@ -134,10 +125,9 @@ def _check_image_valid(img_path: str, min_size_kb: int = 20) -> bool:
         if os.path.getsize(img_path) < min_size_kb * 1024:
             return False
         img = Image.open(img_path)
-        # 检查是否几乎纯色（标准差极低）
         gray = img.convert("L")
         arr = np.array(gray)
-        if arr.std() < 5:  # 几乎纯白/纯黑
+        if arr.std() < 5:
             return False
         return True
     except Exception:
@@ -159,7 +149,6 @@ def _parse_target_size(platform: str) -> tuple[int, int]:
     }
     if platform in size_map:
         return size_map[platform]
-    # Custom format: "自定义800×800"
     import re
     m = re.search(r"(\d+)[×xX](\d+)", platform)
     if m:
@@ -172,58 +161,14 @@ def _resize_to_target(image: Image.Image, target_size: tuple[int, int]) -> Image
     tw, th = target_size
     img = image.copy()
     iw, ih = img.size
-
-    # Scale to cover target area
     scale = max(tw / iw, th / ih)
     new_w = int(iw * scale)
     new_h = int(ih * scale)
     img = img.resize((new_w, new_h), Image.LANCZOS)
-
-    # Center crop
     left = (new_w - tw) // 2
     top = (new_h - th) // 2
     img = img.crop((left, top, left + tw, top + th))
     return img
-
-
-def _generate_foreground_edge(rgba_image: Image.Image, save_path: str) -> str:
-    """Generate a foreground edge image from RGBA product image.
-
-    Creates a white silhouette on black background that helps the
-    wanx-background-generation-v2 API preserve product edges better.
-    Returns the file path of the saved edge image.
-    """
-    try:
-        # Extract alpha channel as the foreground mask
-        alpha = rgba_image.split()[3]
-
-        # Create edge detection using alpha channel
-        # Dilate slightly then find the boundary
-        arr = np.array(alpha)
-
-        # Create a binary mask (foreground = white)
-        mask = (arr > 128).astype(np.uint8) * 255
-
-        # Convert to PIL for edge detection
-        mask_img = Image.fromarray(mask, mode="L")
-
-        # Apply edge detection: difference between dilated and original
-        dilated = mask_img.filter(ImageFilter.MaxFilter(5))
-        eroded = mask_img.filter(ImageFilter.MinFilter(3))
-
-        # Edge = dilated - eroded (boundary pixels)
-        dilated_arr = np.array(dilated).astype(np.int16)
-        eroded_arr = np.array(eroded).astype(np.int16)
-        edge_arr = np.clip(dilated_arr - eroded_arr, 0, 255).astype(np.uint8)
-
-        # Create RGB edge image (white edges on black background)
-        edge_img = Image.fromarray(edge_arr, mode="L").convert("RGB")
-        edge_img.save(save_path, "PNG")
-        logger.info(f"[IMAGE_GEN] Foreground edge saved: {save_path}")
-        return save_path
-    except Exception as e:
-        logger.warning(f"[IMAGE_GEN] Edge generation failed: {e}, skipping foreground_edge")
-        return ""
 
 
 def _resolve_local_path(url_or_path: str) -> Optional[str]:
@@ -237,6 +182,40 @@ def _resolve_local_path(url_or_path: str) -> Optional[str]:
     return None
 
 
+def _build_product_description(product_info: dict) -> str:
+    """从产品分析结果构建详细的产品描述文本，用于文生图 prompt。"""
+    parts = []
+
+    name = product_info.get("product_name", "")
+    category = product_info.get("category", "product")
+    appearance = product_info.get("appearance", "")
+    colors = product_info.get("colors", [])
+    features = product_info.get("features", [])
+
+    # 优先使用名称+品类
+    if name and category:
+        parts.append(f"{name} ({category})")
+    elif name:
+        parts.append(name)
+    elif category:
+        parts.append(category)
+
+    # 颜色
+    if colors:
+        parts.append(f"in {' and '.join(colors[:3])} color")
+
+    # 外观描述
+    if appearance:
+        parts.append(appearance)
+
+    # 核心特征
+    if features:
+        parts.append(", ".join(features[:3]))
+
+    desc = ", ".join(parts) if parts else "commercial product"
+    return desc
+
+
 async def download_image(url: str, save_dir: str) -> str:
     """Download image from URL (or copy from file://) and save locally."""
     import shutil
@@ -244,7 +223,6 @@ async def download_image(url: str, save_dir: str) -> str:
     filename = f"{uuid.uuid4()}.png"
     filepath = os.path.join(save_dir, filename)
     try:
-        # Handle file:// URLs (local files from Gemini provider)
         if url.startswith("file://"):
             local_path = url[7:]
             if os.path.exists(local_path):
@@ -295,14 +273,16 @@ async def generate_main_images(
     product_info: dict = None,
 ) -> tuple[list[dict], dict]:
     """
-    Generate main product images with incremental delivery.
-    Each image is saved to DB immediately via save_partial_fn.
+    Generate main product images:
+    - Image 1: White bg composite (product cutout on pure white, guaranteed fidelity)
+    - Images 2-6: AI text-to-image with detailed product description + scene prompt
+      (each image is a COMPLETE AI-generated photo, NOT cutout+background)
     """
     results = []
     save_dir = os.path.join("./generated", task_id, "main_images")
     os.makedirs(save_dir, exist_ok=True)
 
-    # ── Step 1: Analyze product (skip if already provided by caller) ──
+    # ── Step 1: Analyze product ──
     if product_info is None:
         if progress_callback:
             await progress_callback(5, "正在分析商品...")
@@ -310,7 +290,7 @@ async def generate_main_images(
         if progress_callback:
             await progress_callback(15, "商品分析完成")
 
-    # ── Step 2: Find local image & remove background ──
+    # ── Step 2: Find local image & remove background (ONLY for white bg image 1) ──
     product_local_path = None
     for url in image_urls:
         local = _resolve_local_path(url)
@@ -318,76 +298,51 @@ async def generate_main_images(
             product_local_path = local
             break
 
-    if not product_local_path:
-        logger.error(f"[IMAGE_GEN] No local product image found! urls={image_urls}")
-        return await _fallback_text_to_image(
-            provider, task_id, image_urls, product_info,
-            selling_points, style, platform, progress_callback, save_dir
-        )
+    product_rgba = None
+    if product_local_path:
+        if progress_callback:
+            await progress_callback(18, "正在抠图去背景（仅白底图需要）...")
+        product_rgba = await remove_background(product_local_path)
+        logger.info(f"[IMAGE_GEN] RGBA product ready, size={product_rgba.size}")
+    else:
+        logger.warning(f"[IMAGE_GEN] No local product image found! urls={image_urls}")
 
     if progress_callback:
-        await progress_callback(18, "正在抠图去背景...")
+        await progress_callback(22, "开始 AI 生成主图...")
 
-    # Remove background once, save as RGBA PNG for the API
-    product_rgba = await remove_background(product_local_path)
-    rgba_filename = f"_product_rgba_{uuid.uuid4()}.png"
-    rgba_path = os.path.join(save_dir, rgba_filename)
-    product_rgba.save(rgba_path, "PNG")
-    rgba_file_url = f"file://{os.path.abspath(rgba_path)}"
-    logger.info(f"[IMAGE_GEN] RGBA product saved: {rgba_path}, size={product_rgba.size}")
-
-    if progress_callback:
-        await progress_callback(25, "抠图完成，正在 AI 生成场景图...")
-
-    # ── Step 3: Generate product scenes with Gemini Flash ──
+    # ── Step 3: Generate images ──
     target_size = _parse_target_size(platform)
     logger.info(f"[IMAGE_GEN] Target size: {target_size} (platform={platform})")
 
     schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
     num_schemes = len(schemes)
-    logger.info(f"[IMAGE_GEN] Generating {num_schemes} images with Gemini Flash")
+    logger.info(f"[IMAGE_GEN] Generating {num_schemes} images")
 
-    # 构建产品身份描述，传给 Gemini 让它知道产品是什么
-    product_category = product_info.get("category", "商品")
-    product_name = product_info.get("product_name", "")
-    product_appearance = product_info.get("appearance", "")
-    product_identity = f"{product_category}"
-    if product_name:
-        product_identity += f" ({product_name})"
-    if product_appearance:
-        product_identity += f" — {product_appearance}"
+    # 构建产品文本描述 — 用于文生图 prompt
+    product_desc = _build_product_description(product_info)
+    logger.info(f"[IMAGE_GEN] Product description: {product_desc[:200]}")
 
-    # ── 6 种完全不同的主图方案 ──
-    # 图1: 白底合成（产品保真，电商标配）
-    # 图2-6: AI 完整场景生成（generate_product_scene，产品角度/构图/场景完全不同）
-    _SCENE_PROMPTS = [
-        # idx=1: 45度木桌生活场景
-        "ANGLE: 45-degree overhead view. SCENE: Product on a warm oak wood desk near a window, "
-        "soft natural daylight, a coffee cup in the background, cozy indoor lifestyle photography",
-        # idx=2: 浅色大理石台面正面
-        "ANGLE: Straight-on eye-level. SCENE: Product on a white marble countertop with subtle gray veins, "
-        "soft even studio lighting from both sides, clean luxury feel, product fills 60% of frame, "
-        "high-end commercial product photography, bright and clean",
-        # idx=3: 俯视平铺
-        "ANGLE: Top-down flat-lay looking straight down. SCENE: Product on clean light gray linen fabric, "
-        "small decorative props around it (a leaf, a card), soft even daylight, minimal editorial style",
-        # idx=4: 浅灰桌面侧面
-        "ANGLE: Slight side angle 30 degrees. SCENE: Product on a light gray painted wood surface, "
-        "soft window light from the left, clean minimal Scandinavian interior, product slightly off-center",
-        # idx=5: 生活使用场景
-        "ANGLE: Natural perspective. SCENE: Product in everyday use context — on a clean white desk "
-        "with a laptop and plant nearby, warm natural daylight, lifestyle photography, storytelling",
-    ]
+    # ── Wanx 文生图尺寸映射 ──
+    _WANX_SIZES = {"1024*1024", "720*1280", "1280*720"}
+    tw, th = target_size
+    if tw > th:
+        wanx_size = "1280*720"
+    elif th > tw:
+        wanx_size = "720*1280"
+    else:
+        wanx_size = "1024*1024"
 
+    # ────────────────────────────────────────────────────
+    # 图1: 白底合成 — 产品100%保真，纯净白底
+    # ────────────────────────────────────────────────────
     async def gen_white_bg_composite(scheme: dict):
-        """图1: 白底合成 — 产品100%保真，居中大图，纯净白底无阴影无残影。"""
+        """图1: 白底合成 — 产品100%保真，居中大图，纯净白底无阴影。"""
+        if product_rgba is None:
+            logger.error("[IMAGE_GEN] No product RGBA for white bg composite")
+            return None
         try:
-            # 纯白画布
             bg_image = Image.new("RGB", target_size, (255, 255, 255))
-
-            # 清理抠图残留的半透明阴影/倒影像素
             clean_product = _clean_alpha_for_white_bg(product_rgba)
-
             composite = composite_with_product(
                 product_rgba=clean_product,
                 background_image=bg_image,
@@ -398,7 +353,6 @@ async def generate_main_images(
                 rotation=0,
                 no_shadow=True,
             )
-
             out_filename = f"{uuid.uuid4()}.png"
             clean_filename = f"_clean_{out_filename}"
             out_path = os.path.join(save_dir, out_filename)
@@ -420,159 +374,140 @@ async def generate_main_images(
             logger.error(f"[IMAGE_GEN] White bg composite failed: {e}")
             return None
 
-    async def _try_ai_scene(idx: int, prompt: str) -> Optional[str]:
-        """尝试 AI 场景生成，带重试和延迟。返回保存路径或 None。"""
-        MAX_RETRIES = 2
-        for attempt in range(MAX_RETRIES):
-            try:
-                scene_path = os.path.join(save_dir, f"_scene_{uuid.uuid4()}.png")
-                saved = await provider.generate_product_scene_creative(
-                    product_image_path=rgba_path,
-                    bg_prompt=prompt,
-                    save_path=scene_path,
-                    product_identity=product_identity,
-                )
-                if saved and os.path.exists(saved):
-                    return saved
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} attempt {attempt+1} returned empty")
-            except Exception as e:
-                logger.warning(f"[IMAGE_GEN] Scheme {idx+1} attempt {attempt+1} error: {e}")
-
-            if attempt < MAX_RETRIES - 1:
-                wait = 3
-                logger.info(f"[IMAGE_GEN] Waiting {wait}s before retry...")
-                await asyncio.sleep(wait)
-        return None
-
-    def _save_scene_result(scene_img: Image.Image, idx: int, scheme: dict) -> dict:
-        """保存AI场景图并返回结果 dict。"""
-        if scene_img.mode == "RGBA":
-            rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
-            rgb_bg.paste(scene_img, mask=scene_img.split()[3])
-            scene_img = rgb_bg
-        elif scene_img.mode != "RGB":
-            scene_img = scene_img.convert("RGB")
-
-        scene_img = _resize_to_target(scene_img, target_size)
-
-        out_filename = f"{uuid.uuid4()}.png"
-        clean_filename = f"_clean_{out_filename}"
-        out_path = os.path.join(save_dir, out_filename)
-        clean_path = os.path.join(save_dir, clean_filename)
-        scene_img.save(out_path, "PNG", quality=95)
-        scene_img.save(clean_path, "PNG", quality=95)
-
-        return {
-            "scheme_name": scheme.get("name", f"方案{idx+1}"),
-            "style": scheme.get("style", ""),
-            "description": scheme.get("description", ""),
-            "text_overlay": "",
-            "url": f"/api/generated/{task_id}/main_images/{out_filename}",
-            "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
-            "original_url": "",
-        }
-
-    async def gen_ai_scene(idx: int, scheme: dict):
-        """图2-6: AI 完整场景生成 — 带重试 + 延迟防限流。"""
+    # ────────────────────────────────────────────────────
+    # 图2-6: Wanx 文生图 — 直接生成完整产品场景照
+    # 不抠图、不合成，让 AI 从文本描述生成全新的产品照片
+    # ────────────────────────────────────────────────────
+    async def gen_text2img_scene(idx: int, scheme: dict):
+        """图2-6: 用 Wanx 文生图直接生成完整产品场景照。"""
         try:
-            scene_prompt_base = _SCENE_PROMPTS[(idx - 1) % len(_SCENE_PROMPTS)]
-            scheme_desc = scheme.get("description", "")
-            scheme_bg = scheme.get("bg_prompt", "")
+            # 获取 scheme 的 bg_prompt（Qwen-VL 分析时已生成，包含角度、场景、构图）
+            bg_prompt = scheme.get("bg_prompt", "")
+            if not bg_prompt:
+                # 如果没有 bg_prompt，用默认场景
+                _DEFAULT_SCENES = [
+                    "Eye-level front-facing shot, product centered occupying 65 percent of frame, "
+                    "clean solid light background, soft even studio lighting, commercial product photography",
+                    "45-degree elevated angle, product placed on left side occupying 40 percent of frame, "
+                    "realistic wooden desk with coffee cup and notebook, warm natural window light, lifestyle photography",
+                    "Close-up three-quarter angle shot, product occupying 55 percent of frame, "
+                    "shallow depth of field highlighting texture and details, neutral background, studio lighting",
+                    "Three-quarter side view, product occupying 60 percent of frame showing side details, "
+                    "clean white background, soft studio lighting from multiple directions",
+                    "Front-facing shot, product centered occupying 65 percent of frame, "
+                    "bold contrasting color background, professional studio lighting, eye-catching commercial photography",
+                ]
+                bg_prompt = _DEFAULT_SCENES[(idx - 1) % len(_DEFAULT_SCENES)]
 
+            # 清理违禁词
+            bg_prompt = _sanitize_bg_prompt(bg_prompt)
+
+            # 组合：产品描述 + 场景描述 = 完整的文生图 prompt
             full_prompt = (
-                f"{scene_prompt_base}. "
-                f"Product context: {product_identity}. "
-                f"Style direction: {scheme_desc}. "
-                f"Background reference: {scheme_bg}. "
-                f"CRITICAL: This is a {product_category} — show it naturally in the scene, "
-                f"realistic commercial product photography, NO fantasy, NO particles, NO glow, NO sci-fi"
+                f"{product_desc}, {bg_prompt}, "
+                f"professional e-commerce product photography, ultra realistic, "
+                f"product clearly visible and sharp, no text no watermark"
             )
 
-            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → AI scene: {full_prompt[:100]}...")
+            logger.info(f"[IMAGE_GEN] Scheme {idx+1} → text-to-image: {full_prompt[:150]}...")
 
-            saved = await _try_ai_scene(idx, full_prompt)
-
-            if saved:
-                scene_img = Image.open(saved)
-                result = _save_scene_result(scene_img, idx, scheme)
+            # 尝试 2 次（Wanx 偶尔也会超时）
+            img_url = None
+            for attempt in range(2):
                 try:
-                    os.remove(saved)
-                except Exception:
-                    pass
-                logger.info(f"[IMAGE_GEN] Scheme {idx+1} AI scene SUCCESS")
-                return result
+                    img_url = await provider.generate_image(full_prompt, size=wanx_size)
+                    if img_url:
+                        break
+                except Exception as e:
+                    logger.warning(f"[IMAGE_GEN] Scheme {idx+1} attempt {attempt+1} error: {e}")
+                if attempt == 0:
+                    await asyncio.sleep(2)
 
-            # ── 回退：用 Wanx 生成背景图 + 合成（比纯渐变好看很多）──
-            logger.warning(f"[IMAGE_GEN] Scheme {idx+1} AI scene failed after retries, trying Wanx bg...")
-            _FALLBACK_BG_PROMPTS = [
-                "Warm oak wood desk surface, natural daylight, lifestyle photography, no objects",
-                "White marble countertop with subtle gray veins, soft even studio lighting, empty surface",
-                "Light gray linen fabric, soft diffused daylight, flat-lay editorial, empty background",
-                "Light gray painted wood surface, soft window light, Scandinavian style, empty scene",
-                "Clean white desk surface with subtle warm tones, natural daylight, empty background",
-            ]
-            _FALLBACK_POSITIONS = ["left", "right", "center-bottom", "lower-center", "bottom-left"]
-            _FALLBACK_SCALES = [0.72, 0.75, 0.58, 0.80, 0.65]
-            _FALLBACK_ROTATIONS = [-12, 10, 20, -5, -15]
-            fi = (idx - 1) % len(_FALLBACK_POSITIONS)
+            if img_url:
+                img = await download_image_as_pil(img_url)
+                if img:
+                    # 调整到目标尺寸
+                    if img.mode == "RGBA":
+                        rgb_bg = Image.new("RGB", img.size, (255, 255, 255))
+                        rgb_bg.paste(img, mask=img.split()[3])
+                        img = rgb_bg
+                    elif img.mode != "RGB":
+                        img = img.convert("RGB")
 
-            bg_prompt = _FALLBACK_BG_PROMPTS[fi]
-            bg_url = await provider.generate_image(
-                f"{bg_prompt}, background only, real photo",
-                size=f"{target_size[0]}*{target_size[1]}"
-            )
-            bg_image = None
-            if bg_url:
-                bg_image = await download_image_as_pil(bg_url)
-            if bg_image is None:
+                    img = _resize_to_target(img, target_size)
+
+                    out_filename = f"{uuid.uuid4()}.png"
+                    clean_filename = f"_clean_{out_filename}"
+                    out_path = os.path.join(save_dir, out_filename)
+                    clean_path = os.path.join(save_dir, clean_filename)
+                    img.save(out_path, "PNG", quality=95)
+                    img.save(clean_path, "PNG", quality=95)
+
+                    logger.info(f"[IMAGE_GEN] Scheme {idx+1} text-to-image SUCCESS: {out_filename}")
+                    return {
+                        "scheme_name": scheme.get("name", f"方案{idx+1}"),
+                        "style": scheme.get("style", ""),
+                        "description": scheme.get("description", ""),
+                        "text_overlay": "",
+                        "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+                        "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
+                        "original_url": img_url,
+                    }
+
+            # ── 最终回退：渐变背景 + 合成 ──
+            logger.warning(f"[IMAGE_GEN] Scheme {idx+1} text-to-image failed, using gradient fallback")
+            if product_rgba is not None:
                 bg_image = _generate_gradient_bg(idx + 1, target_size)
+                _FALLBACK_POSITIONS = ["left", "right", "center-bottom", "lower-center", "bottom-left"]
+                _FALLBACK_SCALES = [0.72, 0.75, 0.58, 0.80, 0.65]
+                _FALLBACK_ROTATIONS = [-12, 10, 20, -5, -15]
+                fi = (idx - 1) % len(_FALLBACK_POSITIONS)
 
-            composite = composite_with_product(
-                product_rgba=product_rgba,
-                background_image=bg_image,
-                text_overlay="",
-                target_size=target_size,
-                position=_FALLBACK_POSITIONS[fi],
-                scale_factor=_FALLBACK_SCALES[fi],
-                rotation=_FALLBACK_ROTATIONS[fi],
-            )
-
-            out_filename = f"{uuid.uuid4()}.png"
-            clean_filename = f"_clean_{out_filename}"
-            out_path = os.path.join(save_dir, out_filename)
-            clean_path = os.path.join(save_dir, clean_filename)
-            composite.save(out_path, "PNG", quality=95)
-            composite.save(clean_path, "PNG", quality=95)
-
-            return {
-                "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                "style": scheme.get("style", ""),
-                "description": scheme.get("description", ""),
-                "text_overlay": "",
-                "url": f"/api/generated/{task_id}/main_images/{out_filename}",
-                "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
-                "original_url": "",
-            }
-
+                composite = composite_with_product(
+                    product_rgba=product_rgba,
+                    background_image=bg_image,
+                    text_overlay="",
+                    target_size=target_size,
+                    position=_FALLBACK_POSITIONS[fi],
+                    scale_factor=_FALLBACK_SCALES[fi],
+                    rotation=_FALLBACK_ROTATIONS[fi],
+                )
+                out_filename = f"{uuid.uuid4()}.png"
+                clean_filename = f"_clean_{out_filename}"
+                out_path = os.path.join(save_dir, out_filename)
+                clean_path = os.path.join(save_dir, clean_filename)
+                composite.save(out_path, "PNG", quality=95)
+                composite.save(clean_path, "PNG", quality=95)
+                return {
+                    "scheme_name": scheme.get("name", f"方案{idx+1}"),
+                    "style": scheme.get("style", ""),
+                    "description": scheme.get("description", ""),
+                    "text_overlay": "",
+                    "url": f"/api/generated/{task_id}/main_images/{out_filename}",
+                    "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
+                    "original_url": "",
+                }
+            return None
         except Exception as e:
-            logger.error(f"[IMAGE_GEN] Scheme {idx+1} AI scene error: {e}")
+            logger.error(f"[IMAGE_GEN] Scheme {idx+1} error: {e}")
             import traceback
             logger.error(traceback.format_exc())
             return None
 
-    # ── 图1: 白底合成（快速，产品保真） ──
-    # ── 图2-6: AI完整场景生成（顺序+延迟防限流）──
+    # ── 顺序生成所有图片 ──
     completed_count = [0]
 
     async def gen_with_progress(idx, scheme):
         if idx == 0:
+            # 图1: 白底合成
             result = await gen_white_bg_composite(scheme)
         else:
-            # 每张图之间等 5 秒，防止 API 限流
+            # 图2-6: 文生图场景
             if idx > 1:
-                logger.info(f"[IMAGE_GEN] Waiting 2s before scheme {idx+1} (rate limit prevention)...")
+                # 每张图之间等 2 秒，防 API 限流
+                logger.info(f"[IMAGE_GEN] Waiting 2s before scheme {idx+1}...")
                 await asyncio.sleep(2)
-            result = await gen_ai_scene(idx, scheme)
+            result = await gen_text2img_scene(idx, scheme)
 
         if result:
             if save_partial_fn:
@@ -592,23 +527,20 @@ async def generate_main_images(
         if r and not isinstance(r, Exception):
             results.append(r)
 
-    # ── Step 4: 去重 — 移除感知哈希过于相似的图片（白底图豁免）──
+    # ── 去重 — 移除感知哈希过于相似的图片（白底图豁免）──
     if len(results) > 1:
         try:
             hashes = []
             valid_results = []
             for r in results:
-                # 白底图是平台硬性要求，不参与去重
                 is_white_bg = r.get("style", "") == "白底" or r.get("scheme_name", "") == "白底图"
 
-                # 从 URL 解析本地路径
                 url = r.get("url", "")
                 local_path = url.replace(f"/api/generated/", "./generated/")
                 if not os.path.exists(local_path):
                     valid_results.append(r)
                     continue
 
-                # 检查图片有效性（白底图也需要有效性检查）
                 if not _check_image_valid(local_path):
                     logger.warning(f"[IMAGE_GEN] Skipping invalid/blank image: {url}")
                     continue
@@ -616,18 +548,15 @@ async def generate_main_images(
                 img = Image.open(local_path)
                 h = _perceptual_hash(img)
 
-                # 白底图跳过相似度检查，直接保留
                 if is_white_bg:
                     hashes.append(h)
                     valid_results.append(r)
-                    logger.info(f"[IMAGE_GEN] White background image kept (skip dedup): {r.get('scheme_name')}")
                     continue
 
-                # 检查与已保留图片的相似度
                 is_dup = False
                 for existing_h in hashes:
                     dist = _hamming_distance(h, existing_h)
-                    if dist < 20:  # 汉明距离 < 20 才认为几乎一模一样（放宽阈值，避免误删）
+                    if dist < 20:
                         logger.warning(f"[IMAGE_GEN] Duplicate detected (hamming={dist}): {r.get('scheme_name')}")
                         is_dup = True
                         break
@@ -646,163 +575,10 @@ async def generate_main_images(
     if progress_callback:
         await progress_callback(65, f"主图 {len(results)}/{num_schemes} 生成完成")
 
-    logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} images via Gemini Flash (after dedup)")
+    logger.warning(f"[IMAGE_GEN] Generated {len(results)}/{num_schemes} main images (after dedup)")
 
-    # ── Fallback: if all failed, try old composite approach ──
     if len(results) == 0:
-        logger.warning("[IMAGE_GEN] All generation failed, falling back to composite approach...")
-        return await _fallback_composite(
-            provider, task_id, product_rgba, product_info,
-            selling_points, style, platform, progress_callback, save_dir
-        )
-
-    # Clean up temp files
-    try:
-        if os.path.exists(rgba_path):
-            os.remove(rgba_path)
-    except Exception:
-        pass
-
-    return results, product_info
-
-
-async def _fallback_composite(
-    provider, task_id, product_rgba, product_info,
-    selling_points, style, platform, progress_callback, save_dir
-):
-    """Fallback: generate backgrounds with Wanx text-to-image, then composite.
-
-    Improved version with:
-    - Higher resolution background generation (1024x1024)
-    - Better prompts that explicitly describe "background only, no product"
-    - Gaussian blur on background edges for more natural blending
-    - Improved shadow and reflection effects
-    """
-    logger.warning("[IMAGE_GEN] Using fallback composite approach (improved)")
-    results = []
-
-    target_size = (1024, 1024)
-    wanx_size = "1024*1024"
-    schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
-
-    # Reuse layout configs from main generation
-    _FALLBACK_LAYOUTS = [
-        {"bg": "Pure white studio background, clean white surface, soft studio lighting",
-         "position": "center", "scale": 0.92, "rotation": 0},
-        {"bg": "Warm oak wood desk surface, natural daylight from window, lifestyle",
-         "position": "left", "scale": 0.75, "rotation": -15},
-        {"bg": "Dark marble countertop with white veins, moody spotlight, luxury",
-         "position": "right", "scale": 0.78, "rotation": 8},
-        {"bg": "Light gray linen fabric surface, soft diffused daylight, flat-lay",
-         "position": "bottom-right", "scale": 0.60, "rotation": 25},
-        {"bg": "Concrete cement surface, industrial minimal, cool gray, overhead light",
-         "position": "lower-center", "scale": 0.95, "rotation": 0},
-        {"bg": "Dusty rose pink wall and surface, Morandi palette, soft warm lighting",
-         "position": "bottom-left", "scale": 0.65, "rotation": -10},
-    ]
-
-    async def gen_one(idx: int, scheme: dict):
-        layout = _FALLBACK_LAYOUTS[idx % len(_FALLBACK_LAYOUTS)]
-        enhanced_prompt = (
-            f"{layout['bg']}, empty scene with no objects, no products, background only, "
-            f"ultra high resolution, professional commercial photography, real photo"
-        )
-
-        bg_url = await provider.generate_image(enhanced_prompt, size=wanx_size)
-        bg_image = None
-        if bg_url:
-            bg_image = await download_image_as_pil(bg_url)
-        if bg_image is None:
-            bg_image = _generate_gradient_bg(idx, target_size)
-
-        text_overlay = scheme.get("text_overlay", "")
-
-        # Varied composite — different position, scale, rotation per image
-        composite = composite_with_product(
-            product_rgba=product_rgba,
-            background_image=bg_image,
-            text_overlay="",
-            target_size=target_size,
-            position=layout["position"],
-            scale_factor=layout["scale"],
-            rotation=layout["rotation"],
-        )
-
-        filename = f"{uuid.uuid4()}.png"
-        clean_filename = f"_clean_{filename}"
-        filepath = os.path.join(save_dir, filename)
-        clean_filepath = os.path.join(save_dir, clean_filename)
-        composite.save(filepath, "PNG", quality=95)
-        composite.save(clean_filepath, "PNG", quality=95)
-
-        return {
-            "scheme_name": scheme.get("name", f"方案{idx+1}"),
-            "style": scheme.get("style", ""),
-            "description": scheme.get("description", ""),
-            "text_overlay": text_overlay,
-            "url": f"/api/generated/{task_id}/main_images/{filename}",
-            "clean_url": f"/api/generated/{task_id}/main_images/{clean_filename}",
-            "original_url": bg_url or "",
-        }
-
-    tasks = [gen_one(i, s) for i, s in enumerate(schemes)]
-    gen_results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    for r in gen_results:
-        if r and not isinstance(r, Exception):
-            results.append(r)
-
-    if progress_callback:
-        await progress_callback(75, f"主图 {len(results)}/{len(schemes)} 合成完成")
-
-    return results, product_info
-
-
-async def _fallback_text_to_image(
-    provider, task_id, image_urls, product_info,
-    selling_points, style, platform, progress_callback, save_dir
-):
-    """Fallback: pure text-to-image when no local image is available."""
-    logger.warning("[IMAGE_GEN] Using fallback text-to-image (no local product image)")
-    results = []
-
-    size_map = {
-        "淘宝800×800": "1024*1024",
-        "拼多多750×1000": "720*1280",
-        "自定义": "1024*1024",
-    }
-    size = size_map.get(platform, "1024*1024")
-    schemes = product_info.get("schemes", [])[:MAX_MAIN_IMAGES]
-
-    async def gen_one(idx: int, scheme: dict):
-        prompt = scheme.get("bg_prompt", "") or scheme.get("prompt", "")
-        if style:
-            prompt += f", {style} style"
-        url = await provider.generate_image(prompt, size=size)
-        if url:
-            local_file = await download_image(url, save_dir)
-            if local_file:
-                img_url = f"/api/generated/{task_id}/main_images/{local_file}"
-                return {
-                    "scheme_name": scheme.get("name", f"方案{idx+1}"),
-                    "style": scheme.get("style", ""),
-                    "description": scheme.get("description", ""),
-                    "text_overlay": scheme.get("text_overlay", ""),
-                    "url": img_url,
-                    "clean_url": img_url,
-                    "original_url": url,
-                }
-        return None
-
-    tasks = [gen_one(i, s) for i, s in enumerate(schemes)]
-    gen_results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    for idx, r in enumerate(gen_results):
-        if r and not isinstance(r, Exception):
-            results.append(r)
-            if progress_callback:
-                progress = 25 + int((idx + 1) / len(schemes) * 50)
-                await progress_callback(min(progress, 75), f"主图 {idx+1}/{len(schemes)} 生成完成")
+        logger.warning("[IMAGE_GEN] All generation failed!")
 
     return results, product_info
 
@@ -818,7 +594,10 @@ async def generate_detail_pages(
     image_urls: list[str] = None,
     save_partial_fn: Optional[Callable] = None,
 ) -> list[dict]:
-    """Generate detail page modules with Gemini Flash image generation."""
+    """Generate detail page modules.
+
+    Uses Wanx text-to-image for scene images (no Gemini dependency).
+    """
     save_dir = os.path.join("./generated", task_id, "detail_pages")
     os.makedirs(save_dir, exist_ok=True)
 
@@ -835,20 +614,10 @@ async def generate_detail_pages(
     modules = plan.get("modules", [])
 
     if progress_callback:
-        await progress_callback(82, "详情页结构规划完成，开始并行生成图片...")
+        await progress_callback(82, "详情页结构规划完成，开始生成图片...")
 
-    # Prepare product RGBA image for Gemini
-    rgba_path = None
-    if image_urls:
-        for url in image_urls:
-            local = _resolve_local_path(url)
-            if local and os.path.exists(local):
-                product_rgba = await remove_background(local)
-                rgba_filename = f"_detail_rgba_{uuid.uuid4()}.png"
-                rgba_path = os.path.join(save_dir, rgba_filename)
-                product_rgba.save(rgba_path, "PNG")
-                logger.info(f"[IMAGE_GEN] Detail RGBA product saved: {rgba_path}")
-                break
+    # 构建产品文本描述
+    product_desc = _build_product_description(product_info)
 
     image_modules = []
     results = []
@@ -865,98 +634,78 @@ async def generate_detail_pages(
             image_modules.append((idx, module, module_result))
         results.append(module_result)
 
-    # 产品身份描述
-    detail_product_identity = ""
-    if product_info:
-        cat = product_info.get("category", "")
-        pname = product_info.get("product_name", "")
-        detail_product_identity = f"{cat} ({pname})" if pname else cat
-
-    # ── 构图多样性：每个模块强制使用不同的拍摄方式 ──
+    # ── 构图多样性：每个模块不同拍摄方式 ──
     _COMPOSITION_DIRECTIVES = [
-        # idx=0: hero — 正面全景大图
-        "COMPOSITION: Front-facing eye-level hero shot, product centered occupying 70% of frame, clean background with generous negative space, studio lighting, ",
-        # idx=1: 近景特写质感
-        "COMPOSITION: Extreme close-up macro shot at 30-degree angle, focusing on product surface texture and material details, shallow depth of field f/2.0, only a portion of the product visible filling the frame, ",
-        # idx=2: 45度俯拍生活场景
-        "COMPOSITION: 45-degree overhead angled shot, product placed on the LEFT side occupying 40% of frame, lifestyle scene with props on a wooden desk surface, warm natural window lighting from the left, ",
-        # idx=3: 侧面轮廓
-        "COMPOSITION: Side profile view showing product silhouette and thickness, product on the RIGHT side of frame, dramatic side lighting creating depth and shadow, clean minimal background, ",
-        # idx=4: 俯视平铺
-        "COMPOSITION: Top-down flat lay overhead bird's-eye view looking straight down, product in lower-right area with accessories/props arranged artistically around it, even soft lighting eliminating shadows, ",
-        # idx=5: 低角度仰拍
-        "COMPOSITION: Low angle shot looking slightly upward at the product, product appears grand and prominent, placed slightly left of center, elegant surface reflection below, premium studio lighting from above, ",
-        # idx=6: 环境大景
-        "COMPOSITION: Wide establishing shot, product small (30% of frame) placed in a beautiful real-world environment, environmental storytelling, natural ambient lighting, lifestyle context, ",
-        # idx=7: 手持/使用中
-        "COMPOSITION: In-use lifestyle shot with a human hand interacting with the product, close-medium shot, warm natural lighting, real-world context showing product being actively used, ",
+        "COMPOSITION: Front-facing eye-level hero shot, product centered occupying 70% of frame, clean background, studio lighting, ",
+        "COMPOSITION: Extreme close-up macro shot at 30-degree angle, focusing on product surface texture and material details, shallow depth of field, ",
+        "COMPOSITION: 45-degree overhead angled shot, product on LEFT side occupying 40% of frame, lifestyle scene on wooden desk, warm natural lighting, ",
+        "COMPOSITION: Side profile view showing product silhouette and thickness, product on RIGHT side, dramatic side lighting, clean background, ",
+        "COMPOSITION: Top-down flat lay overhead bird's-eye view looking straight down, product in lower-right with accessories arranged around it, even soft lighting, ",
+        "COMPOSITION: Low angle shot looking slightly upward at the product, product appears grand and prominent, elegant surface reflection, premium studio lighting, ",
+        "COMPOSITION: Wide establishing shot, product small (30% of frame) in a beautiful real-world environment, natural ambient lighting, lifestyle context, ",
+        "COMPOSITION: In-use lifestyle shot showing the product in its natural context, close-medium shot, warm natural lighting, ",
     ]
 
-    if image_modules and rgba_path:
+    if image_modules:
+        # ── Wanx 尺寸 ──
+        wanx_size = "1024*1024"
+
         async def gen_detail_image(idx: int, mod: dict, mod_result: dict, module_index: int):
-            """生成单个详情页模块图片 — 用 creative 方法，带重试。"""
+            """生成单个详情页模块图片 — 用 Wanx 文生图。"""
             try:
                 bg_prompt = _sanitize_bg_prompt(mod["prompt"])
                 composition = _COMPOSITION_DIRECTIVES[module_index % len(_COMPOSITION_DIRECTIVES)]
-                bg_prompt = f"{composition}{bg_prompt}"
+                full_prompt = (
+                    f"{product_desc}, {composition}{bg_prompt}, "
+                    f"professional e-commerce product photography, ultra realistic, "
+                    f"product clearly visible, no text no watermark"
+                )
 
-                logger.info(f"[IMAGE_GEN] Detail module {idx+1} (comp #{module_index}) → creative scene: {bg_prompt[:100]}...")
+                logger.info(f"[IMAGE_GEN] Detail module {idx+1} (comp #{module_index}) → text-to-image: {full_prompt[:120]}...")
 
-                # 尝试 creative 方法（2次重试）
-                saved = None
+                # 尝试 2 次
+                img_url = None
                 for attempt in range(2):
                     try:
-                        scene_path = os.path.join(save_dir, f"_scene_{uuid.uuid4()}.png")
-                        saved = await provider.generate_product_scene_creative(
-                            product_image_path=rgba_path,
-                            bg_prompt=bg_prompt,
-                            save_path=scene_path,
-                            product_identity=detail_product_identity,
-                        )
-                        if saved and os.path.exists(saved):
+                        img_url = await provider.generate_image(full_prompt, size=wanx_size)
+                        if img_url:
                             break
-                        saved = None
                     except Exception as e:
                         logger.warning(f"[IMAGE_GEN] Detail {idx+1} attempt {attempt+1} failed: {e}")
-                        saved = None
                     if attempt == 0:
-                        await asyncio.sleep(3)
+                        await asyncio.sleep(2)
 
-                if saved and os.path.exists(saved):
-                    scene_img = Image.open(saved)
-                    if scene_img.mode == "RGBA":
-                        rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
-                        rgb_bg.paste(scene_img, mask=scene_img.split()[3])
-                        scene_img = rgb_bg
-                    elif scene_img.mode != "RGB":
-                        scene_img = scene_img.convert("RGB")
+                if img_url:
+                    scene_img = await download_image_as_pil(img_url)
+                    if scene_img:
+                        if scene_img.mode == "RGBA":
+                            rgb_bg = Image.new("RGB", scene_img.size, (255, 255, 255))
+                            rgb_bg.paste(scene_img, mask=scene_img.split()[3])
+                            scene_img = rgb_bg
+                        elif scene_img.mode != "RGB":
+                            scene_img = scene_img.convert("RGB")
 
-                    banner = compose_detail_banner(
-                        product_image=scene_img,
-                        title=mod.get("title", ""),
-                        subtitle=mod.get("subtitle", ""),
-                        text_content=mod.get("text_content", ""),
-                        module_type=mod.get("type", "selling_point"),
-                        banner_width=1024,
-                    )
-                    banner_filename = f"{uuid.uuid4()}.png"
-                    banner_path = os.path.join(save_dir, banner_filename)
-                    banner.save(banner_path, "PNG", quality=95)
+                        banner = compose_detail_banner(
+                            product_image=scene_img,
+                            title=mod.get("title", ""),
+                            subtitle=mod.get("subtitle", ""),
+                            text_content=mod.get("text_content", ""),
+                            module_type=mod.get("type", "selling_point"),
+                            banner_width=1024,
+                        )
+                        banner_filename = f"{uuid.uuid4()}.png"
+                        banner_path = os.path.join(save_dir, banner_filename)
+                        banner.save(banner_path, "PNG", quality=95)
 
-                    try:
-                        os.remove(saved)
-                    except Exception:
-                        pass
-
-                    mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{banner_filename}"
-                    mod_result["title"] = ""
-                    mod_result["text_content"] = ""
-                    logger.info(f"[IMAGE_GEN] Detail module {idx+1} banner done: {banner_filename}")
-                    if save_partial_fn:
-                        clean_result = {k: v for k, v in mod_result.items() if k != "_idx"}
-                        await save_partial_fn(task_id, "detail_pages", clean_result)
+                        mod_result["image_url"] = f"/api/generated/{task_id}/detail_pages/{banner_filename}"
+                        mod_result["title"] = ""
+                        mod_result["text_content"] = ""
+                        logger.info(f"[IMAGE_GEN] Detail module {idx+1} banner done: {banner_filename}")
+                        if save_partial_fn:
+                            clean_result = {k: v for k, v in mod_result.items() if k != "_idx"}
+                            await save_partial_fn(task_id, "detail_pages", clean_result)
                 else:
-                    logger.warning(f"[IMAGE_GEN] Detail module {idx+1} all attempts failed")
+                    logger.warning(f"[IMAGE_GEN] Detail module {idx+1} text-to-image failed")
 
             except Exception as e:
                 logger.error(f"[IMAGE_GEN] Detail module {idx+1} error: {e}")
@@ -964,23 +713,12 @@ async def generate_detail_pages(
                 logger.error(traceback.format_exc())
             return mod_result
 
-        # 顺序执行 + 延迟，防止 API 限流
+        # 顺序执行 + 延迟，防限流
         for mi, (idx, mod, mr) in enumerate(image_modules):
             if mi > 0:
                 logger.info(f"[IMAGE_GEN] Detail: waiting 2s before module {idx+1}...")
                 await asyncio.sleep(2)
             await gen_detail_image(idx, mod, mr, mi)
-
-    elif image_modules:
-        logger.warning("[IMAGE_GEN] No product image available for detail page Gemini generation")
-
-    # Clean up temp RGBA
-    if rgba_path:
-        try:
-            if os.path.exists(rgba_path):
-                os.remove(rgba_path)
-        except Exception:
-            pass
 
     if progress_callback:
         await progress_callback(95, f"详情页 {len(modules)} 个模块生成完成")
@@ -988,5 +726,5 @@ async def generate_detail_pages(
     for r in results:
         r.pop("_idx", None)
 
-    logger.info(f"[IMAGE_GEN] Generated {len(results)} detail page modules via Gemini Flash")
+    logger.info(f"[IMAGE_GEN] Generated {len(results)} detail page modules")
     return results
