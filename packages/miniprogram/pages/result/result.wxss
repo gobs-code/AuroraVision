@@ -5,13 +5,13 @@
 
 .page {
   height: 100vh;
-  background: linear-gradient(180deg, #f5f3ff 0%, #eee9ff 40%, #f0eef8 100%);
+  background: #f8f9fc;
   overflow: hidden;
 }
 
 /* ── 自定义导航栏 ── */
 .nav-area {
-  background: #f5f3ff;
+  background: #fff;
 }
 
 .topbar {
@@ -61,7 +61,7 @@
   padding: 24rpx 28rpx;
   background: #fff;
   border-radius: 20rpx;
-  box-shadow: 0 4rpx 20rpx rgba(99, 102, 241, 0.08);
+  border: 1rpx solid rgba(0, 0, 0, 0.04);
 }
 
 .progress-banner-top {
@@ -74,7 +74,7 @@
   width: 48rpx;
   height: 48rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #a78bfa);
+  background: #1a1a2e;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -99,7 +99,7 @@
 .progress-banner-title {
   font-size: 26rpx;
   font-weight: 700;
-  color: #1e1b4b;
+  color: #1a1a1a;
 }
 
 .progress-banner-tip {
@@ -111,7 +111,7 @@
 .progress-banner-pct {
   font-size: 32rpx;
   font-weight: 800;
-  color: #6366f1;
+  color: #1a1a1a;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -309,30 +309,30 @@
    完成横幅
    ═══════════════════════════════════════════ */
 .done-banner {
-  margin: 12rpx 24rpx;
-  padding: 22rpx 28rpx;
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
-  border-radius: 24rpx;
+  margin: 16rpx 24rpx;
+  padding: 24rpx 28rpx;
+  background: #fff;
+  border-radius: 20rpx;
   display: flex;
   align-items: center;
-  box-shadow: 0 8rpx 32rpx rgba(99, 102, 241, 0.3);
+  border: 1rpx solid rgba(34, 197, 94, 0.15);
 }
 
 .done-icon-wrap {
-  width: 64rpx;
-  height: 64rpx;
+  width: 56rpx;
+  height: 56rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
+  background: #f0fdf4;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 20rpx;
+  margin-right: 16rpx;
   flex-shrink: 0;
 }
 
 .done-icon {
-  font-size: 32rpx;
-  color: #fff;
+  font-size: 28rpx;
+  color: #22c55e;
   font-weight: 800;
 }
 
@@ -343,22 +343,21 @@
 }
 
 .done-title {
-  font-size: 32rpx;
-  font-weight: 800;
-  color: #fff;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #1a1a1a;
 }
 
 .done-sub {
-  font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.75);
-  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #999;
+  margin-top: 2rpx;
 }
 
 .ai-badge-light {
-  padding: 6rpx 16rpx;
-  background: rgba(255, 255, 255, 0.2);
+  padding: 6rpx 14rpx;
+  background: #f5f5f5;
   border-radius: 8rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.3);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -367,8 +366,8 @@
 }
 
 .ai-badge-light-text {
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.9);
+  font-size: 18rpx;
+  color: #999;
   font-weight: 600;
   letter-spacing: 1rpx;
   line-height: 1;
@@ -380,9 +379,9 @@
 .section {
   margin: 12rpx 24rpx 0;
   background: #fff;
-  border-radius: 24rpx;
-  padding: 16rpx 20rpx;
-  box-shadow: 0 4rpx 24rpx rgba(99, 102, 241, 0.06);
+  border-radius: 20rpx;
+  padding: 20rpx;
+  border: 1rpx solid rgba(0, 0, 0, 0.04);
 }
 
 .section-header {
@@ -392,21 +391,18 @@
 }
 
 .section-icon-wrap {
-  width: 48rpx;
-  height: 48rpx;
+  width: 44rpx;
+  height: 44rpx;
   border-radius: 12rpx;
+  background: #f5f5f5;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 18rpx;
+  margin-right: 14rpx;
 }
 
-.section-icon-img { background: #fef3c7; }
-.section-icon-detail { background: #dbeafe; }
-.section-icon-video { background: #ede9fe; }
-
 .section-icon {
-  font-size: 30rpx;
+  font-size: 24rpx;
 }
 
 .section-info {
@@ -416,8 +412,8 @@
 
 .section-title {
   font-size: 28rpx;
-  font-weight: 800;
-  color: #1e1b4b;
+  font-weight: 700;
+  color: #1a1a1a;
   line-height: 1.2;
 }
 
@@ -815,18 +811,27 @@
    底部操作栏
    ═══════════════════════════════════════════ */
 .action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
-  gap: 16rpx;
-  padding: 24rpx 24rpx 16rpx;
+  gap: 12rpx;
+  padding: 16rpx 24rpx;
+  padding-bottom: calc(12rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1rpx solid rgba(0, 0, 0, 0.06);
+  z-index: 50;
 }
 
 .action-icon-btn {
-  width: 80rpx;
-  height: 80rpx;
+  width: 72rpx;
+  height: 72rpx;
   border-radius: 50%;
-  background: #fff;
-  border: 2rpx solid #e0ddf0;
+  background: #f5f5f5;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -835,22 +840,22 @@
 
 .action-icon-btn:active {
   transform: scale(0.93);
-  background: #f5f3ff;
+  background: #eee;
 }
 
 .action-icon {
-  font-size: 34rpx;
-  color: #6366f1;
+  font-size: 30rpx;
+  color: #666;
   font-weight: 600;
 }
 
 .action-btn {
   flex: 1;
-  height: 92rpx;
+  height: 84rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 46rpx;
+  border-radius: 20rpx;
 }
 
 .action-btn:active {
@@ -858,24 +863,24 @@
 }
 
 .action-btn-primary {
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
-  box-shadow: 0 8rpx 24rpx rgba(99, 102, 241, 0.3);
+  background: #1a1a2e;
+  box-shadow: 0 8rpx 24rpx rgba(26, 26, 46, 0.2);
 }
 
 .action-btn-text-primary {
-  font-size: 30rpx;
+  font-size: 28rpx;
   color: #fff;
   font-weight: 700;
 }
 
 .action-btn-secondary {
   background: #fff;
-  border: 2rpx solid #e0ddf0;
+  border: 1rpx solid #e0e0e0;
 }
 
 .action-btn-text-secondary {
-  font-size: 30rpx;
-  color: #6366f1;
+  font-size: 28rpx;
+  color: #1a1a1a;
   font-weight: 600;
 }
 

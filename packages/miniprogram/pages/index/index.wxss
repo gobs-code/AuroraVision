@@ -79,6 +79,34 @@
   margin-top: 20rpx;
 }
 
+/* ── 能力卡片 ── */
+.features-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 48rpx;
+}
+
+.feature-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 24rpx 0;
+  background: #f8f9fc;
+  border-radius: 16rpx;
+}
+
+.feature-icon {
+  font-size: 32rpx;
+}
+
+.feature-label {
+  font-size: 22rpx;
+  color: #666;
+  font-weight: 500;
+}
+
 /* ── 登录区域 ── */
 .login-area {
   padding-bottom: 24rpx;

@@ -13,6 +13,24 @@
 
   <scroll-view scroll-y class="main-scroll" style="height: {{scrollHeight}}px;">
 
+    <!-- ═══ 顶部能力卡片 ═══ -->
+    <view class="hero-strip">
+      <view class="hero-stat">
+        <text class="hero-stat-num">~30s</text>
+        <text class="hero-stat-label">生成速度</text>
+      </view>
+      <view class="hero-divider"></view>
+      <view class="hero-stat">
+        <text class="hero-stat-num">6+</text>
+        <text class="hero-stat-label">图片/次</text>
+      </view>
+      <view class="hero-divider"></view>
+      <view class="hero-stat">
+        <text class="hero-stat-num">AI</text>
+        <text class="hero-stat-label">智能生成</text>
+      </view>
+    </view>
+
     <!-- Tab — 3 大类 -->
     <view class="tabs-wrap">
       <view class="tabs-bar">
@@ -28,7 +46,11 @@
     </view>
 
     <!-- ==================== 短视频：视频类型卡片 ==================== -->
-    <view class="section" wx:if="{{activeTab === 'short_video'}}">
+    <view wx:if="{{activeTab === 'short_video'}}">
+      <view class="section-label-row">
+        <text class="section-label-icon">🎬</text>
+        <text class="section-label-text">选择视频类型</text>
+      </view>
       <view class="video-type-cards">
         <view wx:for="{{videoTypeCards}}" wx:key="key"
           class="video-type-card {{item.bg}}"
@@ -52,16 +74,53 @@
     <!-- ==================== 商品主图 / 详情页：内联表单 ==================== -->
     <block wx:if="{{activeTab === 'main_image' || activeTab === 'detail_page'}}">
 
+      <!-- ── 步骤指示器 ── -->
+      <view class="steps-bar">
+        <view class="step {{images.length > 0 ? 'step-done' : 'step-active'}}">
+          <view class="step-dot">
+            <text class="step-dot-text">{{images.length > 0 ? '✓' : '1'}}</text>
+          </view>
+          <text class="step-label">上传图片</text>
+        </view>
+        <view class="step-line {{images.length > 0 ? 'step-line-done' : ''}}"></view>
+        <view class="step {{images.length > 0 ? 'step-active' : ''}}">
+          <view class="step-dot">
+            <text class="step-dot-text">2</text>
+          </view>
+          <text class="step-label">配置参数</text>
+        </view>
+        <view class="step-line"></view>
+        <view class="step">
+          <view class="step-dot">
+            <text class="step-dot-text">3</text>
+          </view>
+          <text class="step-label">生成内容</text>
+        </view>
+      </view>
+
       <!-- 图片上传 -->
       <view class="section">
         <view class="section-header">
-          <text class="section-title">商品图片</text>
+          <view class="section-hd-left">
+            <text class="section-icon">📷</text>
+            <text class="section-title">商品图片</text>
+          </view>
           <text class="section-counter">{{images.length}}/5</text>
         </view>
         <view wx:if="{{images.length === 0}}" class="upload-area" bindtap="chooseImage">
           <view class="upload-icon-wrap"><text class="upload-plus">+</text></view>
           <text class="upload-text">上传商品图片</text>
-          <text class="upload-hint">支持 JPG、PNG、WEBP、BMP、GIF、HEIC，最多 5 张</text>
+          <text class="upload-hint">支持 JPG、PNG、WEBP 等格式，最多 5 张</text>
+          <view class="upload-tips">
+            <view class="upload-tip">
+              <text class="upload-tip-icon">✦</text>
+              <text class="upload-tip-text">清晰正面图效果最佳</text>
+            </view>
+            <view class="upload-tip">
+              <text class="upload-tip-icon">✦</text>
+              <text class="upload-tip-text">白底或纯色背景优先</text>
+            </view>
+          </view>
         </view>
         <view wx:else class="image-grid">
           <view wx:for="{{images}}" wx:key="index" class="image-item">
@@ -80,14 +139,17 @@
       <!-- 商品卖点 -->
       <view class="section">
         <view class="section-header">
-          <text class="section-title">商品卖点</text>
+          <view class="section-hd-left">
+            <text class="section-icon">✍️</text>
+            <text class="section-title">商品卖点</text>
+          </view>
           <text wx:if="{{sellingPoints}}" class="section-clear" bindtap="clearSellingPoints">清空</text>
-          <text wx:else class="section-optional">{{analyzing ? '' : (images.length > 0 ? '上传图片后自动识别' : '选填')}}</text>
+          <text wx:else class="section-optional">{{analyzing ? '' : (images.length > 0 ? '上传后自动识别' : '选填')}}</text>
         </view>
         <view wx:if="{{analyzing}}" class="ai-progress-wrap">
           <view class="ai-progress-header">
             <view class="ai-progress-label">
-              <text class="ai-progress-dot"></text>
+              <view class="ai-progress-dot"></view>
               <text class="ai-progress-text">AI 正在识别商品信息...</text>
             </view>
             <text class="ai-progress-pct">{{analyzeProgress}}%</text>
@@ -113,7 +175,12 @@
 
       <!-- ── 主图：风格 ── -->
       <view class="section" wx:if="{{activeTab === 'main_image'}}">
-        <view class="section-header"><text class="section-title">主图风格</text></view>
+        <view class="section-header">
+          <view class="section-hd-left">
+            <text class="section-icon">🎨</text>
+            <text class="section-title">主图风格</text>
+          </view>
+        </view>
         <view class="style-grid">
           <view wx:for="{{styles}}" wx:key="name"
             class="style-card {{style === item.name ? 'style-active' : ''}}"
@@ -130,7 +197,12 @@
 
       <!-- ── 主图：适用平台 ── -->
       <view class="section" wx:if="{{activeTab === 'main_image'}}">
-        <view class="section-header"><text class="section-title">适用平台</text></view>
+        <view class="section-header">
+          <view class="section-hd-left">
+            <text class="section-icon">🏪</text>
+            <text class="section-title">适用平台</text>
+          </view>
+        </view>
         <view class="platform-wrap">
           <view wx:for="{{platforms}}" wx:key="name"
             class="platform-card {{platform === item.name ? 'platform-active' : ''}}"
@@ -145,7 +217,12 @@
 
       <!-- ── 详情页：版式布局 ── -->
       <view class="section" wx:if="{{activeTab === 'detail_page'}}">
-        <view class="section-header"><text class="section-title">版式布局</text></view>
+        <view class="section-header">
+          <view class="section-hd-left">
+            <text class="section-icon">📐</text>
+            <text class="section-title">版式布局</text>
+          </view>
+        </view>
         <view class="layout-row">
           <view wx:for="{{detailLayouts}}" wx:key="value"
             class="layout-card {{detailLayout === item.value ? 'layout-active' : ''}}"
@@ -158,7 +235,12 @@
 
       <!-- ── 详情页：内容模块 ── -->
       <view class="section" wx:if="{{activeTab === 'detail_page'}}">
-        <view class="section-header"><text class="section-title">内容模块</text></view>
+        <view class="section-header">
+          <view class="section-hd-left">
+            <text class="section-icon">🧩</text>
+            <text class="section-title">内容模块</text>
+          </view>
+        </view>
         <view class="module-grid">
           <view wx:for="{{detailModules}}" wx:key="value"
             class="module-tag {{item.checked ? 'module-active' : ''}}"
@@ -171,7 +253,12 @@
 
       <!-- ── 详情页：设计调性 ── -->
       <view class="section" wx:if="{{activeTab === 'detail_page'}}">
-        <view class="section-header"><text class="section-title">设计调性</text></view>
+        <view class="section-header">
+          <view class="section-hd-left">
+            <text class="section-icon">💎</text>
+            <text class="section-title">设计调性</text>
+          </view>
+        </view>
         <view class="tone-row">
           <view wx:for="{{detailTones}}" wx:key="value"
             class="tone-tag {{detailTone === item.value ? 'tone-active' : ''}}"
@@ -179,20 +266,26 @@
         </view>
       </view>
 
-      <!-- ── 生成按钮 ── -->
-      <view class="generate-section">
-        <text class="ai-disclaimer">本内容由 AI 生成，仅供参考</text>
-        <button class="btn-generate {{canGenerate ? '' : 'btn-disabled'}} {{btnTapped ? 'btn-tapped' : ''}}"
-          bindtap="handleGenerate" disabled="{{!canGenerate || generating}}">
-          <text>立即生成</text>
-          <text class="btn-sub">5 积分 · 约 30s</text>
-        </button>
-      </view>
-
     </block>
 
-    <view style="height: calc(16rpx + env(safe-area-inset-bottom))"></view>
+    <!-- 底部留空给 sticky bar -->
+    <view style="height: {{activeTab === 'main_image' || activeTab === 'detail_page' ? '180rpx' : 'calc(16rpx + env(safe-area-inset-bottom))'}}"></view>
   </scroll-view>
+
+  <!-- ═══ 底部悬浮生成栏（仅主图/详情页） ═══ -->
+  <view wx:if="{{activeTab === 'main_image' || activeTab === 'detail_page'}}" class="bottom-bar">
+    <view class="bottom-bar-inner">
+      <view class="bottom-bar-info">
+        <text class="bottom-bar-cost">5 积分</text>
+        <text class="bottom-bar-time">· 约 30s</text>
+      </view>
+      <view class="btn-generate {{canGenerate ? '' : 'btn-disabled'}} {{btnTapped ? 'btn-tapped' : ''}}"
+        bindtap="handleGenerate">
+        <text class="btn-generate-text">{{generating ? '生成中...' : '立即生成'}}</text>
+      </view>
+    </view>
+    <text class="bottom-bar-disclaimer">本内容由 AI 生成，仅供参考</text>
+  </view>
 
   <!-- ═══ 自定义全屏图片预览器 ═══ -->
   <view wx:if="{{previewVisible}}" class="img-preview-mask" catchtap="closePreview">
