@@ -13,7 +13,7 @@ import {
   Copy, Globe, Video,
   RotateCw, ZoomIn, PlayCircle, Home, Package,
   Link as LinkIcon,
-  Eye, ArrowLeft,
+  Eye, ArrowLeft, ImageIcon,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
@@ -111,14 +111,36 @@ const MODE_ICONS: Record<string, any> = {
 };
 
 /* ─── Scene title map ─── */
-const SCENE_TITLES: Record<string, string> = {
-  product_video: "产品展示视频",
-  talking_head: "人物讲解视频",
-  oral_broadcast: "口播视频",
-  viral_clone: "爆款复刻",
-  main_image: "商品主图",
-  detail_page: "详情页",
+const SCENE_TITLES: Record<string, { title: string; desc: string; icon: any }> = {
+  product_video: { title: "产品展示视频", desc: "AI 自动生成环绕拍摄·产品特写视频", icon: Video },
+  talking_head: { title: "人物讲解视频", desc: "AI 生成真人模特手持展示讲解视频", icon: Mic },
+  oral_broadcast: { title: "口播视频", desc: "AI 配音+字幕·纯语音讲解产品视频", icon: Music },
+  viral_clone: { title: "爆款复刻", desc: "分析爆款视频结构·AI 一键复刻同款效果", icon: Copy },
+  main_image: { title: "商品主图", desc: "AI 一键生成 5 套电商主图方案", icon: ImageIcon },
+  detail_page: { title: "详情页", desc: "AI 智能生成详情页模块内容", icon: FileText },
 };
+
+/* ─── Section Card wrapper ─── */
+function SectionCard({ children, label, icon: Icon, extra, className }: {
+  children: React.ReactNode; label: string; icon?: any; extra?: React.ReactNode; className?: string;
+}) {
+  return (
+    <div className={cn("card-static p-5 space-y-4", className)}>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          {Icon && (
+            <div className="w-7 h-7 rounded-lg bg-violet-50 flex items-center justify-center">
+              <Icon className="w-3.5 h-3.5 text-violet-500" />
+            </div>
+          )}
+          <h3 className="font-semibold text-sm text-gray-800">{label}</h3>
+        </div>
+        {extra}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 function GenerateFormContent() {
   const router = useRouter();
@@ -165,7 +187,7 @@ function GenerateFormContent() {
   );
   const [scriptGenerating, setScriptGenerating] = useState(false);
 
-  // ── Presenter state (legacy, used by talking_head) ──
+  // ── Presenter state ──
   const [presenterStyle, setPresenterStyle] = useState("handheld");
   const [presenterRole, setPresenterRole] = useState("pro_female");
 
@@ -322,7 +344,6 @@ function GenerateFormContent() {
         task_id: taskId,
         video_url: cloneVideoUrl,
       });
-      // Poll for results
       const poll = async () => {
         try {
           const res = await api.get(`/video-clone/analyze/${taskId}`);
@@ -358,10 +379,8 @@ function GenerateFormContent() {
     if (!user) { toast.error("请先登录"); router.push("/login"); return; }
     if (!canGenerate || !activeScene) return;
     setGenerating(true);
-
     const taskId = crypto.randomUUID();
     router.push(`/result/${taskId}?scene=${activeScene}`);
-
     try {
       const body: any = {
         task_id: taskId,
@@ -372,7 +391,6 @@ function GenerateFormContent() {
         reference_video_url: referenceVideoUrl || undefined,
         reference_link: referenceLink || undefined,
       };
-
       if (activeScene === "main_image") {
         const plat = PLATFORM_LIST.find(p => p.name === platform);
         body.platform = plat ? `${plat.name}${plat.size}` : `自定义${customWidth}×${customHeight}`;
@@ -421,7 +439,6 @@ function GenerateFormContent() {
       } else if (activeScene === "viral_clone") {
         body.output_types = ["video"];
       }
-
       await api.post("/generate", body);
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || "生成失败");
@@ -449,46 +466,53 @@ function GenerateFormContent() {
   // ── Render helpers ──
   const needsImages = !!activeScene && activeScene !== "viral_clone";
   const needsSellingPoints = !!activeScene && activeScene !== "viral_clone" && activeScene !== "talking_head";
+  const sceneMeta = SCENE_TITLES[activeScene || ""] || { title: "AI 生成", desc: "配置参数", icon: Sparkles };
 
   if (!activeScene) {
     router.replace("/generate");
     return null;
   }
 
+  const SceneIcon = sceneMeta.icon;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      {/* ═══ Top Header with Back Button ═══ */}
-      <div className="bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 text-white">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6">
+    <div className="min-h-screen bg-[#f8f9fc]">
+      {/* ═══ Premium Header ═══ */}
+      <div className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700" />
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSIxIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIi8+PC9zdmc+')] opacity-60" />
+        <div className="relative max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8">
           <button
             onClick={() => router.push("/generate")}
-            className="flex items-center gap-2 text-white/80 hover:text-white transition-colors mb-3"
+            className="flex items-center gap-1.5 text-white/60 hover:text-white transition-colors mb-4 text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm">返回选择</span>
+            <span>返回</span>
           </button>
-          <div className="flex items-center gap-3 mb-1">
-            <Sparkles className="w-6 h-6" />
-            <h1 className="text-xl font-bold">{SCENE_TITLES[activeScene] || "AI 生成"}</h1>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+              <SceneIcon className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">{sceneMeta.title}</h1>
+              <p className="text-sm text-white/50 mt-0.5">{sceneMeta.desc}</p>
+            </div>
           </div>
-          <p className="text-sm text-white/70">配置参数，一键生成专业电商内容</p>
         </div>
       </div>
 
       {/* ═══ Main Content ═══ */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6">
+      <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
           {/* ═══ Left Column: Inputs (3 cols) ═══ */}
           <div className="lg:col-span-3 space-y-5">
 
             {/* ── Multi-modal Input: Link ── */}
             {(activeScene === "product_video" || activeScene === "talking_head") && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div className="flex items-center gap-2 mb-3">
-                  <LinkIcon className="w-4 h-4 text-gray-400" />
-                  <h3 className="font-semibold text-sm">商品链接</h3>
-                  <span className="text-xs text-gray-400">选填，自动提取商品信息</span>
-                </div>
+              <SectionCard label="商品链接" icon={LinkIcon}
+                extra={<span className="text-[11px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md">选填</span>}
+              >
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -501,80 +525,76 @@ function GenerateFormContent() {
                     <button
                       onClick={parseLink}
                       disabled={linkParsing}
-                      className="btn-secondary text-xs px-3 py-2 whitespace-nowrap"
+                      className="btn-secondary text-xs px-4 py-2 whitespace-nowrap"
                     >
-                      {linkParsing ? <Loader2 className="w-3 h-3 animate-spin" /> : "解析"}
+                      {linkParsing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "解析"}
                     </button>
                   )}
                 </div>
-              </div>
+              </SectionCard>
             )}
 
             {/* ── Image Upload ── */}
             {needsImages && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Camera className="w-4 h-4 text-violet-500" />
-                    <h3 className="font-semibold text-sm">商品图片</h3>
-                  </div>
-                  <span className="text-xs text-gray-400">{images.length}/5</span>
-                </div>
+              <SectionCard label="商品图片" icon={Camera}
+                extra={<span className="text-[11px] font-medium text-violet-600 bg-violet-50 px-2 py-0.5 rounded-md">{images.length}/5</span>}
+              >
                 {images.length === 0 ? (
                   <div
                     {...getRootProps()}
                     className={cn(
-                      "border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all",
-                      isDragActive ? "border-violet-400 bg-violet-50" : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/30"
+                      "border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all duration-300",
+                      isDragActive
+                        ? "border-violet-400 bg-violet-50/50 scale-[1.01]"
+                        : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/20"
                     )}
                   >
                     <input {...getInputProps()} />
-                    <Upload className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                    <p className="font-medium text-gray-600 text-sm">拖拽或点击上传商品图片</p>
-                    <p className="text-xs text-gray-400 mt-1">JPG/PNG/WEBP/HEIC，最多 5 张</p>
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-50 to-indigo-50 flex items-center justify-center mx-auto mb-4">
+                      <Upload className="w-7 h-7 text-violet-400" />
+                    </div>
+                    <p className="font-semibold text-gray-700 text-sm">拖拽或点击上传商品图片</p>
+                    <p className="text-xs text-gray-400 mt-1.5">支持 JPG / PNG / WEBP / HEIC，最多 5 张</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-5 gap-2.5">
                     {images.map((img, i) => (
-                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group ring-1 ring-gray-100">
+                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group ring-1 ring-gray-100 hover:ring-violet-200 transition-all">
                         <img src={img.preview} alt="" className="w-full h-full object-cover" />
                         {img.uploading && (
-                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center">
                             <Loader2 className="w-5 h-5 text-white animate-spin" />
                           </div>
                         )}
                         {!img.uploading && img.url && (
-                          <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center">
+                          <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center shadow-sm">
                             <CheckCircle2 className="w-3 h-3 text-white" />
                           </div>
                         )}
                         <button
                           onClick={() => removeImage(i)}
-                          className="absolute top-1 left-1 w-5 h-5 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <X className="w-3 h-3" />
                         </button>
                       </div>
                     ))}
                     {images.length < 5 && (
-                      <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-violet-300 hover:bg-violet-50/30 transition-colors">
+                      <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-violet-300 hover:bg-violet-50/30 transition-all duration-200">
                         <input {...getInputProps()} />
                         <Plus className="w-6 h-6 text-gray-300" />
                       </div>
                     )}
                   </div>
                 )}
-              </div>
+              </SectionCard>
             )}
 
             {/* ── Reference Video (product_video) ── */}
             {activeScene === "product_video" && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div className="flex items-center gap-2 mb-3">
-                  <Video className="w-4 h-4 text-gray-400" />
-                  <h3 className="font-semibold text-sm">参考视频</h3>
-                  <span className="text-xs text-gray-400">选填，用于风格参考</span>
-                </div>
+              <SectionCard label="参考视频" icon={Video}
+                extra={<span className="text-[11px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md">选填</span>}
+              >
                 <input
                   type="text"
                   value={referenceVideoUrl}
@@ -582,35 +602,28 @@ function GenerateFormContent() {
                   placeholder="粘贴参考视频链接（抖音/快手/小红书）"
                   className="input-field text-sm w-full"
                 />
-              </div>
+              </SectionCard>
             )}
 
-            {/* ── Selling Points (non-talking_head) ── */}
+            {/* ── Selling Points ── */}
             {needsSellingPoints && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Type className="w-4 h-4 text-violet-500" />
-                    <h3 className="font-semibold text-sm">
-                      {activeScene === "product_video" ? "视频文案" : "商品卖点"}
-                    </h3>
-                  </div>
-                  {sellingPoints && (
-                    <button onClick={() => setSellingPoints("")} className="text-xs text-gray-400 hover:text-gray-600">
-                      清空
-                    </button>
-                  )}
-                </div>
+              <SectionCard label={activeScene === "product_video" ? "视频文案" : "商品卖点"} icon={Type}
+                extra={sellingPoints ? (
+                  <button onClick={() => setSellingPoints("")} className="text-[11px] text-gray-400 hover:text-red-500 transition-colors">
+                    清空
+                  </button>
+                ) : undefined}
+              >
                 {analyzing && (
-                  <div className="mb-3 bg-violet-50 rounded-xl p-3">
-                    <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="bg-gradient-to-r from-violet-50 to-indigo-50 rounded-xl p-3.5">
+                    <div className="flex items-center justify-between text-xs mb-2">
                       <span className="text-violet-600 font-medium flex items-center gap-1.5">
-                        <Sparkles className="w-3 h-3" />AI 正在识别商品信息...
+                        <Sparkles className="w-3 h-3 animate-pulse-soft" />AI 正在识别商品信息...
                       </span>
-                      <span className="text-violet-500">{Math.round(analyzeProgress)}%</span>
+                      <span className="text-violet-500 font-semibold">{Math.round(analyzeProgress)}%</span>
                     </div>
-                    <div className="h-1.5 bg-violet-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-violet-500 to-purple-500 rounded-full transition-all duration-300" style={{ width: `${analyzeProgress}%` }} />
+                    <div className="h-1.5 bg-white/80 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full transition-all duration-300" style={{ width: `${analyzeProgress}%` }} />
                     </div>
                   </div>
                 )}
@@ -618,53 +631,54 @@ function GenerateFormContent() {
                   value={sellingPoints}
                   onChange={e => setSellingPoints(e.target.value)}
                   placeholder={analyzing ? "可直接输入，AI 文案生成完会自动填入" : "上传图片后 AI 自动生成，也可手动输入商品卖点"}
-                  className="input-field text-sm w-full min-h-[80px] resize-y"
+                  className="input-field text-sm w-full min-h-[88px] resize-y"
                 />
-                {/* Quick tags */}
-                <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="flex flex-wrap gap-1.5">
                   {["材质工艺", "核心功能", "使用场景", "目标人群", "规格参数", "品牌优势"].map(tag => (
                     <button
                       key={tag}
                       onClick={() => setSellingPoints(sp => sp + (sp ? "，" : "") + tag + "：")}
-                      className="text-xs px-2.5 py-1 rounded-lg bg-gray-50 text-gray-500 hover:bg-violet-50 hover:text-violet-600 transition-colors"
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-gray-50 text-gray-500 hover:bg-violet-50 hover:text-violet-600 transition-colors"
                     >
                       + {tag}
                     </button>
                   ))}
                 </div>
-              </div>
+              </SectionCard>
             )}
 
-            {/* ── Talking Head: Script Editor ── */}
-            {activeScene === "talking_head" && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-violet-500" />
-                    <h3 className="font-semibold text-sm">口播脚本</h3>
-                  </div>
+            {/* ── Script Editor (talking_head & oral_broadcast) ── */}
+            {(activeScene === "talking_head" || activeScene === "oral_broadcast") && (
+              <SectionCard
+                label={activeScene === "talking_head" ? "口播脚本" : "讲解脚本"}
+                icon={FileText}
+                extra={
                   <button
                     onClick={generateScript}
                     disabled={scriptGenerating}
-                    className="text-xs px-3 py-1.5 rounded-lg bg-violet-50 text-violet-600 hover:bg-violet-100 transition-colors flex items-center gap-1.5"
+                    className="text-[11px] px-3 py-1.5 rounded-lg bg-gradient-to-r from-violet-500 to-indigo-500 text-white hover:from-violet-600 hover:to-indigo-600 transition-all flex items-center gap-1.5 shadow-sm shadow-violet-500/20"
                   >
                     {scriptGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
                     AI 生成脚本
                   </button>
-                </div>
-                <div className="space-y-3">
+                }
+              >
+                <div className="space-y-2.5">
                   {scriptSegments.map((seg, i) => (
-                    <div key={seg.key} className={cn("rounded-xl border transition-all", seg.enabled ? "border-gray-200 bg-white" : "border-gray-100 bg-gray-50 opacity-60")}>
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-base">{seg.icon}</span>
-                          <span className="text-sm font-medium">{seg.label}</span>
+                    <div key={seg.key} className={cn(
+                      "rounded-xl border transition-all duration-200",
+                      seg.enabled ? "border-gray-200 bg-white shadow-sm" : "border-gray-100 bg-gray-50/50 opacity-50"
+                    )}>
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-lg">{seg.icon}</span>
+                          <span className="text-sm font-medium text-gray-700">{seg.label}</span>
                         </div>
                         <button
                           onClick={() => setScriptSegments(prev => prev.map((s, j) => j === i ? { ...s, enabled: !s.enabled, content: s.enabled ? "" : s.content } : s))}
-                          className={cn("w-8 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-violet-500" : "bg-gray-300")}
+                          className={cn("w-9 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-violet-500" : "bg-gray-300")}
                         >
-                          <div className={cn("w-3.5 h-3.5 rounded-full bg-white absolute top-0.5 transition-all", seg.enabled ? "left-[18px]" : "left-1")} />
+                          <div className={cn("w-4 h-4 rounded-full bg-white absolute top-0.5 transition-all shadow-sm", seg.enabled ? "left-[18px]" : "left-0.5")} />
                         </button>
                       </div>
                       {seg.enabled && (
@@ -680,73 +694,17 @@ function GenerateFormContent() {
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-gray-400 mt-3 flex items-center gap-1">
+                <p className="text-[11px] text-gray-400 flex items-center gap-1.5 pt-1">
                   <Sparkles className="w-3 h-3" />
-                  关闭不需要的段落，AI 会自动跳过
+                  {activeScene === "talking_head" ? "关闭不需要的段落，AI 会自动跳过" : "AI 将根据脚本生成配音视频，无需数字人"}
                 </p>
-              </div>
-            )}
-
-            {/* ── Oral Broadcast: Script Editor ── */}
-            {activeScene === "oral_broadcast" && (
-              <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-violet-500" />
-                    <h3 className="font-semibold text-sm">讲解脚本</h3>
-                  </div>
-                  <button
-                    onClick={generateScript}
-                    disabled={scriptGenerating}
-                    className="text-xs px-3 py-1.5 rounded-lg bg-violet-50 text-violet-600 hover:bg-violet-100 transition-colors flex items-center gap-1.5"
-                  >
-                    {scriptGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
-                    AI 生成脚本
-                  </button>
-                </div>
-                <div className="space-y-3">
-                  {scriptSegments.map((seg, i) => (
-                    <div key={seg.key} className={cn("rounded-xl border transition-all", seg.enabled ? "border-gray-200 bg-white" : "border-gray-100 bg-gray-50 opacity-60")}>
-                      <div className="flex items-center justify-between px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-base">{seg.icon}</span>
-                          <span className="text-sm font-medium">{seg.label}</span>
-                        </div>
-                        <button
-                          onClick={() => setScriptSegments(prev => prev.map((s, j) => j === i ? { ...s, enabled: !s.enabled, content: s.enabled ? "" : s.content } : s))}
-                          className={cn("w-8 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-violet-500" : "bg-gray-300")}
-                        >
-                          <div className={cn("w-3.5 h-3.5 rounded-full bg-white absolute top-0.5 transition-all", seg.enabled ? "left-[18px]" : "left-1")} />
-                        </button>
-                      </div>
-                      {seg.enabled && (
-                        <div className="px-4 pb-3">
-                          <textarea
-                            value={seg.content}
-                            onChange={e => setScriptSegments(prev => prev.map((s, j) => j === i ? { ...s, content: e.target.value } : s))}
-                            placeholder={seg.placeholder}
-                            className="input-field text-sm w-full min-h-[60px] resize-y"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <p className="text-xs text-gray-400 mt-3 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" />
-                  AI 将根据脚本生成配音视频，无需数字人
-                </p>
-              </div>
+              </SectionCard>
             )}
 
             {/* ── Viral Clone: Video Input ── */}
             {activeScene === "viral_clone" && (
               <>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Copy className="w-4 h-4 text-violet-500" />
-                    <h3 className="font-semibold text-sm">参考视频</h3>
-                  </div>
+                <SectionCard label="参考视频" icon={Copy}>
                   <input
                     type="text"
                     value={cloneVideoUrl}
@@ -758,7 +716,7 @@ function GenerateFormContent() {
                     <button
                       onClick={startCloneAnalysis}
                       disabled={cloneAnalyzing}
-                      className="btn-primary text-sm py-2.5 px-6 mt-3"
+                      className="btn-primary text-sm py-2.5 px-6"
                     >
                       {cloneAnalyzing ? (
                         <><Loader2 className="w-4 h-4 mr-2 animate-spin" />分析中...</>
@@ -767,78 +725,76 @@ function GenerateFormContent() {
                       )}
                     </button>
                   )}
-                </div>
+                </SectionCard>
 
                 {/* Clone shots preview */}
                 {cloneAnalyzed && cloneShots.length > 0 && (
-                  <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-semibold text-sm">分镜预览</h3>
-                      <span className="text-xs bg-violet-100 text-violet-600 px-2 py-0.5 rounded-lg">{cloneShots.length}个镜头</span>
-                    </div>
-                    <div className="flex gap-3 overflow-x-auto pb-2">
+                  <SectionCard label="分镜预览" icon={Film}
+                    extra={<span className="badge-violet text-[11px]">{cloneShots.length}个镜头</span>}
+                  >
+                    <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
                       {cloneShots.map((shot: any, i: number) => (
                         <div key={i} className="flex-shrink-0 w-28">
                           {shot.frame_url ? (
-                            <img src={shot.frame_url} alt="" className="w-28 h-20 rounded-lg object-cover" />
+                            <img src={shot.frame_url} alt="" className="w-28 h-20 rounded-xl object-cover ring-1 ring-gray-100" />
                           ) : (
-                            <div className="w-28 h-20 rounded-lg bg-gray-100 flex items-center justify-center">
+                            <div className="w-28 h-20 rounded-xl bg-gray-50 flex items-center justify-center">
                               <Film className="w-6 h-6 text-gray-300" />
                             </div>
                           )}
-                          <p className="text-xs text-gray-500 mt-1 truncate">{shot.analysis?.description || `镜头${i + 1}`}</p>
+                          <p className="text-[11px] text-gray-500 mt-1.5 truncate">{shot.analysis?.description || `镜头${i + 1}`}</p>
                           <p className="text-[10px] text-gray-400">{shot.duration}s</p>
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </SectionCard>
                 )}
 
                 {/* Clone: product image + style */}
                 {cloneAnalyzed && (
                   <>
-                    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                      <div className="flex items-center gap-2 mb-3">
-                        <Camera className="w-4 h-4 text-violet-500" />
-                        <h3 className="font-semibold text-sm">替换商品图</h3>
-                        <span className="text-xs text-gray-400">选填</span>
-                      </div>
-                      <div className="grid grid-cols-5 gap-2">
+                    <SectionCard label="替换商品图" icon={Camera}
+                      extra={<span className="text-[11px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md">选填</span>}
+                    >
+                      <div className="grid grid-cols-5 gap-2.5">
                         {images.map((img, i) => (
                           <div key={i} className="relative aspect-square rounded-xl overflow-hidden group ring-1 ring-gray-100">
                             <img src={img.preview} alt="" className="w-full h-full object-cover" />
                             {img.uploading && (
-                              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                              <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center">
                                 <Loader2 className="w-5 h-5 text-white animate-spin" />
                               </div>
                             )}
-                            <button onClick={() => removeImage(i)} className="absolute top-1 left-1 w-5 h-5 rounded-full bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={() => removeImage(i)} className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                               <X className="w-3 h-3" />
                             </button>
                           </div>
                         ))}
                         {images.length < 5 && (
-                          <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-violet-300">
+                          <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-violet-300 transition-colors">
                             <input {...getInputProps()} />
                             <Plus className="w-6 h-6 text-gray-300" />
                           </div>
                         )}
                       </div>
-                    </div>
-                    <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                      <h3 className="font-semibold text-sm mb-3">场景风格</h3>
+                    </SectionCard>
+
+                    <SectionCard label="场景风格" icon={Palette}>
                       <div className="grid grid-cols-5 gap-2">
                         {STYLE_PRESETS.map(s => (
                           <button key={s.name} onClick={() => setCloneSceneStyle(s.name)}
-                            className={cn("rounded-xl p-3 text-center transition-all border",
-                              cloneSceneStyle === s.name ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                            className={cn(
+                              "rounded-xl p-3 text-center transition-all border",
+                              cloneSceneStyle === s.name
+                                ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                                : "border-gray-100 hover:border-violet-200 hover:bg-violet-50/30"
                             )}>
                             <span className="text-lg">{s.icon}</span>
-                            <p className="text-xs font-medium mt-1">{s.name}</p>
+                            <p className="text-[11px] font-medium mt-1">{s.name}</p>
                           </button>
                         ))}
                       </div>
-                    </div>
+                    </SectionCard>
                   </>
                 )}
               </>
@@ -851,62 +807,64 @@ function GenerateFormContent() {
             {/* ── Main Image Config ── */}
             {activeScene === "main_image" && (
               <>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">主图风格</h3>
-                  <div className="grid grid-cols-2 gap-2">
+                <SectionCard label="主图风格" icon={Palette}>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {STYLE_PRESETS.map(s => (
                       <button key={s.name} onClick={() => setStyle(s.name)}
                         className={cn(
-                          "rounded-xl p-3 transition-all border",
-                          style === s.name ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl p-3.5 transition-all border group",
+                          style === s.name
+                            ? "border-violet-500 bg-violet-50/50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200 hover:shadow-sm"
                         )}>
-                        <div className={cn("w-full h-8 rounded-lg bg-gradient-to-r mb-2", s.gradient)} />
-                        <p className="text-xs font-medium">{s.name}</p>
-                        <p className="text-[10px] text-gray-400">{s.desc}</p>
+                        <div className={cn("w-full h-10 rounded-lg bg-gradient-to-r mb-2.5 transition-transform group-hover:scale-[1.02]", s.gradient)} />
+                        <p className="text-xs font-semibold text-gray-700">{s.name}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{s.desc}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">适用平台</h3>
+                </SectionCard>
+                <SectionCard label="适用平台" icon={Globe}>
                   <div className="grid grid-cols-3 gap-2">
                     {PLATFORM_LIST.map(p => (
                       <button key={p.name} onClick={() => setPlatform(p.name)}
                         className={cn(
-                          "rounded-xl px-2.5 py-2 text-center transition-all border",
-                          platform === p.name ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-2.5 py-2.5 text-center transition-all border",
+                          platform === p.name
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-xs font-medium">{p.name}</p>
-                        <p className="text-[10px] text-gray-400">{p.size}</p>
+                        <p className="text-xs font-semibold">{p.name}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{p.size}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                {/* Category hint */}
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">商品品类</h3>
-                  <p className="text-xs text-gray-400 mb-2">选择品类可优化 AI 生成提示词</p>
+                </SectionCard>
+                <SectionCard label="商品品类" icon={Target}
+                  extra={<span className="text-[11px] text-gray-400">优化 AI 提示词</span>}
+                >
                   <div className="flex flex-wrap gap-1.5">
                     {CATEGORY_OPTIONS.map(c => (
                       <button key={c.key} onClick={() => setQualityCategory(k => k === c.key ? "" : c.key)}
                         className={cn(
-                          "text-xs px-3 py-1.5 rounded-lg border transition-colors",
-                          qualityCategory === c.key ? "border-violet-500 bg-violet-50 text-violet-600" : "border-gray-100 text-gray-500 hover:border-violet-200"
+                          "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
+                          qualityCategory === c.key
+                            ? "border-violet-500 bg-violet-50 text-violet-600 shadow-sm"
+                            : "border-gray-100 text-gray-500 hover:border-violet-200 hover:bg-violet-50/30"
                         )}>
                         {c.label}
                       </button>
                     ))}
                   </div>
-                </div>
+                </SectionCard>
               </>
             )}
 
             {/* ── Detail Page Config ── */}
             {activeScene === "detail_page" && (
               <>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">内容模块</h3>
-                  <div className="grid grid-cols-2 gap-2">
+                <SectionCard label="内容模块" icon={Layers}>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {DETAIL_MODULES.map(m => {
                       const isActive = detailModules.includes(m.key);
                       return (
@@ -915,8 +873,10 @@ function GenerateFormContent() {
                             isActive ? prev.filter(k => k !== m.key) : [...prev, m.key]
                           )}
                           className={cn(
-                            "flex items-center gap-2 rounded-xl px-3 py-2.5 border transition-all",
-                            isActive ? "border-violet-500 bg-violet-50" : "border-gray-100 hover:border-violet-200"
+                            "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
+                            isActive
+                              ? "border-violet-500 bg-violet-50 shadow-sm"
+                              : "border-gray-100 hover:border-violet-200"
                           )}>
                           <m.icon className={cn("w-4 h-4", isActive ? "text-violet-600" : "text-gray-400")} />
                           <span className={cn("text-xs font-medium", isActive ? "text-violet-700" : "text-gray-500")}>{m.label}</span>
@@ -924,287 +884,314 @@ function GenerateFormContent() {
                       );
                     })}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">设计风格</h3>
-                  <div className="grid grid-cols-2 gap-2">
+                </SectionCard>
+                <SectionCard label="设计风格" icon={Palette}>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {DETAIL_STYLES.map(s => (
                       <button key={s.key} onClick={() => setDetailStyle(s.key)}
                         className={cn(
-                          "rounded-xl px-3 py-2.5 text-left border transition-all",
-                          detailStyle === s.key ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-3.5 py-3 text-left border transition-all",
+                          detailStyle === s.key
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-xs font-medium">{s.label}</p>
-                        <p className="text-[10px] text-gray-400">{s.desc}</p>
+                        <p className="text-xs font-semibold">{s.label}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{s.desc}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">适用平台</h3>
+                </SectionCard>
+                <SectionCard label="适用平台" icon={Globe}>
                   <div className="grid grid-cols-3 gap-2">
                     {PLATFORM_LIST.map(p => (
                       <button key={p.name} onClick={() => setPlatform(p.name)}
                         className={cn(
-                          "rounded-xl px-2.5 py-2 text-center transition-all border",
-                          platform === p.name ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-2.5 py-2.5 text-center transition-all border",
+                          platform === p.name
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-xs font-medium">{p.name}</p>
-                        <p className="text-[10px] text-gray-400">{p.size}</p>
+                        <p className="text-xs font-semibold">{p.name}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{p.size}</p>
                       </button>
                     ))}
                   </div>
-                </div>
+                </SectionCard>
               </>
             )}
 
             {/* ── Product Video Config ── */}
             {activeScene === "product_video" && (
               <>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">展示模式</h3>
+                <SectionCard label="展示模式" icon={Play}>
                   <div className="space-y-2">
                     {PRODUCT_VIDEO_MODES.map(m => {
                       const Icon = MODE_ICONS[m.icon] || PlayCircle;
+                      const isActive = productVideoMode === m.key;
                       return (
                         <button key={m.key} onClick={() => setProductVideoMode(m.key)}
                           className={cn(
-                            "w-full flex items-center gap-3 rounded-xl px-4 py-3 border transition-all text-left",
-                            productVideoMode === m.key ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                            "w-full flex items-center gap-3 rounded-xl px-4 py-3.5 border transition-all text-left",
+                            isActive
+                              ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                              : "border-gray-100 hover:border-violet-200 hover:bg-gray-50/50"
                           )}>
-                          <Icon className={cn("w-5 h-5", productVideoMode === m.key ? "text-violet-600" : "text-gray-400")} />
+                          <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center", isActive ? "bg-violet-100" : "bg-gray-50")}>
+                            <Icon className={cn("w-4.5 h-4.5", isActive ? "text-violet-600" : "text-gray-400")} />
+                          </div>
                           <div>
-                            <p className="text-sm font-medium">{m.label}</p>
-                            <p className="text-xs text-gray-400">{m.desc}</p>
+                            <p className="text-sm font-medium text-gray-700">{m.label}</p>
+                            <p className="text-[11px] text-gray-400">{m.desc}</p>
                           </div>
                         </button>
                       );
                     })}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">品类优化</h3>
+                </SectionCard>
+                <SectionCard label="品类优化" icon={Target}>
                   <div className="flex flex-wrap gap-1.5">
                     {CATEGORY_OPTIONS.map(c => (
                       <button key={c.key} onClick={() => setQualityCategory(k => k === c.key ? "" : c.key)}
                         className={cn(
-                          "text-xs px-3 py-1.5 rounded-lg border transition-colors",
-                          qualityCategory === c.key ? "border-violet-500 bg-violet-50 text-violet-600" : "border-gray-100 text-gray-500 hover:border-violet-200"
+                          "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
+                          qualityCategory === c.key
+                            ? "border-violet-500 bg-violet-50 text-violet-600 shadow-sm"
+                            : "border-gray-100 text-gray-500 hover:border-violet-200"
                         )}>
                         {c.label}
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">视频时长</h3>
-                  <div className="grid grid-cols-3 gap-2">
+                </SectionCard>
+                <SectionCard label="视频时长" icon={Clock}>
+                  <div className="grid grid-cols-3 gap-2.5">
                     {[{ v: 15, l: "15s", d: "快节奏种草" }, { v: 30, l: "30s", d: "标准推荐" }, { v: 60, l: "60s", d: "深度展示" }].map(d => (
                       <button key={d.v} onClick={() => setVideoDuration(d.v)}
                         className={cn(
-                          "rounded-xl px-3 py-3 text-center border transition-all",
-                          videoDuration === d.v ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-3 py-3.5 text-center border transition-all",
+                          videoDuration === d.v
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-lg font-bold">{d.l}</p>
-                        <p className="text-[10px] text-gray-400">{d.d}</p>
+                        <p className="text-xl font-bold text-gray-700">{d.l}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{d.d}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">配音选择</h3>
-                  <div className="grid grid-cols-2 gap-2">
+                </SectionCard>
+                <SectionCard label="配音选择" icon={Music}>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {VOICE_OPTIONS.map(v => (
                       <button key={v.value} onClick={() => setVoiceOption(v.value)}
                         className={cn(
-                          "flex items-center gap-2 rounded-xl px-3 py-2.5 border transition-all",
-                          voiceOption === v.value ? "border-violet-500 bg-violet-50" : "border-gray-100 hover:border-violet-200"
+                          "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
+                          voiceOption === v.value
+                            ? "border-violet-500 bg-violet-50 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <span className="text-base">{v.icon}</span>
-                        <span className="text-xs font-medium">{v.label}</span>
+                        <span className="text-lg">{v.icon}</span>
+                        <span className="text-xs font-medium text-gray-700">{v.label}</span>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">适用平台</h3>
+                </SectionCard>
+                <SectionCard label="适用平台" icon={Globe}>
                   <div className="grid grid-cols-3 gap-2">
                     {VIDEO_PLATFORMS.map(p => (
                       <button key={p.key} onClick={() => setVideoPlatform(p.key)}
                         className={cn(
-                          "rounded-xl px-2.5 py-2 text-center border transition-all",
-                          videoPlatform === p.key ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-2.5 py-2.5 text-center border transition-all",
+                          videoPlatform === p.key
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-xs font-medium">{p.label}</p>
-                        <p className="text-[10px] text-gray-400">{p.ratio}</p>
+                        <p className="text-xs font-semibold">{p.label}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{p.ratio}</p>
                       </button>
                     ))}
                   </div>
-                </div>
+                </SectionCard>
               </>
             )}
 
             {/* ── Talking Head Config ── */}
             {activeScene === "talking_head" && (
               <>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">数字人形象</h3>
-                  <div className="grid grid-cols-2 gap-2">
+                <SectionCard label="数字人形象" icon={Crown}>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {AVATAR_OPTIONS.map(a => (
                       <button key={a.key} onClick={() => setAvatarType(a.key)}
                         className={cn(
-                          "rounded-xl px-3 py-3 text-left border transition-all",
-                          avatarType === a.key ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-3.5 py-3 text-left border transition-all",
+                          avatarType === a.key
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-sm font-medium">{a.label}</p>
-                        <p className="text-[10px] text-gray-400">{a.desc}</p>
+                        <p className="text-sm font-medium text-gray-700">{a.label}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{a.desc}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">展示方式</h3>
-                  <div className="grid grid-cols-3 gap-2">
+                </SectionCard>
+                <SectionCard label="展示方式" icon={Camera}>
+                  <div className="grid grid-cols-3 gap-2.5">
                     {PRESENTER_STYLES.map(s => (
                       <button key={s.value} onClick={() => setPresenterStyle(s.value)}
                         className={cn(
-                          "rounded-xl px-3 py-3 text-center border transition-all",
-                          presenterStyle === s.value ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-3 py-3.5 text-center border transition-all",
+                          presenterStyle === s.value
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <span className="text-xl block mb-1">{s.icon}</span>
-                        <p className="text-xs font-medium">{s.label}</p>
+                        <span className="text-2xl block mb-1">{s.icon}</span>
+                        <p className="text-xs font-medium text-gray-700">{s.label}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">情感语调</h3>
+                </SectionCard>
+                <SectionCard label="情感语调" icon={Mic}>
                   <div className="flex flex-wrap gap-1.5">
                     {EMOTION_OPTIONS.map(e => (
                       <button key={e.key} onClick={() => setVoiceEmotion(e.key)}
                         className={cn(
-                          "text-xs px-3 py-1.5 rounded-lg border transition-colors",
-                          voiceEmotion === e.key ? "border-violet-500 bg-violet-50 text-violet-600" : "border-gray-100 text-gray-500 hover:border-violet-200"
+                          "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
+                          voiceEmotion === e.key
+                            ? "border-violet-500 bg-violet-50 text-violet-600 shadow-sm"
+                            : "border-gray-100 text-gray-500 hover:border-violet-200"
                         )}>
                         {e.label}
                         <span className="text-gray-400 ml-1">{e.desc}</span>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">语言</h3>
+                </SectionCard>
+                <SectionCard label="语言" icon={Globe}>
                   <div className="grid grid-cols-4 gap-2">
                     {LANGUAGE_OPTIONS.map(l => (
                       <button key={l.key} onClick={() => setTargetLanguage(l.key)}
                         className={cn(
-                          "rounded-xl px-2.5 py-2 text-center border transition-all",
-                          targetLanguage === l.key ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-2.5 py-2.5 text-center border transition-all",
+                          targetLanguage === l.key
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
                         <p className="text-xs font-medium">{l.label}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">视频时长</h3>
-                  <div className="grid grid-cols-3 gap-2">
+                </SectionCard>
+                <SectionCard label="视频时长" icon={Clock}>
+                  <div className="grid grid-cols-3 gap-2.5">
                     {[{ v: 15, l: "15s", d: "快节奏" }, { v: 30, l: "30s", d: "标准" }, { v: 60, l: "60s", d: "深度" }].map(d => (
                       <button key={d.v} onClick={() => setVideoDuration(d.v)}
                         className={cn(
-                          "rounded-xl px-3 py-3 text-center border transition-all",
-                          videoDuration === d.v ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-3 py-3.5 text-center border transition-all",
+                          videoDuration === d.v
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-lg font-bold">{d.l}</p>
-                        <p className="text-[10px] text-gray-400">{d.d}</p>
+                        <p className="text-xl font-bold text-gray-700">{d.l}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{d.d}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">配音选择</h3>
-                  <div className="grid grid-cols-2 gap-2">
+                </SectionCard>
+                <SectionCard label="配音选择" icon={Music}>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {VOICE_OPTIONS.map(v => (
                       <button key={v.value} onClick={() => setVoiceOption(v.value)}
                         className={cn(
-                          "flex items-center gap-2 rounded-xl px-3 py-2.5 border transition-all",
-                          voiceOption === v.value ? "border-violet-500 bg-violet-50" : "border-gray-100 hover:border-violet-200"
+                          "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
+                          voiceOption === v.value
+                            ? "border-violet-500 bg-violet-50 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <span className="text-base">{v.icon}</span>
-                        <span className="text-xs font-medium">{v.label}</span>
+                        <span className="text-lg">{v.icon}</span>
+                        <span className="text-xs font-medium text-gray-700">{v.label}</span>
                       </button>
                     ))}
                   </div>
-                </div>
+                </SectionCard>
               </>
             )}
 
             {/* ── Oral Broadcast Config ── */}
             {activeScene === "oral_broadcast" && (
               <>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">配音风格</h3>
-                  <div className="grid grid-cols-2 gap-2">
+                <SectionCard label="配音风格" icon={Music}>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {VOICE_OPTIONS.map(v => (
                       <button key={v.value} onClick={() => setVoiceOption(v.value)}
                         className={cn(
-                          "flex items-center gap-2 rounded-xl px-3 py-2.5 border transition-all",
-                          voiceOption === v.value ? "border-violet-500 bg-violet-50" : "border-gray-100 hover:border-violet-200"
+                          "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
+                          voiceOption === v.value
+                            ? "border-violet-500 bg-violet-50 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <span className="text-base">{v.icon}</span>
-                        <span className="text-xs font-medium">{v.label}</span>
+                        <span className="text-lg">{v.icon}</span>
+                        <span className="text-xs font-medium text-gray-700">{v.label}</span>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">语言</h3>
+                </SectionCard>
+                <SectionCard label="语言" icon={Globe}>
                   <div className="grid grid-cols-4 gap-2">
                     {LANGUAGE_OPTIONS.map(l => (
                       <button key={l.key} onClick={() => setTargetLanguage(l.key)}
                         className={cn(
-                          "rounded-xl px-2.5 py-2 text-center border transition-all",
-                          targetLanguage === l.key ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-2.5 py-2.5 text-center border transition-all",
+                          targetLanguage === l.key
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
                         <p className="text-xs font-medium">{l.label}</p>
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                  <h3 className="font-semibold text-sm mb-3">视频时长</h3>
-                  <div className="grid grid-cols-3 gap-2">
+                </SectionCard>
+                <SectionCard label="视频时长" icon={Clock}>
+                  <div className="grid grid-cols-3 gap-2.5">
                     {[{ v: 15, l: "15s", d: "快节奏" }, { v: 30, l: "30s", d: "标准" }, { v: 60, l: "60s", d: "深度" }].map(d => (
                       <button key={d.v} onClick={() => setVideoDuration(d.v)}
                         className={cn(
-                          "rounded-xl px-3 py-3 text-center border transition-all",
-                          videoDuration === d.v ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500" : "border-gray-100 hover:border-violet-200"
+                          "rounded-xl px-3 py-3.5 text-center border transition-all",
+                          videoDuration === d.v
+                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
+                            : "border-gray-100 hover:border-violet-200"
                         )}>
-                        <p className="text-lg font-bold">{d.l}</p>
-                        <p className="text-[10px] text-gray-400">{d.d}</p>
+                        <p className="text-xl font-bold text-gray-700">{d.l}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{d.d}</p>
                       </button>
                     ))}
                   </div>
-                </div>
+                </SectionCard>
               </>
             )}
 
-            {/* ═══ Generate Button ═══ */}
-            <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-              <p className="text-[10px] text-gray-400 text-center mb-3">本内容由 AI 生成，仅供参考</p>
+            {/* ═══ Generate Button (Premium CTA) ═══ */}
+            <div className="card-elevated p-5 sticky top-4">
+              <div className="text-center mb-4">
+                <p className="text-[10px] text-gray-400">本内容由 AI 生成，仅供参考</p>
+              </div>
               {activeScene === "viral_clone" ? (
                 <button
                   onClick={handleCloneGenerate}
                   disabled={!cloneAnalyzed || generating}
                   className={cn(
-                    "btn-primary w-full py-3.5 text-base font-semibold",
-                    (!cloneAnalyzed || generating) && "opacity-50 cursor-not-allowed"
+                    "w-full py-3.5 rounded-2xl font-semibold text-base text-white",
+                    "bg-gradient-to-r from-violet-600 to-indigo-600 cursor-pointer",
+                    "hover:from-violet-700 hover:to-indigo-700",
+                    "transition-all duration-300 shadow-lg shadow-violet-500/25",
+                    "hover:shadow-xl hover:shadow-violet-500/35 hover:-translate-y-0.5",
+                    "active:translate-y-0 active:scale-[0.98]",
+                    "flex items-center justify-center gap-2",
+                    (!cloneAnalyzed || generating) && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-lg"
                   )}
                 >
                   {generating ? (
-                    <><Loader2 className="w-5 h-5 mr-2 animate-spin" />生成中...</>
+                    <><Loader2 className="w-5 h-5 animate-spin" />生成中...</>
                   ) : (
-                    <><Wand2 className="w-5 h-5 mr-2" />开始爆款复刻</>
+                    <><Wand2 className="w-5 h-5" />开始爆款复刻</>
                   )}
                 </button>
               ) : (
@@ -1212,26 +1199,65 @@ function GenerateFormContent() {
                   onClick={handleGenerate}
                   disabled={!canGenerate}
                   className={cn(
-                    "btn-primary w-full py-3.5 text-base font-semibold",
-                    !canGenerate && "opacity-50 cursor-not-allowed"
+                    "w-full py-3.5 rounded-2xl font-semibold text-base text-white",
+                    "bg-gradient-to-r from-violet-600 to-indigo-600 cursor-pointer",
+                    "hover:from-violet-700 hover:to-indigo-700",
+                    "transition-all duration-300 shadow-lg shadow-violet-500/25",
+                    "hover:shadow-xl hover:shadow-violet-500/35 hover:-translate-y-0.5",
+                    "active:translate-y-0 active:scale-[0.98]",
+                    "flex items-center justify-center gap-2",
+                    !canGenerate && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-lg"
                   )}
                 >
                   {generating ? (
-                    <><Loader2 className="w-5 h-5 mr-2 animate-spin" />生成中...</>
+                    <><Loader2 className="w-5 h-5 animate-spin" />生成中...</>
                   ) : (
-                    <><Wand2 className="w-5 h-5 mr-2" />立即生成</>
+                    <><Wand2 className="w-5 h-5" />立即生成</>
                   )}
                 </button>
               )}
-              <div className="flex items-center justify-center gap-4 mt-2 text-xs text-gray-400">
-                <span className="flex items-center gap-1"><Zap className="w-3 h-3" />{GENERATE_COST} 积分</span>
-                <span className="flex items-center gap-1"><Clock className="w-3 h-3" />约 30s</span>
-                {user && <span>余额: {user.credits} 积分</span>}
+              <div className="flex items-center justify-center gap-5 mt-3">
+                <span className="flex items-center gap-1 text-[11px] text-gray-400">
+                  <Zap className="w-3 h-3 text-amber-400" />{GENERATE_COST} 积分
+                </span>
+                <span className="flex items-center gap-1 text-[11px] text-gray-400">
+                  <Clock className="w-3 h-3" />约 30s
+                </span>
+                {user && (
+                  <span className="text-[11px] text-gray-400">
+                    余额 <span className="font-semibold text-violet-600">{user.credits}</span> 积分
+                  </span>
+                )}
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* ═══ Mobile Bottom Bar ═══ */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white/90 backdrop-blur-xl border-t border-gray-100/80 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] z-40">
+        <button
+          onClick={activeScene === "viral_clone" ? handleCloneGenerate : handleGenerate}
+          disabled={activeScene === "viral_clone" ? (!cloneAnalyzed || generating) : !canGenerate}
+          className={cn(
+            "btn-primary w-full py-3.5 text-base font-semibold",
+            (activeScene === "viral_clone" ? (!cloneAnalyzed || generating) : !canGenerate) && "opacity-50 cursor-not-allowed"
+          )}
+        >
+          {generating ? (
+            <><Loader2 className="w-5 h-5 mr-2 animate-spin" />生成中...</>
+          ) : (
+            <><Wand2 className="w-5 h-5 mr-2" />{activeScene === "viral_clone" ? "开始复刻" : "立即生成"}</>
+          )}
+        </button>
+        <div className="flex items-center justify-center gap-4 mt-2 text-[11px] text-gray-400">
+          <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-amber-400" />{GENERATE_COST} 积分</span>
+          {user && <span>余额 {user.credits}</span>}
+        </div>
+      </div>
+
+      {/* Bottom spacer for mobile */}
+      <div className="lg:hidden h-28" />
     </div>
   );
 }
@@ -1239,8 +1265,11 @@ function GenerateFormContent() {
 export default function GenerateFormPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-violet-500" />
+      <div className="min-h-screen bg-[#f8f9fc] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-violet-500" />
+          <p className="text-sm text-gray-400">加载中...</p>
+        </div>
       </div>
     }>
       <GenerateFormContent />
