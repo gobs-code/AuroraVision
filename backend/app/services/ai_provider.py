@@ -49,21 +49,6 @@ class AIProvider(ABC):
         """
         pass
 
-    async def generate_product_scene_creative(self, product_image_path: str, bg_prompt: str,
-                                                save_path: str, product_identity: str = "") -> str:
-        """Generate a creative product scene where AI re-renders the product from a NEW angle.
-        Unlike generate_product_scene, this allows the AI to change the product's perspective.
-        Returns: saved file path on success, empty string on failure.
-        """
-        return ""
-
-    async def generate_product_scene_google_gemini(self, product_image_path: str, bg_prompt: str,
-                                                     save_path: str, product_identity: str = "") -> str:
-        """Generate product scene using Google's official Gemini API.
-        Returns: saved file path on success, empty string on failure.
-        """
-        return ""
-
     @abstractmethod
     async def generate_video_script(self, product_info: dict, images: list[str], video_duration: int = 30) -> dict:
         """

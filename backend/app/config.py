@@ -28,22 +28,8 @@ class Settings(BaseSettings):
     QWEN_TEXT_MODEL: str = "qwen-max"
     WANX_MODEL: str = "wanx-v1"
 
-    # AI - Google Gemini
-    GEMINI_API_KEY: str = ""
-    GEMINI_VISION_MODEL: str = "gemini-2.5-flash-preview-05-20"
-    GEMINI_TEXT_MODEL: str = "gemini-2.5-flash-preview-05-20"
-    GEMINI_IMAGE_MODEL: str = "imagen-3.0-generate-002"
-
-    # Gemini Flash Image Generation (OpenAI-compatible proxy)
-    GEMINI_IMAGE_GEN_API_URL: str = "https://api.vectorengine.ai/v1/chat/completions"
-    GEMINI_IMAGE_GEN_API_KEY: str = ""
-    GEMINI_IMAGE_GEN_MODEL: str = "gemini-3.1-flash-image-preview"
-
-    # Google Gemini Official API (direct, for image generation)
-    GOOGLE_GEMINI_API_KEY: str = ""
-    GOOGLE_GEMINI_IMAGE_MODEL: str = "gemini-2.5-flash-image"
-
-    # ── 火山引擎即梦视频生成 (Volcengine Jimeng ti2v v30 pro) ──
+    # ── 火山引擎即梦 (Volcengine Jimeng) ──
+    # 视频生成: jimeng_ti2v_v30_pro / 图生图: jimeng_t2i_v40
     VOLCENGINE_ACCESS_KEY_ID: str = ""
     VOLCENGINE_SECRET_ACCESS_KEY: str = ""
 
