@@ -30,7 +30,8 @@ VOLCENGINE_HOST = "visual.volcengineapi.com"
 VOLCENGINE_REGION = "cn-north-1"
 VOLCENGINE_SERVICE = "cv"
 API_VERSION = "2022-08-31"
-REQ_KEY = "jimeng_t2i_v40"
+# 图生图用 jimeng_i2i_v30（不是 jimeng_t2i_v40 文生图）
+REQ_KEY = "jimeng_i2i_v30"
 
 
 # ═══════════════════════════════════════════
