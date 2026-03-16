@@ -62,6 +62,27 @@ export default function GeneratePage() {
         gradient: "from-violet-500/10 via-purple-400/5 to-fuchsia-500/10",
         iconBg: "bg-violet-50", accent: "text-violet-600",
       },
+      {
+        key: "main_image" as SceneType, icon: "🎨", title: "场景换背景",
+        desc: "AI 智能抠图·自动匹配场景背景",
+        tags: ["智能抠图", "场景模板", "批量处理"],
+        gradient: "from-amber-500/10 via-orange-400/5 to-yellow-500/10",
+        iconBg: "bg-amber-50", accent: "text-amber-600",
+      },
+      {
+        key: "main_image" as SceneType, icon: "✂️", title: "尺寸适配",
+        desc: "一键适配淘宝·京东·拼多多等平台尺寸",
+        tags: ["多平台", "一键裁剪", "智能填充"],
+        gradient: "from-teal-500/10 via-emerald-400/5 to-green-500/10",
+        iconBg: "bg-teal-50", accent: "text-teal-600",
+      },
+      {
+        key: "main_image" as SceneType, icon: "💎", title: "高级精修",
+        desc: "AI 自动美化·提升商品图质感与专业度",
+        tags: ["智能美化", "光影优化", "质感提升"],
+        gradient: "from-rose-500/10 via-pink-400/5 to-fuchsia-500/10",
+        iconBg: "bg-rose-50", accent: "text-rose-600",
+      },
     ],
     detail_page: [
       {
@@ -70,6 +91,27 @@ export default function GeneratePage() {
         tags: ["自动排版", "多种模块", "一键生成"],
         gradient: "from-cyan-500/10 via-sky-400/5 to-blue-500/10",
         iconBg: "bg-cyan-50", accent: "text-cyan-600",
+      },
+      {
+        key: "detail_page" as SceneType, icon: "📊", title: "参数对比页",
+        desc: "自动生成产品参数表·规格对比模块",
+        tags: ["参数提取", "对比表格", "自动排版"],
+        gradient: "from-indigo-500/10 via-blue-400/5 to-violet-500/10",
+        iconBg: "bg-indigo-50", accent: "text-indigo-600",
+      },
+      {
+        key: "detail_page" as SceneType, icon: "⭐", title: "卖点图文页",
+        desc: "AI 提炼核心卖点·图文混排详情模块",
+        tags: ["卖点提炼", "图文混排", "视觉引导"],
+        gradient: "from-orange-500/10 via-amber-400/5 to-yellow-500/10",
+        iconBg: "bg-orange-50", accent: "text-orange-600",
+      },
+      {
+        key: "detail_page" as SceneType, icon: "🛡️", title: "信任背书页",
+        desc: "品牌故事·资质证书·售后保障模块",
+        tags: ["品牌故事", "资质展示", "售后保障"],
+        gradient: "from-emerald-500/10 via-green-400/5 to-teal-500/10",
+        iconBg: "bg-emerald-50", accent: "text-emerald-600",
       },
     ],
   };
@@ -112,13 +154,7 @@ export default function GeneratePage() {
               return (
                 <button
                   key={tab.key}
-                  onClick={() => {
-                    if (tab.key === "main_image" || tab.key === "detail_page") {
-                      navigateToForm(tab.key);
-                    } else {
-                      setActiveTab(tab.key);
-                    }
-                  }}
+                  onClick={() => setActiveTab(tab.key)}
                   className={cn(
                     "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200",
                     isActive
