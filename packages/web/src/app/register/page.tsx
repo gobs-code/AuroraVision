@@ -80,31 +80,31 @@ export default function RegisterPage() {
       <div className="flex flex-col lg:flex-row-reverse items-stretch gap-0 max-w-4xl w-full bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
         {/* ── Right: Perks showcase ── */}
-        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gradient-to-br from-violet-700 via-violet-600 to-purple-700 px-10 py-12">
-          <h2 className="text-2xl font-bold text-white leading-tight mb-2">
+        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50 px-10 py-12">
+          <h2 className="text-2xl font-bold text-gray-900 leading-tight mb-2">
             开启 AI 创作之旅
           </h2>
-          <p className="text-sm text-white/50 mb-10">
+          <p className="text-sm text-gray-400 mb-10">
             免费注册，立即体验 AI 电商内容生成
           </p>
 
           {/* Gift card */}
-          <div className="bg-white/[0.06] rounded-xl p-5 border border-white/[0.08] mb-8">
-            <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm mb-4">
+          <div className="bg-white rounded-xl p-5 border border-gray-100 shadow-sm mb-8">
+            <div className="flex items-center gap-2 text-amber-600 font-semibold text-sm mb-4">
               <Gift className="w-4 h-4" />
               新用户专属福利
             </div>
             <div className="space-y-3">
               {PERKS.map((perk) => (
                 <div key={perk} className="flex items-center gap-2.5">
-                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                  <span className="text-sm text-white/70">{perk}</span>
+                  <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                  <span className="text-sm text-gray-600">{perk}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="pt-6 border-t border-white/10">
+          <div className="pt-6 border-t border-gray-200/60">
             <div className="flex items-center gap-6">
               {[
                 { value: "~30s", label: "生成" },
@@ -112,9 +112,9 @@ export default function RegisterPage() {
                 { value: "98%", label: "降本" },
               ].map((s, i) => (
                 <div key={s.label} className="flex items-center gap-2">
-                  {i > 0 && <div className="w-px h-4 bg-white/15 mr-4" />}
-                  <span className="text-lg font-bold text-white">{s.value}</span>
-                  <span className="text-[11px] text-white/35">{s.label}</span>
+                  {i > 0 && <div className="w-px h-4 bg-gray-200 mr-4" />}
+                  <span className="text-lg font-bold text-gray-800">{s.value}</span>
+                  <span className="text-[11px] text-gray-400">{s.label}</span>
                 </div>
               ))}
             </div>

@@ -97,29 +97,29 @@ export default function LoginPage() {
       <div className="flex flex-col lg:flex-row items-stretch gap-0 max-w-4xl w-full bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
         {/* ── Left: Capability showcase ── */}
-        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gradient-to-br from-violet-700 via-violet-600 to-purple-700 px-10 py-12">
-          <h2 className="text-2xl font-bold text-white leading-tight mb-2">
+        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50 px-10 py-12">
+          <h2 className="text-2xl font-bold text-gray-900 leading-tight mb-2">
             AI 电商内容工厂
           </h2>
-          <p className="text-sm text-white/50 mb-10">
+          <p className="text-sm text-gray-400 mb-10">
             上传商品图 → AI 生成主图、详情页、短视频
           </p>
 
           <div className="space-y-5">
             {CAPABILITIES.map(({ icon: Icon, label, desc }) => (
               <div key={label} className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
-                  <Icon className="w-5 h-5 text-white/70" />
+                <div className="w-11 h-11 rounded-xl bg-white shadow-sm border border-gray-100 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-5 h-5 text-violet-500" />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm text-white">{label}</p>
-                  <p className="text-xs text-white/40">{desc}</p>
+                  <p className="font-semibold text-sm text-gray-800">{label}</p>
+                  <p className="text-xs text-gray-400">{desc}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-12 pt-8 border-t border-white/10">
+          <div className="mt-12 pt-8 border-t border-gray-200/60">
             <div className="flex items-center gap-6">
               {[
                 { value: "~30s", label: "生成" },
@@ -127,9 +127,9 @@ export default function LoginPage() {
                 { value: "98%", label: "降本" },
               ].map((s, i) => (
                 <div key={s.label} className="flex items-center gap-2">
-                  {i > 0 && <div className="w-px h-4 bg-white/15 mr-4" />}
-                  <span className="text-lg font-bold text-white">{s.value}</span>
-                  <span className="text-[11px] text-white/35">{s.label}</span>
+                  {i > 0 && <div className="w-px h-4 bg-gray-200 mr-4" />}
+                  <span className="text-lg font-bold text-gray-800">{s.value}</span>
+                  <span className="text-[11px] text-gray-400">{s.label}</span>
                 </div>
               ))}
             </div>
