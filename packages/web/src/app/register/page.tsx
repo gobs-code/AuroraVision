@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Phone, Lock, User, Gift, ArrowRight, CheckCircle, MessageSquare } from "lucide-react";
+import { Phone, Lock, User, Gift, ArrowRight, CheckCircle, MessageSquare, ImageIcon, FileText, Film } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
 import toast from "react-hot-toast";
@@ -50,7 +50,6 @@ export default function RegisterPage() {
     if (!phone) { toast.error("请输入手机号"); return; }
 
     if (mode === "password") {
-      // Password registration
       if (!password) { toast.error("请设置密码"); return; }
       if (password.length < 6) { toast.error("密码至少6位"); return; }
       setLoading(true);
@@ -63,7 +62,6 @@ export default function RegisterPage() {
         toast.error(err.response?.data?.detail || "注册失败");
       } finally { setLoading(false); }
     } else {
-      // SMS registration
       if (!code) { toast.error("请输入验证码"); return; }
       setLoading(true);
       try {
@@ -78,168 +76,167 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-8 sm:py-12 relative overflow-hidden">
-      {/* Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-purple-50 via-white to-blue-50" />
-      <div className="absolute top-10 right-10 w-72 h-72 bg-purple-300/15 rounded-full blur-3xl animate-float" />
-      <div className="absolute bottom-10 left-10 w-64 h-64 bg-blue-300/15 rounded-full blur-3xl" />
+    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-8 sm:py-12 bg-[#f8f9fc]">
+      <div className="flex flex-col lg:flex-row-reverse items-stretch gap-0 max-w-4xl w-full bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
-      <div className="relative flex flex-col lg:flex-row-reverse items-center gap-8 lg:gap-16 max-w-5xl w-full">
-        {/* Right side - perks (hidden on mobile) */}
-        <div className="hidden lg:block flex-1">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-500 flex items-center justify-center shadow-lg shadow-purple-500/25">
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-              AuroraVision
-            </span>
-          </div>
-          <h2 className="text-3xl font-bold text-gray-800 leading-tight mb-4">
-            加入我们，<br />开启 AI 创作之旅
+        {/* ── Right: Perks showcase ── */}
+        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gray-950 px-10 py-12">
+          <h2 className="text-2xl font-bold text-white leading-tight mb-2">
+            开启 AI 创作之旅
           </h2>
-          <p className="text-gray-500 mb-8 leading-relaxed">
-            免费注册即可体验 AI 驱动的电商视觉创作平台
+          <p className="text-sm text-white/50 mb-10">
+            免费注册，立即体验 AI 电商内容生成
           </p>
 
           {/* Gift card */}
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-6 border border-amber-100/50 mb-6">
-            <div className="flex items-center gap-2 text-amber-600 font-semibold mb-4">
-              <Gift className="w-5 h-5" />
+          <div className="bg-white/[0.06] rounded-xl p-5 border border-white/[0.08] mb-8">
+            <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm mb-4">
+              <Gift className="w-4 h-4" />
               新用户专属福利
             </div>
             <div className="space-y-3">
               {PERKS.map((perk) => (
                 <div key={perk} className="flex items-center gap-2.5">
-                  <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                  <span className="text-sm text-gray-700">{perk}</span>
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span className="text-sm text-white/70">{perk}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-white/10">
+            <div className="flex items-center gap-6">
+              {[
+                { value: "~30s", label: "生成" },
+                { value: "6+", label: "方案" },
+                { value: "98%", label: "降本" },
+              ].map((s, i) => (
+                <div key={s.label} className="flex items-center gap-2">
+                  {i > 0 && <div className="w-px h-4 bg-white/15 mr-4" />}
+                  <span className="text-lg font-bold text-white">{s.value}</span>
+                  <span className="text-[11px] text-white/35">{s.label}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Left side - register form */}
-        <div className="w-full max-w-md">
-          <div className="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-xl shadow-gray-200/50 p-6 sm:p-8 md:p-10">
-            <div className="text-center mb-6 sm:mb-8">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-500 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-purple-500/25 lg:hidden">
-                <Sparkles className="w-7 h-7 text-white" />
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-800">创建账号</h1>
-              <div className="flex items-center justify-center gap-1.5 mt-2 text-xs sm:text-sm text-amber-600 font-medium bg-amber-50 rounded-full px-4 py-1.5 w-fit mx-auto">
-                <Gift className="w-4 h-4" />注册即送 50000 积分
+        {/* ── Left: Register form ── */}
+        <div className="w-full lg:w-[420px] flex-shrink-0 px-6 sm:px-10 py-10 sm:py-12">
+          <div className="mb-6">
+            <h1 className="text-xl font-bold text-gray-900">创建账号</h1>
+            <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-600 font-medium bg-amber-50 rounded-lg px-3 py-1.5 w-fit">
+              <Gift className="w-3.5 h-3.5" />注册即送 50000 积分
+            </div>
+          </div>
+
+          {/* Mode tabs */}
+          <div className="flex bg-gray-50 rounded-xl p-1 mb-6">
+            <button
+              onClick={() => setMode("password")}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                mode === "password" ? "bg-white text-gray-900 shadow-sm" : "text-gray-400"
+              }`}
+            >
+              <Lock className="w-4 h-4" />账号密码
+            </button>
+            <button
+              onClick={() => setMode("sms")}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                mode === "sms" ? "bg-white text-gray-900 shadow-sm" : "text-gray-400"
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />短信注册
+            </button>
+          </div>
+
+          <form onSubmit={handleRegister} className="space-y-5">
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">手机号</label>
+              <div className="relative">
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-300" />
+                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号"
+                  className="input-field pl-11" maxLength={11} />
               </div>
             </div>
 
-            {/* Register mode tabs */}
-            <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
-              <button
-                onClick={() => setMode("password")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
-                  mode === "password" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
-                }`}
-              >
-                <Lock className="w-4 h-4" />账号密码注册
-              </button>
-              <button
-                onClick={() => setMode("sms")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
-                  mode === "sms" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
-                }`}
-              >
-                <MessageSquare className="w-4 h-4" />短信注册
-              </button>
-            </div>
-
-            <form onSubmit={handleRegister} className="space-y-4 sm:space-y-5">
+            {mode === "sms" ? (
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">手机号</label>
-                <div className="relative">
-                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号"
-                    className="input-field pl-11" maxLength={11} />
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">验证码</label>
+                <div className="flex gap-3">
+                  <div className="relative flex-1">
+                    <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-300" />
+                    <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
+                      className="input-field pl-11" maxLength={6} inputMode="numeric" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSendCode}
+                    disabled={countdown > 0}
+                    className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                      countdown > 0
+                        ? "bg-gray-50 text-gray-300 cursor-not-allowed"
+                        : "bg-gray-900 text-white hover:bg-gray-800 active:scale-[0.97]"
+                    }`}
+                  >
+                    {countdown > 0 ? `${countdown}s` : "获取验证码"}
+                  </button>
                 </div>
               </div>
-
-              {mode === "sms" ? (
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">验证码</label>
-                  <div className="flex gap-3">
-                    <div className="relative flex-1">
-                      <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
-                        className="input-field pl-11" maxLength={6} inputMode="numeric" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleSendCode}
-                      disabled={countdown > 0}
-                      className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
-                        countdown > 0
-                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                          : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.97]"
-                      }`}
-                    >
-                      {countdown > 0 ? `${countdown}s` : "获取验证码"}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">设置密码</label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="至少6位密码"
-                      className="input-field pl-11" />
-                  </div>
-                  {password && (
-                    <div className="mt-2 flex gap-1">
-                      {[1,2,3,4].map((i) => (
-                        <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${
-                          password.length >= i * 3 ? (password.length >= 10 ? 'bg-emerald-400' : password.length >= 6 ? 'bg-amber-400' : 'bg-red-400') : 'bg-gray-200'
-                        }`} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
+            ) : (
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">昵称（可选）</label>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">设置密码</label>
                 <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="text" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="给自己起个名字"
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-300" />
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="至少6位密码"
                     className="input-field pl-11" />
                 </div>
-              </div>
-
-              <button type="submit" disabled={loading}
-                className="btn-primary w-full disabled:opacity-50 group text-base py-3.5">
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    注册中...
-                  </span>
-                ) : (
-                  <>注册<ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" /></>
+                {password && (
+                  <div className="mt-2 flex gap-1">
+                    {[1,2,3,4].map((i) => (
+                      <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${
+                        password.length >= i * 3 ? (password.length >= 10 ? 'bg-emerald-400' : password.length >= 6 ? 'bg-amber-400' : 'bg-red-400') : 'bg-gray-200'
+                      }`} />
+                    ))}
+                  </div>
                 )}
-              </button>
-            </form>
-
-            {mode === "sms" && (
-              <p className="text-center text-[11px] text-gray-400 mt-4">
-                未注册手机号将自动创建账号
-              </p>
+              </div>
             )}
 
-            <p className="text-center text-xs sm:text-sm text-gray-400 mt-6 sm:mt-8">
-              已有账号？<Link href="/login" className="text-blue-600 hover:text-blue-700 font-medium ml-1">去登录</Link>
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">昵称（可选）</label>
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-300" />
+                <input type="text" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="给自己起个名字"
+                  className="input-field pl-11" />
+              </div>
+            </div>
+
+            <button type="submit" disabled={loading}
+              className="w-full h-12 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-semibold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]">
+              {loading ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  注册中...
+                </>
+              ) : (
+                <>注册<ArrowRight className="w-4 h-4" /></>
+              )}
+            </button>
+          </form>
+
+          {mode === "sms" && (
+            <p className="text-center text-[11px] text-gray-300 mt-4">
+              未注册手机号将自动创建账号
             </p>
-          </div>
+          )}
+
+          <p className="text-center text-xs text-gray-400 mt-8">
+            已有账号？<Link href="/login" className="text-gray-900 font-semibold ml-1 hover:underline">去登录</Link>
+          </p>
         </div>
       </div>
     </div>

@@ -71,7 +71,7 @@ export default function HistoryPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-            <History className="w-6 h-6 text-purple-500" />
+            <History className="w-6 h-6 text-gray-700" />
             生成历史
           </h1>
           <p className="text-sm text-gray-400 mt-1">查看所有 AI 生成记录 · 共 {total} 条</p>
@@ -91,7 +91,7 @@ export default function HistoryPage() {
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             placeholder="搜索卖点、风格关键词..."
-            className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:border-violet-300 focus:ring-2 focus:ring-violet-100 outline-none transition-all"
+            className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:border-gray-400 focus:ring-2 focus:ring-gray-100 outline-none transition-all"
           />
           {searchInput && (
             <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center transition-colors">
@@ -117,7 +117,7 @@ export default function HistoryPage() {
                 : "text-gray-500 hover:text-gray-700 hover:bg-white/50"
             )}
           >
-            <Icon className={cn("w-3.5 h-3.5", outputType === key ? "text-violet-500" : "")} />
+            <Icon className={cn("w-3.5 h-3.5", outputType === key ? "text-gray-700" : "")} />
             {label}
           </button>
         ))}
@@ -125,7 +125,7 @@ export default function HistoryPage() {
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 animate-pulse flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-700 to-gray-900 animate-pulse flex items-center justify-center">
             <Loader2 className="w-8 h-8 animate-spin text-white" />
           </div>
           <p className="text-sm text-gray-400">加载中...</p>
@@ -185,14 +185,14 @@ export default function HistoryPage() {
                         <span key={ot} className={cn(
                           "px-1.5 py-0.5 rounded-md text-[11px] font-medium",
                           ot === "main_image" ? "bg-blue-50 text-blue-500" :
-                          ot === "detail_page" ? "bg-violet-50 text-violet-500" :
+                          ot === "detail_page" ? "bg-gray-100 text-gray-700" :
                           "bg-orange-50 text-orange-500"
                         )}>
                           {ot === "main_image" ? "主图" : ot === "detail_page" ? "详情页" : "视频"}
                         </span>
                       ))}
                       {item.style && (
-                        <span className="px-2 py-0.5 bg-purple-50 text-purple-500 rounded-md">{item.style}</span>
+                        <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md">{item.style}</span>
                       )}
                       {item.platform && (
                         <span className="hidden sm:inline px-2 py-0.5 bg-blue-50 text-blue-500 rounded-md">{item.platform}</span>
@@ -212,7 +212,7 @@ export default function HistoryPage() {
                     )}>
                       {getStatusText(item.status)}
                     </span>
-                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-purple-500 group-hover:translate-x-1 transition-all hidden sm:block" />
+                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-gray-700 group-hover:translate-x-1 transition-all hidden sm:block" />
                   </div>
                 </div>
               </Link>

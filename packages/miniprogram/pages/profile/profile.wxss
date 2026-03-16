@@ -58,10 +58,10 @@
 /* ═══ 用户头部 ═══ */
 .user-header {
   width: 100%;
-  background: linear-gradient(180deg, #f8f6ff, #fff);
+  background: #fff;
   padding: 28rpx 28rpx 24rpx;
   flex-shrink: 0;
-  border-bottom: 1rpx solid #f0eef5;
+  border-bottom: 1rpx solid #f0f0f0;
 }
 
 .user-row {
@@ -84,7 +84,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #ede9fe, #dbeafe);
+  background: #f0f1f5;
 }
 
 .avatar-letter {
@@ -119,9 +119,8 @@
   justify-content: space-between;
   margin-top: 16rpx;
   padding: 20rpx 24rpx;
-  background: linear-gradient(135deg, #fffbf0, #fff7ed);
+  background: #f8f9fc;
   border-radius: 16rpx;
-  border: 1rpx solid rgba(245, 158, 11, 0.1);
 }
 
 .credits-side {
@@ -132,7 +131,7 @@
 
 .credits-icon {
   font-size: 20rpx;
-  color: #f59e0b;
+  color: #999;
 }
 
 .credits-num {
@@ -348,7 +347,7 @@
 .history-item {
   display: flex;
   align-items: center;
-  padding: 16rpx 0;
+  padding: 20rpx 0;
   border-bottom: 1rpx solid #f5f5f5;
   transition: background 0.15s;
 }
@@ -367,9 +366,9 @@
 }
 
 .history-thumb {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 10rpx;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 14rpx;
 }
 
 .thumb-empty {
@@ -478,14 +477,14 @@
 .status-processing .status-text,
 .status-pending .status-text,
 .status-analyzing .status-text {
-  color: #6366f1;
+  color: #1a1a2e;
 }
 
 .status-pulse {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #6366f1;
+  background: #1a1a2e;
   animation: statusPulse 1.2s ease-in-out infinite;
 }
 @keyframes statusPulse {
@@ -531,9 +530,8 @@
   align-items: center;
   justify-content: center;
   height: 80rpx;
-  background: linear-gradient(135deg, #7c3aed, #6366f1);
+  background: #1a1a2e;
   border-radius: 20rpx;
-  box-shadow: 0 6rpx 20rpx rgba(99, 102, 241, 0.25);
 }
 
 .login-btn:active {

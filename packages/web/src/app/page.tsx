@@ -9,10 +9,10 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-aurora-gradient-soft" />
-        <div className="absolute top-20 left-10 w-72 h-72 bg-purple-300/20 rounded-full blur-3xl animate-float" />
+        <div className="absolute top-20 left-10 w-72 h-72 bg-gray-300/20 rounded-full blur-3xl animate-float" />
         <div className="absolute bottom-10 right-10 w-96 h-96 bg-cyan-300/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "3s" }} />
         <div className="relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-16 sm:py-24 md:py-32 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-xs sm:text-sm text-purple-700 font-medium mb-6 sm:mb-8 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-xs sm:text-sm text-gray-700 font-medium mb-6 sm:mb-8 shadow-sm">
             <Sparkles className="w-4 h-4" />
             AI 驱动的电商视觉内容生成平台
           </div>
@@ -48,13 +48,13 @@ export default function HomePage() {
       <section className="py-16 sm:py-24 md:py-32 bg-white">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
           <div className="text-center mb-12 sm:mb-16 md:mb-20">
-            <span className="text-xs sm:text-sm font-semibold text-purple-600 tracking-wider uppercase">核心能力</span>
+            <span className="text-xs sm:text-sm font-semibold text-gray-600 tracking-wider uppercase">核心能力</span>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mt-3 mb-3 sm:mb-4">三大 AI 生成引擎</h2>
             <p className="text-sm sm:text-base text-gray-500 max-w-xl mx-auto">从商品图片到完整电商素材，全流程 AI 自动化，分钟级交付</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
             {[
-              { icon: Image, title: "电商主图生成", desc: "5 套不同风格方案 — 简约白底、场景化、促销风、轻奢感、情感化。支持淘宝、拼多多等平台尺寸。", color: "purple", gradient: "from-purple-500 to-violet-600" },
+              { icon: Image, title: "电商主图生成", desc: "5 套不同风格方案 — 简约白底、场景化、促销风、轻奢感、情感化。支持淘宝、拼多多等平台尺寸。", color: "gray", gradient: "from-gray-800 to-gray-900" },
               { icon: FileText, title: "详情页智能编排", desc: "AI 自动规划结构 — 首屏大图 + 卖点模块 + 参数规格 + 使用场景，一键生成完整详情页。", color: "blue", gradient: "from-blue-500 to-cyan-600" },
               { icon: Video, title: "商品短视频", desc: "基于已生成素材自动合成 15-30 秒商品展示短视频，包含动效、AI 配音和字幕。", color: "cyan", gradient: "from-cyan-500 to-teal-600" },
             ].map((f, i) => (
@@ -85,7 +85,7 @@ export default function HomePage() {
               { step: 3, title: "AI 一键生成", desc: "自动生成 3 套主图 + 详情页 + 短视频，实时预览进度" },
             ].map((s) => (
               <div key={s.step} className="text-center group">
-                <div className="w-16 sm:w-20 h-16 sm:h-20 rounded-3xl bg-aurora-gradient text-white text-2xl sm:text-3xl font-bold flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-xl shadow-purple-500/20 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-16 sm:w-20 h-16 sm:h-20 rounded-3xl bg-aurora-gradient text-white text-2xl sm:text-3xl font-bold flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-xl shadow-gray-900/20 group-hover:scale-110 transition-transform duration-300">
                   {s.step}
                 </div>
                 <h3 className="text-lg sm:text-xl font-bold mb-2">{s.title}</h3>
@@ -98,8 +98,8 @@ export default function HomePage() {
 
       {/* CTA */}
       <section className="py-16 sm:py-24 md:py-32 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-white via-indigo-50/40 to-purple-50/60" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-purple-200/20 to-cyan-200/20 rounded-full blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white via-gray-50/40 to-gray-50/60" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-gray-200/20 to-gray-200/20 rounded-full blur-3xl" />
         <div className="relative max-w-5xl mx-auto px-4 md:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-semibold mb-6 ring-1 ring-indigo-100">
             <Zap className="w-3.5 h-3.5" /> 限时福利

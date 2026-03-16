@@ -220,24 +220,24 @@
 
     </block>
 
-    <!-- ═══ 底部操作栏 ═══ -->
-    <view wx:if="{{status === 'success' && !noResults}}" class="action-bar">
-      <view class="action-icon-btn" bindtap="shareResult">
-        <text class="action-icon">↗</text>
-      </view>
-      <view class="action-icon-btn" bindtap="regenerate">
-        <text class="action-icon">↻</text>
-      </view>
-      <view class="action-btn action-btn-secondary" bindtap="goBack">
-        <text class="action-btn-text-secondary">继续生成</text>
-      </view>
-      <view class="action-btn action-btn-primary" bindtap="saveImages">
-        <text class="action-btn-text-primary">保存到相册</text>
-      </view>
-    </view>
-
-    <view style="height: calc(20rpx + env(safe-area-inset-bottom))"></view>
+    <view style="height: {{status === 'success' && !noResults ? '180rpx' : 'calc(20rpx + env(safe-area-inset-bottom))'}}"></view>
   </scroll-view>
+
+  <!-- ═══ 底部操作栏（固定在底部） ═══ -->
+  <view wx:if="{{status === 'success' && !noResults}}" class="action-bar">
+    <view class="action-icon-btn" bindtap="shareResult">
+      <text class="action-icon">↗</text>
+    </view>
+    <view class="action-icon-btn" bindtap="regenerate">
+      <text class="action-icon">↻</text>
+    </view>
+    <view class="action-btn action-btn-secondary" bindtap="goBack">
+      <text class="action-btn-text-secondary">继续生成</text>
+    </view>
+    <view class="action-btn action-btn-primary" bindtap="saveImages">
+      <text class="action-btn-text-primary">保存到相册</text>
+    </view>
+  </view>
 
   <!-- ═══ 自定义全屏图片预览器 ═══ -->
   <view wx:if="{{previewVisible}}" class="img-preview-mask" catchtap="closePreview">

@@ -54,29 +54,28 @@ export default function GeneratePage() {
   return (
     <div className="min-h-screen bg-[#f8f9fc]">
       {/* ═══ Hero Section ═══ */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700" />
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSIxIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIi8+PC9zdmc+')] opacity-60" />
-        <div className="relative max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-10 md:py-14">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+      <div className="bg-white border-b border-gray-100">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-8 md:py-10">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-2xl bg-gray-900 flex items-center justify-center">
               <Sparkles className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white tracking-tight">AI 电商内容工厂</h1>
-              <p className="text-sm text-white/60 mt-0.5">从文案到成片，分钟级产出，成本降低 98%</p>
+              <h1 className="text-2xl font-bold text-gray-900 tracking-tight">AI 电商内容工厂</h1>
+              <p className="text-sm text-gray-400 mt-0.5">从文案到成片，分钟级产出</p>
             </div>
           </div>
-          {/* Stats */}
-          <div className="flex items-center gap-6 mt-6">
+          {/* Stats Strip */}
+          <div className="flex items-center gap-0">
             {[
-              { label: "生成速度", value: "30s" },
-              { label: "成本降低", value: "98%" },
-              { label: "专业品质", value: "AI+" },
-            ].map(stat => (
+              { label: "生成速度", value: "~30s" },
+              { label: "图片/次", value: "6+" },
+              { label: "智能生成", value: "AI" },
+            ].map((stat, i) => (
               <div key={stat.label} className="flex items-center gap-2">
-                <span className="text-xl font-bold text-white">{stat.value}</span>
-                <span className="text-xs text-white/50">{stat.label}</span>
+                {i > 0 && <div className="w-px h-5 bg-gray-200 mr-6" />}
+                <span className="text-xl font-extrabold text-gray-900">{stat.value}</span>
+                <span className="text-xs text-gray-400">{stat.label}</span>
               </div>
             ))}
           </div>
@@ -159,13 +158,13 @@ export default function GeneratePage() {
                   <p className="text-sm text-gray-500 mb-3 leading-relaxed">{card.desc}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {card.tags.map(tag => (
-                      <span key={tag} className="text-[11px] px-2.5 py-0.5 rounded-lg bg-gray-50 text-gray-500 group-hover:bg-violet-50 group-hover:text-violet-600 transition-colors">
+                      <span key={tag} className="text-[11px] px-2.5 py-0.5 rounded-lg bg-gray-50 text-gray-500 group-hover:bg-gray-100 group-hover:text-gray-600 transition-colors">
                         {tag}
                       </span>
                     ))}
                   </div>
                 </div>
-                <ArrowRight className="relative w-5 h-5 text-gray-300 flex-shrink-0 mt-1 group-hover:text-violet-500 group-hover:translate-x-1 transition-all" />
+                <ArrowRight className="relative w-5 h-5 text-gray-300 flex-shrink-0 mt-1 group-hover:text-gray-500 group-hover:translate-x-1 transition-all" />
               </button>
             ))}
           </div>
