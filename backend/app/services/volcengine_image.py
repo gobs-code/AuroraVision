@@ -218,6 +218,7 @@ async def submit_image_task(
         "scale": scale,
         "width": width,
         "height": height,
+        "return_url": True,
         "logo_info": {
             "add_logo": False,
             "position": 0,
@@ -244,8 +245,9 @@ async def query_image_task(task_id: str) -> dict:
 
     Returns:
         {
-            "status": "in_queue" | "generating" | "done" | "not_found" | "expired",
+            "status": "done" | "generating" | "not_found" | ...,
             "image_urls": list[str] (仅 done 时有效),
+            "binary_data_base64": list[str] (回退: 若无 URL 则返回 base64),
             "code": int,
             "message": str,
         }
@@ -256,12 +258,28 @@ async def query_image_task(task_id: str) -> dict:
     }
 
     result = await _call_volcengine_api("CVSync2AsyncGetResult", body)
+    logger.info(f"[JIMENG-IMG] Query {task_id} raw response code={result.get('code')}, "
+                f"status={result.get('data', {}).get('status')}")
 
     code = result.get("code", -1)
     data = result.get("data") or {}
 
+    # status 可能是数字: 1=处理中, 2=完成; 也可能是字符串
+    raw_status = data.get("status", "unknown")
+    STATUS_MAP = {
+        1: "generating",
+        2: "done",
+        "done": "done",
+        "in_queue": "in_queue",
+        "generating": "generating",
+        "not_found": "not_found",
+        "expired": "expired",
+    }
+    status = STATUS_MAP.get(raw_status, str(raw_status))
+
     # 从 resp_data 中提取图片 URL
     image_urls = []
+    binary_data = []
     resp_data = data.get("resp_data", {})
     if isinstance(resp_data, str):
         try:
@@ -269,15 +287,26 @@ async def query_image_task(task_id: str) -> dict:
         except (json.JSONDecodeError, TypeError):
             resp_data = {}
 
-    # 图片可能在 image_urls 或 binary_data_base64 中
+    # 优先取 image_urls
     if resp_data.get("image_urls"):
         image_urls = resp_data["image_urls"]
     elif data.get("image_urls"):
         image_urls = data["image_urls"]
 
+    # 回退: binary_data_base64
+    if not image_urls:
+        if resp_data.get("binary_data_base64"):
+            binary_data = resp_data["binary_data_base64"]
+        elif data.get("binary_data_base64"):
+            binary_data = data["binary_data_base64"]
+
+    logger.info(f"[JIMENG-IMG] Query {task_id}: status={status}, "
+                f"urls={len(image_urls)}, b64={len(binary_data)}")
+
     return {
-        "status": data.get("status", "unknown"),
+        "status": status,
         "image_urls": image_urls,
+        "binary_data_base64": binary_data,
         "code": code,
         "message": result.get("message", ""),
     }
@@ -334,26 +363,37 @@ async def generate_image_jimeng(
                     logger.error(f"[JIMENG-IMG] Task {task_id} done but code={result['code']}: {result['message']}")
                     return ""
 
-                image_urls = result["image_urls"]
-                if not image_urls:
-                    logger.error(f"[JIMENG-IMG] Task {task_id} done but no image_urls")
-                    return ""
+                os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
-                # Step 3: 下载图片
-                image_url = image_urls[0]
-                logger.info(f"[JIMENG-IMG] Task {task_id} done ({elapsed}s), downloading...")
-                async with httpx.AsyncClient(timeout=60) as client:
-                    dl_resp = await client.get(image_url)
-                    if dl_resp.status_code == 200:
-                        os.makedirs(os.path.dirname(save_path), exist_ok=True)
-                        with open(save_path, "wb") as f:
-                            f.write(dl_resp.content)
-                        file_size = os.path.getsize(save_path)
-                        logger.info(f"[JIMENG-IMG] ✅ Image saved: {save_path} ({file_size // 1024}KB)")
-                        return save_path
-                    else:
-                        logger.error(f"[JIMENG-IMG] Download failed: HTTP {dl_resp.status_code}")
-                        return ""
+                # 优先用 URL 下载
+                image_urls = result.get("image_urls", [])
+                if image_urls:
+                    image_url = image_urls[0]
+                    logger.info(f"[JIMENG-IMG] Task {task_id} done ({elapsed}s), downloading from URL...")
+                    async with httpx.AsyncClient(timeout=60) as client:
+                        dl_resp = await client.get(image_url)
+                        if dl_resp.status_code == 200:
+                            with open(save_path, "wb") as f:
+                                f.write(dl_resp.content)
+                            file_size = os.path.getsize(save_path)
+                            logger.info(f"[JIMENG-IMG] ✅ Image saved: {save_path} ({file_size // 1024}KB)")
+                            return save_path
+                        else:
+                            logger.error(f"[JIMENG-IMG] Download failed: HTTP {dl_resp.status_code}")
+
+                # 回退: 用 base64 数据保存
+                b64_list = result.get("binary_data_base64", [])
+                if b64_list:
+                    logger.info(f"[JIMENG-IMG] Task {task_id} done ({elapsed}s), saving from base64...")
+                    img_bytes = base64.b64decode(b64_list[0])
+                    with open(save_path, "wb") as f:
+                        f.write(img_bytes)
+                    file_size = os.path.getsize(save_path)
+                    logger.info(f"[JIMENG-IMG] ✅ Image saved (b64): {save_path} ({file_size // 1024}KB)")
+                    return save_path
+
+                logger.error(f"[JIMENG-IMG] Task {task_id} done but no image data")
+                return ""
 
             elif status in ("in_queue", "generating"):
                 logger.info(f"[JIMENG-IMG] Task {task_id}: {status} ({elapsed}s)")
