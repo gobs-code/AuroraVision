@@ -4,7 +4,7 @@ import asyncio
 import base64
 import httpx
 import dashscope
-from dashscope import ImageSynthesis, Generation, MultiModalConversation, VideoSynthesis
+from dashscope import ImageSynthesis, Generation, MultiModalConversation
 from dashscope.utils.oss_utils import OssUtils
 from typing import Optional
 from app.services.ai_provider import AIProvider
@@ -1038,139 +1038,6 @@ class QwenProvider(AIProvider):
 
         except Exception as e:
             logger.error(f"[GOOGLE-GEMINI] Generation error: {e}")
-            import traceback
-            logger.error(traceback.format_exc())
-            return ""
-
-    async def generate_product_video(self, image_path: str, prompt: str,
-                                       save_path: str, video_duration: int = 30) -> str:
-        """Use DashScope VideoSynthesis (Wan I2V) to generate video from image + prompt.
-
-        Submits async task → polls for completion → downloads video to save_path.
-        Model is configurable via WANX_VIDEO_MODEL in config/env.
-        Returns saved MP4 path or empty string on failure.
-        """
-        model = settings.WANX_VIDEO_MODEL
-        api_key = settings.QWEN_API_KEY
-
-        if not api_key:
-            logger.warning("[WAN-VIDEO] No QWEN_API_KEY configured, skipping")
-            return ""
-
-        try:
-            local_path = image_path
-            if local_path.startswith("file://"):
-                local_path = local_path[7:]
-
-            if not os.path.exists(local_path):
-                logger.error(f"[WAN-VIDEO] Image not found: {local_path}")
-                return ""
-
-            # Step 1: Upload image to DashScope OSS to get a URL
-            logger.info(f"[WAN-VIDEO] Uploading image to OSS: {local_path[-50:]}")
-            img_url = await self._upload_local_file(local_path)
-            if not img_url:
-                # Fallback: try data URI (some models accept it)
-                from PIL import Image
-                import io
-                with Image.open(local_path) as img:
-                    if img.mode in ("RGBA", "P", "LA"):
-                        img = img.convert("RGB")
-                    max_dim = 720
-                    if max(img.size) > max_dim:
-                        ratio = max_dim / max(img.size)
-                        new_size = (int(img.size[0] * ratio), int(img.size[1] * ratio))
-                        img = img.resize(new_size, Image.LANCZOS)
-                    buf = io.BytesIO()
-                    img.save(buf, format="JPEG", quality=85)
-                    img_bytes = buf.getvalue()
-                img_b64 = base64.b64encode(img_bytes).decode("utf-8")
-                img_url = f"data:image/jpeg;base64,{img_b64}"
-                logger.info(f"[WAN-VIDEO] Using base64 data URI ({len(img_bytes)//1024}KB)")
-
-            # Step 2: Submit async video generation task
-            # wan2.6-i2v-flash 用 5s 出片质量最佳（动态更强，无静止开头）
-            # 过长的 duration 容易导致开头冻结帧
-            clip_duration = min(video_duration, 5)  # 5秒是 flash 模型的最佳时长
-            # 强化去文字 + 去遮挡指令
-            clean_prompt = prompt.rstrip(". ") + ". ABSOLUTELY NO text, subtitles, captions, labels, watermarks, logos, written characters, floating images, overlaid graphics, or picture-in-picture in the video."
-            neg_prompt = "text, subtitles, captions, words, letters, characters, numbers, watermark, logo, label, title, overlay, writing, Chinese text, English text, floating images, screenshot, picture-in-picture, split screen, graphics overlay, UI elements, price tag, comparison image"
-
-            logger.info(f"[WAN-VIDEO] Submitting task: model={model}, duration={clip_duration}s, prompt={prompt[:80]}...")
-            response = await asyncio.to_thread(
-                VideoSynthesis.async_call,
-                model=model,
-                prompt=clean_prompt,
-                img_url=img_url,
-                api_key=api_key,
-                extend_prompt=False,
-                duration=clip_duration,
-                negative_prompt=neg_prompt,
-            )
-
-            if response is None:
-                logger.error("[WAN-VIDEO] API returned None response")
-                return ""
-
-            if not hasattr(response, 'output') or response.output is None:
-                code = getattr(response, 'code', '?')
-                msg = getattr(response, 'message', '?')
-                status = getattr(response, 'status_code', '?')
-                logger.error(f"[WAN-VIDEO] Submit failed: status={status}, code={code}, message={msg}")
-                return ""
-
-            task_id = response.output.task_id
-            logger.info(f"[WAN-VIDEO] Task submitted: {task_id}, polling for result...")
-
-            # Step 3: Wait for task completion (blocking poll, run in thread, 5min timeout)
-            result = await asyncio.wait_for(
-                asyncio.to_thread(
-                    VideoSynthesis.wait,
-                    task=task_id,
-                    api_key=api_key,
-                ),
-                timeout=300,  # 5分钟超时
-            )
-
-            if result is None:
-                logger.error(f"[WAN-VIDEO] Wait returned None for task {task_id}")
-                return ""
-
-            result_status = getattr(result, 'status_code', None)
-            task_status = getattr(result.output, 'task_status', '') if hasattr(result, 'output') and result.output else ''
-
-            if result_status != 200 or task_status not in ('SUCCEEDED',):
-                code = getattr(result, 'code', '?')
-                msg = getattr(result, 'message', '?')
-                logger.error(f"[WAN-VIDEO] Task {task_id} failed: status={result_status}, "
-                            f"task_status={task_status}, code={code}, message={msg}")
-                return ""
-
-            # Step 4: Get video URL and download
-            video_url = getattr(result.output, 'video_url', '')
-            if not video_url:
-                logger.error(f"[WAN-VIDEO] Task {task_id} succeeded but no video_url in output")
-                return ""
-
-            logger.info(f"[WAN-VIDEO] Task {task_id} SUCCEEDED, downloading: {video_url[:120]}")
-
-            async with httpx.AsyncClient(timeout=120) as dl:
-                dl_resp = await dl.get(video_url)
-                if dl_resp.status_code == 200:
-                    with open(save_path, "wb") as f:
-                        f.write(dl_resp.content)
-                    file_size = os.path.getsize(save_path)
-                    logger.info(f"[WAN-VIDEO] ✅ Saved: {save_path} ({file_size//1024}KB)")
-                    return save_path
-                else:
-                    logger.error(f"[WAN-VIDEO] Download failed: status={dl_resp.status_code}")
-                    return ""
-
-        except asyncio.TimeoutError:
-            logger.error(f"[WAN-VIDEO] Timed out after 300s waiting for video generation")
-            return ""
-        except Exception as e:
-            logger.error(f"[WAN-VIDEO] Generation error: {e}")
             import traceback
             logger.error(traceback.format_exc())
             return ""

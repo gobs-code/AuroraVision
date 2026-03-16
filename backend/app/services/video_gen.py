@@ -360,13 +360,12 @@ async def generate_video(
     video_duration: int = 30,
 ) -> dict:
     """
-    Generate product short video using Grok Video model.
+    Generate product short video using Volcengine Jimeng (即梦) ti2v v30 pro.
 
     Strategy:
     1. Use the BEST generated main image (with professional background) as source
-       — these already have lighting, shadows, and rich compositions from Gemini
     2. Fall back to uploaded originals only if no generated images available
-    3. Build cinematic, visually rich prompt for Grok Video
+    3. Build cinematic prompt → submit to Jimeng API → poll → download
     """
     output_dir = os.path.join("./generated", task_id, "video")
     os.makedirs(output_dir, exist_ok=True)
@@ -417,7 +416,9 @@ async def generate_video(
     if progress_callback:
         await progress_callback(88, "正在用 AI 生成电影级视频...")
 
-    # Try Grok Video generation
+    # ── 使用火山引擎即梦 (Jimeng) 生成视频 ──
+    from app.services.volcengine_video import generate_video_jimeng
+
     video_filename = f"{uuid.uuid4()}.mp4"
     video_path = os.path.join(output_dir, video_filename)
 
@@ -448,11 +449,14 @@ async def generate_video(
 
     tick_task = asyncio.create_task(_tick_progress())
 
-    saved = await provider.generate_product_video(
+    # 即梦参数：5s=121帧, 10s=241帧，竖屏 9:16
+    jimeng_frames = 241 if video_duration >= 10 else 121
+    saved = await generate_video_jimeng(
         image_path=source_image,
         prompt=video_prompt,
         save_path=video_path,
-        video_duration=video_duration,
+        frames=jimeng_frames,
+        aspect_ratio="9:16",
     )
 
     _progress_done.set()
@@ -470,7 +474,7 @@ async def generate_video(
         # 更新文件名（可能被后处理改了）
         video_filename = os.path.basename(saved)
         video_url = f"/api/generated/{task_id}/video/{video_filename}"
-        logger.info(f"[VIDEO_GEN] ✅ Grok Video generated: {video_url}")
+        logger.info(f"[VIDEO_GEN] ✅ Jimeng Video generated: {video_url}")
 
         if progress_callback:
             await progress_callback(98, "视频生成完成！")
@@ -478,7 +482,7 @@ async def generate_video(
         result = {
             "status": "video_ready",
             "message": "AI视频已生成",
-            "script": {"source": "grok-video", "prompt": video_prompt[:200]},
+            "script": {"source": "jimeng-ti2v-v30-pro", "prompt": video_prompt[:200]},
             "video_url": video_url,
         }
         if save_partial_fn:
@@ -486,7 +490,7 @@ async def generate_video(
         return result
 
     # Fallback to local Ken Burns rendering
-    logger.warning("[VIDEO_GEN] Grok Video failed, falling back to Ken Burns rendering")
+    logger.warning("[VIDEO_GEN] Jimeng Video failed, falling back to Ken Burns rendering")
 
     if progress_callback:
         await progress_callback(90, "AI视频生成失败，正在用本地方式渲染...")

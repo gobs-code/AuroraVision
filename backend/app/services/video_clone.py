@@ -109,15 +109,19 @@ async def generate_clone_shot(
             "error": "无可用素材图片",
         }
 
-    # 生成视频片段
+    # 生成视频片段 — 使用火山引擎即梦 API
+    from app.services.volcengine_video import generate_video_jimeng
+
     clip_filename = f"shot_{shot_id:03d}.mp4"
     clip_path = os.path.join(output_dir, clip_filename)
 
     try:
-        saved = await provider.generate_product_video(
+        saved = await generate_video_jimeng(
             image_path=source_image,
             prompt=prompt,
             save_path=clip_path,
+            frames=121,  # 5s per shot
+            aspect_ratio="9:16",
         )
 
         if saved and os.path.exists(saved):

@@ -28,10 +28,6 @@ class Settings(BaseSettings):
     QWEN_TEXT_MODEL: str = "qwen-max"
     WANX_MODEL: str = "wanx-v1"
 
-    # AI - DashScope Video Generation (Wan image-to-video)
-    # Available: wan2.6-i2v-flash (fastest), wanx2.1-i2v-turbo (balanced), wanx2.1-i2v-plus (quality)
-    WANX_VIDEO_MODEL: str = "wan2.6-i2v-flash"
-
     # AI - Google Gemini
     GEMINI_API_KEY: str = ""
     GEMINI_VISION_MODEL: str = "gemini-2.5-flash-preview-05-20"
@@ -47,13 +43,9 @@ class Settings(BaseSettings):
     GOOGLE_GEMINI_API_KEY: str = ""
     GOOGLE_GEMINI_IMAGE_MODEL: str = "gemini-2.5-flash-image"
 
-    # Google Veo Video Generation (native Gemini API)
-    VEO_MODEL: str = "veo-2.0-generate-001"
-
-    # Legacy: Grok Video Generation (OpenAI-compatible proxy) — deprecated
-    GROK_VIDEO_API_URL: str = "https://api.vectorengine.ai/v1/chat/completions"
-    GROK_VIDEO_API_KEY: str = ""
-    GROK_VIDEO_MODEL: str = "veo_3_1-fast-components-4K"
+    # ── 火山引擎即梦视频生成 (Volcengine Jimeng ti2v v30 pro) ──
+    VOLCENGINE_ACCESS_KEY_ID: str = ""
+    VOLCENGINE_SECRET_ACCESS_KEY: str = ""
 
     # WeChat Mini Program
     WX_APPID: str = ""
