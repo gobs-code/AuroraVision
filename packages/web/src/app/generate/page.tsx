@@ -554,22 +554,19 @@ export default function GeneratePage() {
   return (
     <div className="min-h-screen bg-[#f8f9fc]">
 
-      {/* ═══ Compact Hero ═══ */}
+      {/* ═══ Hero + Tabs (combined header) ═══ */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6">
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-            <span className="bg-gradient-to-r from-violet-600 via-purple-600 to-violet-800 bg-clip-text text-transparent">
-              AI 电商内容工厂
-            </span>
-          </h1>
-          <p className="text-xs text-gray-400 mt-1 tracking-wide">从文案到成片，分钟级产出，成本降低 98%</p>
-        </div>
-      </div>
-
-      {/* ═══ Sticky Top Tabs ═══ */}
-      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-gray-100/80">
         <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8">
-          <div className="flex items-center gap-1 py-2">
+          {/* Title row */}
+          <div className="pt-5 md:pt-6 pb-4">
+            <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">
+              AI 电商内容工厂
+            </h1>
+            <p className="text-xs text-gray-400 mt-0.5">上传商品图，AI 一键生成主图、详情页、短视频</p>
+          </div>
+
+          {/* ── Top Tabs: underline style ── */}
+          <div className="flex items-center gap-0 -mb-px">
             {TOP_TABS.map(tab => {
               const isActive = activeTab === tab.key;
               return (
@@ -577,21 +574,22 @@ export default function GeneratePage() {
                   key={tab.key}
                   onClick={() => switchTab(tab.key)}
                   className={cn(
-                    "flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all duration-200",
+                    "relative flex items-center gap-1.5 px-5 py-3 text-sm font-medium whitespace-nowrap transition-all duration-200",
                     isActive
-                      ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20"
-                      : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                      ? "text-gray-900"
+                      : "text-gray-400 hover:text-gray-600"
                   )}
                 >
                   <span className="text-base">{tab.icon}</span>
                   <span>{tab.label}</span>
                   {tab.badge && (
-                    <span className={cn(
-                      "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
-                      isActive ? "bg-white/20 text-white" : "bg-gradient-to-r from-red-500 to-pink-500 text-white"
-                    )}>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-gradient-to-r from-red-500 to-pink-500 text-white">
                       {tab.badge}
                     </span>
+                  )}
+                  {/* Active underline */}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-gray-900" />
                   )}
                 </button>
               );
@@ -601,7 +599,7 @@ export default function GeneratePage() {
       </div>
 
       {/* ═══ Sub-scene Pills ═══ */}
-      <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 pt-5 pb-2">
+      <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 pt-5 pb-1">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           {SUB_SCENES[activeTab].map(sub => {
             const isActive = activeSubKey === sub.key;
@@ -610,17 +608,17 @@ export default function GeneratePage() {
                 key={sub.key}
                 onClick={() => switchSub(sub)}
                 className={cn(
-                  "flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 border",
+                  "flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all duration-200",
                   isActive
-                    ? "bg-gray-900 text-white border-gray-900 shadow-md"
-                    : "bg-white text-gray-600 border-gray-200 hover:border-gray-400 hover:bg-gray-50"
+                    ? "bg-gray-900 text-white shadow-sm"
+                    : "bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700"
                 )}
               >
                 <span>{sub.icon}</span>
                 <span>{sub.label}</span>
                 {sub.badge && (
                   <span className={cn(
-                    "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
+                    "text-[10px] px-1.5 py-0.5 rounded-full font-bold ml-0.5",
                     isActive ? "bg-white/20 text-white" : "bg-gradient-to-r from-red-500 to-pink-500 text-white"
                   )}>
                     {sub.badge}
