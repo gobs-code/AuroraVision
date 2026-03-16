@@ -79,9 +79,11 @@ export default function GeneratePage() {
       {/* ═══ Hero Section ═══ */}
       <div className="bg-white border-b border-gray-100">
         <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-8 md:py-10">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">AI 电商内容工厂</h1>
-            <p className="text-sm text-gray-400 mt-1">从文案到成片，分钟级产出，成本降低 98%</p>
+          <div className="mb-8">
+            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+              <span className="bg-gradient-to-r from-violet-600 via-purple-600 to-violet-800 bg-clip-text text-transparent">AI 电商内容工厂</span>
+            </h1>
+            <p className="text-sm text-gray-400 mt-2 tracking-wide">从文案到成片，分钟级产出，成本降低 98%</p>
           </div>
           {/* Stats Strip */}
           <div className="flex items-center gap-0">
@@ -92,8 +94,8 @@ export default function GeneratePage() {
             ].map((stat, i) => (
               <div key={stat.label} className="flex items-center gap-2">
                 {i > 0 && <div className="w-px h-5 bg-gray-200 mr-6" />}
-                <span className="text-xl font-extrabold text-gray-900">{stat.value}</span>
-                <span className="text-xs text-gray-400">{stat.label}</span>
+                <span className="text-2xl font-black text-gray-900">{stat.value}</span>
+                <span className="text-xs text-gray-400 tracking-wide">{stat.label}</span>
               </div>
             ))}
           </div>
