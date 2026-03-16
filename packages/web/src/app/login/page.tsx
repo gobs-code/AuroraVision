@@ -97,7 +97,7 @@ export default function LoginPage() {
       <div className="flex flex-col lg:flex-row items-stretch gap-0 max-w-4xl w-full bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
         {/* ── Left: Capability showcase ── */}
-        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gray-950 px-10 py-12">
+        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gradient-to-br from-violet-700 via-violet-600 to-purple-700 px-10 py-12">
           <h2 className="text-2xl font-bold text-white leading-tight mb-2">
             AI 电商内容工厂
           </h2>
