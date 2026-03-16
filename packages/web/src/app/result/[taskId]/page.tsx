@@ -331,7 +331,7 @@ export default function ResultPage() {
                       <div className="flex flex-col items-center">
                         <div className={cn(
                           "w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-500",
-                          isActive ? "bg-gray-900 text-white scale-105" :
+                          isActive ? "bg-violet-600 text-white scale-105" :
                           isCurrent ? "bg-gray-100 text-gray-600 animate-pulse-soft" :
                           "bg-gray-50 text-gray-300 border border-gray-100"
                         )}>
@@ -345,7 +345,7 @@ export default function ResultPage() {
                       </div>
                       {i < arr.length - 1 && (
                         <div className="flex-1 h-0.5 mx-2 mt-[-18px] rounded-full overflow-hidden bg-gray-100">
-                          <div className={cn("h-full bg-gray-900 transition-all duration-700",
+                          <div className={cn("h-full bg-violet-600 transition-all duration-700",
                             isActive ? "w-full" : "w-0"
                           )} />
                         </div>
@@ -362,7 +362,7 @@ export default function ResultPage() {
                   <span className="text-sm font-bold text-gray-900">{progress}%</span>
                 </div>
                 <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-gray-900 rounded-full transition-all duration-700 ease-out relative"
+                  <div className="h-full bg-violet-600 rounded-full transition-all duration-700 ease-out relative"
                     style={{ width: `${progress}%` }}>
                     <div className="absolute inset-0 overflow-hidden rounded-full">
                       <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />

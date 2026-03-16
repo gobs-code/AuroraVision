@@ -189,7 +189,7 @@ export default function LoginPage() {
                     className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
                       countdown > 0
                         ? "bg-gray-50 text-gray-300 cursor-not-allowed"
-                        : "bg-gray-900 text-white hover:bg-gray-800 active:scale-[0.97]"
+                        : "bg-violet-600 text-white hover:bg-violet-700 active:scale-[0.97]"
                     }`}
                   >
                     {countdown > 0 ? `${countdown}s` : "获取验证码"}
@@ -208,14 +208,14 @@ export default function LoginPage() {
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
-                    className="w-4 h-4 rounded border-gray-300 text-gray-900 focus:ring-gray-500 cursor-pointer" />
+                    className="w-4 h-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 cursor-pointer" />
                   <span className="text-xs text-gray-400">记住密码</span>
                 </label>
               </>
             )}
 
             <button type="submit" disabled={loading}
-              className="w-full h-12 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-semibold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]">
+              className="w-full h-12 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-semibold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98] shadow-lg shadow-violet-600/20">
               {loading ? (
                 <>
                   <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">

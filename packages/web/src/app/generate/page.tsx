@@ -56,14 +56,9 @@ export default function GeneratePage() {
       {/* ═══ Hero Section ═══ */}
       <div className="bg-white border-b border-gray-100">
         <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-8 md:py-10">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-2xl bg-gray-900 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 tracking-tight">AI 电商内容工厂</h1>
-              <p className="text-sm text-gray-400 mt-0.5">从文案到成片，分钟级产出</p>
-            </div>
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">AI 电商内容工厂</h1>
+            <p className="text-sm text-gray-400 mt-1">从文案到成片，分钟级产出，成本降低 98%</p>
           </div>
           {/* Stats Strip */}
           <div className="flex items-center gap-0">
@@ -102,7 +97,7 @@ export default function GeneratePage() {
                   className={cn(
                     "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200",
                     isActive
-                      ? "bg-gray-900 text-white shadow-lg shadow-gray-900/10"
+                      ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20"
                       : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
                   )}
                 >

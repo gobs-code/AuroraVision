@@ -479,21 +479,20 @@ function GenerateFormContent() {
     <div className="min-h-screen bg-[#f8f9fc]">
       {/* ═══ Header ═══ */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8">
-          <button
-            onClick={() => router.push("/generate")}
-            className="flex items-center gap-1.5 text-gray-400 hover:text-gray-700 transition-colors mb-4 text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>返回</span>
-          </button>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-gray-900 flex items-center justify-center">
-              <SceneIcon className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">{sceneMeta.title}</h1>
-              <p className="text-sm text-gray-400 mt-0.5">{sceneMeta.desc}</p>
+        <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => router.push("/generate")}
+                className="p-2 -ml-2 hover:bg-gray-100 rounded-xl transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5 text-gray-400" />
+              </button>
+              <div className="w-px h-6 bg-gray-200" />
+              <div>
+                <h1 className="text-lg md:text-xl font-bold text-gray-900 tracking-tight">{sceneMeta.title}</h1>
+                <p className="text-xs text-gray-400 mt-0.5">{sceneMeta.desc}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -654,7 +653,7 @@ function GenerateFormContent() {
                   <button
                     onClick={generateScript}
                     disabled={scriptGenerating}
-                    className="text-[11px] px-3 py-1.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition-all flex items-center gap-1.5 shadow-sm"
+                    className="text-[11px] px-3 py-1.5 rounded-lg bg-violet-600 text-white hover:bg-violet-700 transition-all flex items-center gap-1.5 shadow-sm"
                   >
                     {scriptGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
                     AI 生成脚本
@@ -674,7 +673,7 @@ function GenerateFormContent() {
                         </div>
                         <button
                           onClick={() => setScriptSegments(prev => prev.map((s, j) => j === i ? { ...s, enabled: !s.enabled, content: s.enabled ? "" : s.content } : s))}
-                          className={cn("w-9 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-gray-900" : "bg-gray-300")}
+                          className={cn("w-9 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-violet-600" : "bg-gray-300")}
                         >
                           <div className={cn("w-4 h-4 rounded-full bg-white absolute top-0.5 transition-all shadow-sm", seg.enabled ? "left-[18px]" : "left-0.5")} />
                         </button>
@@ -784,7 +783,7 @@ function GenerateFormContent() {
                             className={cn(
                               "rounded-xl p-3 text-center transition-all border",
                               cloneSceneStyle === s.name
-                                ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                                ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                                 : "border-gray-100 hover:border-gray-300 hover:bg-gray-50"
                             )}>
                             <span className="text-lg">{s.icon}</span>
@@ -807,7 +806,7 @@ function GenerateFormContent() {
                       className={cn(
                         "rounded-xl p-3.5 transition-all border group",
                         style === s.name
-                          ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                          ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                           : "border-gray-100 hover:border-gray-300 hover:shadow-sm"
                       )}>
                       <div className={cn("w-full h-10 rounded-lg bg-gradient-to-r mb-2.5 transition-transform group-hover:scale-[1.02]", s.gradient)} />
@@ -833,7 +832,7 @@ function GenerateFormContent() {
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
                           isActive
-                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <m.icon className={cn("w-4 h-4", isActive ? "text-gray-700" : "text-gray-400")} />
@@ -857,7 +856,7 @@ function GenerateFormContent() {
                         className={cn(
                           "w-full flex items-center gap-3 rounded-xl px-4 py-3.5 border transition-all text-left",
                           isActive
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300 hover:bg-gray-50/50"
                         )}>
                         <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center", isActive ? "bg-gray-100" : "bg-gray-50")}>
@@ -884,7 +883,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3.5 py-3 text-left border transition-all",
                           avatarType === a.key
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-sm font-medium text-gray-700">{a.label}</p>
@@ -900,7 +899,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3 py-3.5 text-center border transition-all",
                           presenterStyle === s.value
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <span className="text-2xl block mb-1">{s.icon}</span>
@@ -926,7 +925,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center transition-all border",
                           platform === p.name
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{p.name}</p>
@@ -944,7 +943,7 @@ function GenerateFormContent() {
                         className={cn(
                           "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
                           qualityCategory === c.key
-                            ? "border-gray-900 bg-gray-100 text-gray-700 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 text-violet-700 shadow-sm"
                             : "border-gray-100 text-gray-500 hover:border-gray-300 hover:bg-gray-50"
                         )}>
                         {c.label}
@@ -965,7 +964,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3.5 py-3 text-left border transition-all",
                           detailStyle === s.key
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{s.label}</p>
@@ -981,7 +980,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center transition-all border",
                           platform === p.name
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{p.name}</p>
@@ -1003,7 +1002,7 @@ function GenerateFormContent() {
                         className={cn(
                           "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
                           qualityCategory === c.key
-                            ? "border-gray-900 bg-gray-100 text-gray-700 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 text-violet-700 shadow-sm"
                             : "border-gray-100 text-gray-500 hover:border-gray-300"
                         )}>
                         {c.label}
@@ -1018,7 +1017,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3 py-3.5 text-center border transition-all",
                           videoDuration === d.v
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xl font-bold text-gray-700">{d.l}</p>
@@ -1034,7 +1033,7 @@ function GenerateFormContent() {
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
                           voiceOption === v.value
-                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <span className="text-lg">{v.icon}</span>
@@ -1050,7 +1049,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center border transition-all",
                           videoPlatform === p.key
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{p.label}</p>
@@ -1072,7 +1071,7 @@ function GenerateFormContent() {
                         className={cn(
                           "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
                           voiceEmotion === e.key
-                            ? "border-gray-900 bg-gray-100 text-gray-700 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 text-violet-700 shadow-sm"
                             : "border-gray-100 text-gray-500 hover:border-gray-300"
                         )}>
                         {e.label}
@@ -1088,7 +1087,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center border transition-all",
                           targetLanguage === l.key
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-medium">{l.label}</p>
@@ -1103,7 +1102,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3 py-3.5 text-center border transition-all",
                           videoDuration === d.v
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xl font-bold text-gray-700">{d.l}</p>
@@ -1119,7 +1118,7 @@ function GenerateFormContent() {
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
                           voiceOption === v.value
-                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <span className="text-lg">{v.icon}</span>
@@ -1141,7 +1140,7 @@ function GenerateFormContent() {
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
                           voiceOption === v.value
-                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <span className="text-lg">{v.icon}</span>
@@ -1157,7 +1156,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center border transition-all",
                           targetLanguage === l.key
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-medium">{l.label}</p>
@@ -1172,7 +1171,7 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3 py-3.5 text-center border transition-all",
                           videoDuration === d.v
-                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            ? "border-violet-600 bg-violet-50 ring-1 ring-violet-600/10 shadow-sm"
                             : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xl font-bold text-gray-700">{d.l}</p>
@@ -1195,10 +1194,10 @@ function GenerateFormContent() {
                   disabled={!cloneAnalyzed || generating}
                   className={cn(
                     "w-full py-3.5 rounded-2xl font-semibold text-base text-white",
-                    "bg-gray-900 cursor-pointer",
-                    "hover:bg-gray-800",
-                    "transition-all duration-300 shadow-lg shadow-gray-900/15",
-                    "hover:shadow-xl hover:shadow-gray-900/25 hover:-translate-y-0.5",
+                    "bg-violet-600 cursor-pointer",
+                    "hover:bg-violet-700",
+                    "transition-all duration-300 shadow-lg shadow-violet-600/20",
+                    "hover:shadow-xl hover:shadow-violet-600/30 hover:-translate-y-0.5",
                     "active:translate-y-0 active:scale-[0.98]",
                     "flex items-center justify-center gap-2",
                     (!cloneAnalyzed || generating) && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-lg"
@@ -1216,10 +1215,10 @@ function GenerateFormContent() {
                   disabled={!canGenerate}
                   className={cn(
                     "w-full py-3.5 rounded-2xl font-semibold text-base text-white",
-                    "bg-gray-900 cursor-pointer",
-                    "hover:bg-gray-800",
-                    "transition-all duration-300 shadow-lg shadow-gray-900/15",
-                    "hover:shadow-xl hover:shadow-gray-900/25 hover:-translate-y-0.5",
+                    "bg-violet-600 cursor-pointer",
+                    "hover:bg-violet-700",
+                    "transition-all duration-300 shadow-lg shadow-violet-600/20",
+                    "hover:shadow-xl hover:shadow-violet-600/30 hover:-translate-y-0.5",
                     "active:translate-y-0 active:scale-[0.98]",
                     "flex items-center justify-center gap-2",
                     !canGenerate && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-lg"

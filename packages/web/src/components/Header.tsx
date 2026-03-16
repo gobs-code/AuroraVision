@@ -48,7 +48,7 @@ export function Header() {
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-gray-900 flex items-center justify-center shadow-lg shadow-gray-900/10 group-hover:shadow-gray-900/15 transition-all duration-300 group-hover:scale-105">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-violet-700 flex items-center justify-center shadow-lg shadow-violet-600/20 group-hover:shadow-violet-600/30 transition-all duration-300 group-hover:scale-105">
             <Sparkles className="w-5 h-5 text-white" />
           </div>
           <span className="hidden sm:inline text-lg font-bold gradient-text">

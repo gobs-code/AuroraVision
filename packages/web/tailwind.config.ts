@@ -13,13 +13,13 @@ const config: Config = {
           800: "#3b5bdb", 900: "#364fc7",
         },
         aurora: {
-          dark: "#111827", mid: "#374151", light: "#6b7280",
+          purple: "#7c3aed", blue: "#3b82f6", cyan: "#06b6d4",
           green: "#10b981", pink: "#ec4899",
         },
       },
       backgroundImage: {
-        "aurora-gradient": "linear-gradient(135deg, #111827 0%, #1f2937 50%, #374151 100%)",
-        "aurora-gradient-soft": "linear-gradient(135deg, #f9fafb 0%, #f3f4f6 50%, #f0f1f3 100%)",
+        "aurora-gradient": "linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #5b21b6 100%)",
+        "aurora-gradient-soft": "linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #e8e4fd 100%)",
       },
     },
   },
