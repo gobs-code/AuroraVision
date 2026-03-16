@@ -183,10 +183,10 @@ export default function GeneratePage() {
       <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-8">
 
         {/* Scene Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div key={activeTab} className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {(SCENE_CARDS[activeTab] || []).map((card, i) => (
             <button
-              key={card.key}
+              key={`${activeTab}-${i}`}
               onClick={() => navigateToForm(card.key)}
               className={cn(
                 "group relative flex items-start gap-4 p-6 rounded-2xl border border-gray-100/80",
