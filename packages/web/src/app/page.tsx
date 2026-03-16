@@ -101,7 +101,7 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-white via-gray-50/40 to-gray-50/60" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-gray-200/20 to-gray-200/20 rounded-full blur-3xl" />
         <div className="relative max-w-5xl mx-auto px-4 md:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-semibold mb-6 ring-1 ring-indigo-100">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold mb-6 ring-1 ring-gray-200">
             <Zap className="w-3.5 h-3.5" /> 限时福利
           </div>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-5 tracking-tight">
@@ -109,7 +109,7 @@ export default function HomePage() {
             <span className="bg-clip-text text-transparent bg-aurora-gradient"> AI 电商之旅</span>
           </h2>
           <p className="text-base sm:text-lg text-gray-500 mb-8 sm:mb-10 max-w-xl mx-auto leading-relaxed">
-            新用户注册即送 <span className="font-bold text-indigo-600">50,000</span> 积分，每次生成仅需 5 积分，足够生成 <span className="font-bold text-indigo-600">10,000</span> 次
+            新用户注册即送 <span className="font-bold text-gray-900">50,000</span> 积分，每次生成仅需 5 积分，足够生成 <span className="font-bold text-gray-900">10,000</span> 次
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register" className="btn-primary text-base sm:text-lg px-8 sm:px-12 py-3.5 sm:py-4 group w-full sm:w-auto">

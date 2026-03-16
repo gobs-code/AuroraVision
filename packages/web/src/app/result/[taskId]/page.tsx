@@ -33,7 +33,7 @@ function SkeletonCard({ index }: { index: number }) {
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="relative">
           <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-900 animate-spin" />
-          <div className="absolute inset-0 w-10 h-10 rounded-full border-2 border-transparent border-b-indigo-300 animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
+          <div className="absolute inset-0 w-10 h-10 rounded-full border-2 border-transparent border-b-gray-300 animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
         </div>
       </div>
       <div className="absolute bottom-3 right-3 w-7 h-7 rounded-lg bg-white/80 backdrop-blur-sm flex items-center justify-center shadow-sm">
@@ -526,7 +526,7 @@ export default function ResultPage() {
                           )}>
                           <img src={img.url || img.original_url} alt={img.scheme_name} className="w-full h-full object-cover" />
                           {selectedImage === i && (
-                            <div className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-gray-1000 flex items-center justify-center">
+                            <div className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-gray-900 flex items-center justify-center">
                               <Check className="w-3 h-3 text-white" />
                             </div>
                           )}

@@ -34,15 +34,15 @@ const TEMPLATES = [
   },
   {
     id: 5, name: "清新文艺", description: "柔和治愈系色调，温暖的视觉体验",
-    style: "场景化", gradient: "from-pink-50 to-purple-50", textColor: "text-pink-600",
-    icon: Heart, iconBg: "from-pink-400 to-purple-500",
+    style: "场景化", gradient: "from-pink-50 to-rose-50", textColor: "text-pink-600",
+    icon: Heart, iconBg: "from-pink-400 to-rose-500",
     tags: ["服饰", "美妆", "饰品"],
     preview: "温柔配色，打动女性消费者",
   },
   {
     id: 6, name: "科技未来", description: "科技感蓝紫色调，适合智能电子产品",
-    style: "简约白底", gradient: "from-indigo-900 to-purple-900", textColor: "text-blue-300",
-    icon: Zap, iconBg: "from-blue-500 to-indigo-600",
+    style: "简约白底", gradient: "from-gray-800 to-gray-900", textColor: "text-blue-300",
+    icon: Zap, iconBg: "from-blue-500 to-cyan-600",
     tags: ["3C", "智能", "电子"],
     preview: "科技感满满，未来已来",
   },
@@ -53,13 +53,13 @@ export default function TemplatesPage() {
     <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8 sm:py-12 md:py-16">
       {/* Hero section */}
       <div className="text-center mb-12 sm:mb-16 relative">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-purple-100/30 rounded-full blur-3xl -z-10" />
-        <div className="inline-flex items-center gap-2 text-sm font-semibold text-purple-600 bg-purple-50 px-4 py-1.5 rounded-full mb-4">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gray-100/30 rounded-full blur-3xl -z-10" />
+        <div className="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 bg-gray-100 px-4 py-1.5 rounded-full mb-4">
           <Palette className="w-4 h-4" />
           风格模板
         </div>
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mt-2 mb-3">
-          选择你的<span className="bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">创作风格</span>
+          选择你的<span className="bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">创作风格</span>
         </h1>
         <p className="text-sm sm:text-base text-gray-500 max-w-md mx-auto">
           一键应用专业设计模板，让 AI 为你生成高转化率的电商视觉
@@ -91,7 +91,7 @@ export default function TemplatesPage() {
 
               {/* Info */}
               <div className="p-5">
-                <h3 className="text-lg font-bold mb-1.5 group-hover:text-purple-600 transition-colors">{tpl.name}</h3>
+                <h3 className="text-lg font-bold mb-1.5 group-hover:text-gray-900 transition-colors">{tpl.name}</h3>
                 <p className="text-xs sm:text-sm text-gray-500 mb-4 leading-relaxed">{tpl.description}</p>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex gap-1.5 flex-wrap">
@@ -99,8 +99,8 @@ export default function TemplatesPage() {
                       <span key={t} className="text-xs px-2.5 py-1 bg-gray-50 text-gray-400 rounded-lg border border-gray-100">{t}</span>
                     ))}
                   </div>
-                  <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center group-hover:bg-purple-50 transition-colors flex-shrink-0">
-                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-all" />
+                  <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center group-hover:bg-gray-100 transition-colors flex-shrink-0">
+                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-gray-700 group-hover:translate-x-0.5 transition-all" />
                   </div>
                 </div>
               </div>
