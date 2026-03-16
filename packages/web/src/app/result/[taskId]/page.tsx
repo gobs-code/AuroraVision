@@ -32,7 +32,7 @@ function SkeletonCard({ index }: { index: number }) {
       style={{ animationDelay: `${index * 120}ms` }}>
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="relative">
-          <div className="w-10 h-10 rounded-full border-2 border-violet-200 border-t-violet-500 animate-spin" />
+          <div className="w-10 h-10 rounded-full border-2 border-gray-200 border-t-gray-900 animate-spin" />
           <div className="absolute inset-0 w-10 h-10 rounded-full border-2 border-transparent border-b-indigo-300 animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
         </div>
       </div>
@@ -47,7 +47,7 @@ function DetailSkeleton({ index }: { index: number }) {
   return (
     <div className="animate-pulse" style={{ animationDelay: `${index * 200}ms` }}>
       <div className="h-48 bg-gradient-to-br from-gray-50 to-gray-100/80 flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-violet-400 animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
       </div>
       <div className="p-5 space-y-3">
         <div className="h-4 w-14 bg-gray-100 rounded-lg" />
@@ -260,7 +260,7 @@ export default function ResultPage() {
             {/* Center: Status badge */}
             <div className="absolute left-1/2 -translate-x-1/2 hidden sm:flex">
               {isProcessing && (
-                <div className="flex items-center gap-2 bg-violet-50 text-violet-700 px-4 py-1.5 rounded-full text-sm font-medium animate-pulse-soft">
+                <div className="flex items-center gap-2 bg-gray-100 text-gray-700 px-4 py-1.5 rounded-full text-sm font-medium animate-pulse-soft">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>生成中 · {progress}%</span>
                 </div>
@@ -409,12 +409,12 @@ export default function ResultPage() {
                     ? "bg-white text-gray-900 shadow-sm shadow-gray-200/50"
                     : "text-gray-400 hover:text-gray-600"
                 )}>
-                <Icon className={cn("w-4 h-4", isActive ? "text-violet-500" : "")} />
+                <Icon className={cn("w-4 h-4", isActive ? "text-gray-700" : "")} />
                 <span>{label}</span>
                 {count > 0 && (
                   <span className={cn(
                     "min-w-[20px] h-5 px-1.5 rounded-md text-[11px] font-bold flex items-center justify-center",
-                    isActive ? "bg-violet-100 text-violet-600" : "bg-gray-200/80 text-gray-400"
+                    isActive ? "bg-gray-200 text-gray-700" : "bg-gray-200/80 text-gray-400"
                   )}>{count}</span>
                 )}
                 {isProcessing && count === 0 && (
@@ -441,8 +441,8 @@ export default function ResultPage() {
           ) : mainImages.length === 0 && isProcessing ? (
             <div className="card-elevated p-6 sm:p-8 animate-fade-in">
               <div className="flex items-center gap-2.5 mb-5">
-                <div className="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center">
-                  <Loader2 className="w-4 h-4 animate-spin text-violet-500" />
+                <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
+                  <Loader2 className="w-4 h-4 animate-spin text-gray-700" />
                 </div>
                 <div>
                   <span className="text-sm font-medium text-gray-700">正在生成主图</span>
@@ -498,7 +498,7 @@ export default function ResultPage() {
                   {/* Scheme info card */}
                   <div className="card-elevated p-5">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="badge-violet text-[11px]">方案 {selectedImage + 1}</span>
+                      <span className="badge-gray text-[11px]">方案 {selectedImage + 1}</span>
                       <span className="text-xs text-gray-300">{mainImages[selectedImage]?.style}</span>
                     </div>
                     <h3 className="font-bold text-lg text-gray-800 leading-tight">{mainImages[selectedImage]?.scheme_name}</h3>
@@ -521,12 +521,12 @@ export default function ResultPage() {
                           className={cn(
                             "aspect-square rounded-xl overflow-hidden transition-all duration-200 relative img-hover-zoom",
                             selectedImage === i
-                              ? "ring-2 ring-violet-500 ring-offset-2 shadow-lg shadow-violet-500/10"
-                              : "ring-1 ring-gray-100 hover:ring-violet-300 hover:shadow-md"
+                              ? "ring-2 ring-gray-900 ring-offset-2 shadow-lg shadow-gray-900/10"
+                              : "ring-1 ring-gray-100 hover:ring-gray-300 hover:shadow-md"
                           )}>
                           <img src={img.url || img.original_url} alt={img.scheme_name} className="w-full h-full object-cover" />
                           {selectedImage === i && (
-                            <div className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-violet-500 flex items-center justify-center">
+                            <div className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-gray-1000 flex items-center justify-center">
                               <Check className="w-3 h-3 text-white" />
                             </div>
                           )}
@@ -534,7 +534,7 @@ export default function ResultPage() {
                       ))}
                       {Array.from({ length: mainPlaceholderCount }).map((_, i) => (
                         <div key={`skel-${i}`} className="aspect-square rounded-xl bg-gray-50 ring-1 ring-gray-100 flex items-center justify-center">
-                          <div className="w-4 h-4 rounded-full border-2 border-gray-200 border-t-violet-400 animate-spin" />
+                          <div className="w-4 h-4 rounded-full border-2 border-gray-200 border-t-gray-700 animate-spin" />
                         </div>
                       ))}
                     </div>
@@ -647,7 +647,7 @@ export default function ResultPage() {
                             <div className="p-5">
                               <span className={cn(
                                 "text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider",
-                                mod.type === "hero" ? "bg-violet-50 text-violet-600" :
+                                mod.type === "hero" ? "bg-gray-100 text-gray-700" :
                                 mod.type === "selling_point" ? "bg-blue-50 text-blue-600" :
                                 mod.type === "params" ? "bg-gray-100 text-gray-500" :
                                 "bg-amber-50 text-amber-600"

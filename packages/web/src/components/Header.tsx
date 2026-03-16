@@ -48,7 +48,7 @@ export function Header() {
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/20 group-hover:shadow-violet-500/30 transition-all duration-300 group-hover:scale-105">
+          <div className="w-9 h-9 rounded-xl bg-gray-900 flex items-center justify-center shadow-lg shadow-gray-900/10 group-hover:shadow-gray-900/15 transition-all duration-300 group-hover:scale-105">
             <Sparkles className="w-5 h-5 text-white" />
           </div>
           <span className="hidden sm:inline text-lg font-bold gradient-text">
@@ -81,8 +81,8 @@ export function Header() {
               {/* User avatar dropdown */}
               <div className="relative group ml-1">
                 <button className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 p-1.5 rounded-xl hover:bg-gray-50 transition-colors">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center ring-2 ring-white shadow-sm">
-                    <User className="w-4 h-4 text-violet-600" />
+                  <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center ring-2 ring-white shadow-sm">
+                    <User className="w-4 h-4 text-gray-700" />
                   </div>
                 </button>
                 <div className="absolute right-0 top-full mt-2 w-56 py-1.5 bg-white/95 backdrop-blur-xl rounded-2xl border border-gray-100/80 shadow-xl shadow-gray-200/50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 translate-y-1 group-hover:translate-y-0">
@@ -136,8 +136,8 @@ export function Header() {
               <>
                 {/* User info */}
                 <div className="flex items-center gap-3 px-3 py-3 mb-2">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center">
-                    <User className="w-5 h-5 text-violet-600" />
+                  <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                    <User className="w-5 h-5 text-gray-700" />
                   </div>
                   <div>
                     <p className="font-semibold text-sm">{user.nickname}</p>

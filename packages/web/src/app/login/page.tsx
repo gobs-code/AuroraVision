@@ -3,17 +3,17 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Phone, Lock, ArrowRight, Zap, Shield, Star, MessageSquare } from "lucide-react";
+import { Phone, Lock, ArrowRight, MessageSquare, ImageIcon, FileText, Film } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAuthStore } from "@/lib/store";
 import toast from "react-hot-toast";
 
 const REMEMBER_KEY = "av_remember";
 
-const FEATURES = [
-  { icon: Zap, label: "AI 一键生成", desc: "商品主图秒级生成" },
-  { icon: Shield, label: "专业品质", desc: "电商级视觉效果" },
-  { icon: Star, label: "多元风格", desc: "5 种风格任你选" },
+const CAPABILITIES = [
+  { icon: ImageIcon, label: "商品主图", desc: "6 套方案 · 30 秒出图" },
+  { icon: FileText, label: "商品详情页", desc: "自动排版 · 多种模块" },
+  { icon: Film, label: "短视频", desc: "口播 · 展示 · 爆款复刻" },
 ];
 
 export default function LoginPage() {
@@ -39,7 +39,6 @@ export default function LoginPage() {
     } catch {}
   }, []);
 
-  // Countdown timer
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
@@ -94,155 +93,152 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-8 sm:py-12 relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-purple-50" />
-      <div className="absolute top-20 -left-20 w-72 h-72 bg-purple-300/15 rounded-full blur-3xl animate-float" />
-      <div className="absolute bottom-20 -right-20 w-96 h-96 bg-cyan-300/15 rounded-full blur-3xl" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-100/10 rounded-full blur-3xl" />
+    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-8 sm:py-12 bg-[#f8f9fc]">
+      <div className="flex flex-col lg:flex-row items-stretch gap-0 max-w-4xl w-full bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
-      <div className="relative flex flex-col lg:flex-row items-center gap-8 lg:gap-16 max-w-5xl w-full">
-        {/* Left side - branding (hidden on mobile) */}
-        <div className="hidden lg:block flex-1">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-500 flex items-center justify-center shadow-lg shadow-purple-500/25">
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-              AuroraVision
-            </span>
-          </div>
-          <h2 className="text-3xl font-bold text-gray-800 leading-tight mb-4">
-            AI 驱动的<br />电商视觉创作平台
+        {/* ── Left: Capability showcase ── */}
+        <div className="hidden lg:flex flex-col justify-center flex-1 bg-gray-950 px-10 py-12">
+          <h2 className="text-2xl font-bold text-white leading-tight mb-2">
+            AI 电商内容工厂
           </h2>
-          <p className="text-gray-500 mb-8 leading-relaxed">
-            上传商品图片，输入卖点，一键生成专业级商品主图、详情页和短视频脚本
+          <p className="text-sm text-white/50 mb-10">
+            上传商品图 → AI 生成主图、详情页、短视频
           </p>
-          <div className="space-y-4">
-            {FEATURES.map(({ icon: Icon, label, desc }) => (
-              <div key={label} className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center border border-blue-100/50">
-                  <Icon className="w-5 h-5 text-blue-600" />
+
+          <div className="space-y-5">
+            {CAPABILITIES.map(({ icon: Icon, label, desc }) => (
+              <div key={label} className="flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-5 h-5 text-white/70" />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm text-gray-800">{label}</p>
-                  <p className="text-xs text-gray-400">{desc}</p>
+                  <p className="font-semibold text-sm text-white">{label}</p>
+                  <p className="text-xs text-white/40">{desc}</p>
                 </div>
               </div>
             ))}
           </div>
+
+          <div className="mt-12 pt-8 border-t border-white/10">
+            <div className="flex items-center gap-6">
+              {[
+                { value: "~30s", label: "生成" },
+                { value: "6+", label: "方案" },
+                { value: "98%", label: "降本" },
+              ].map((s, i) => (
+                <div key={s.label} className="flex items-center gap-2">
+                  {i > 0 && <div className="w-px h-4 bg-white/15 mr-4" />}
+                  <span className="text-lg font-bold text-white">{s.value}</span>
+                  <span className="text-[11px] text-white/35">{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Right side - login form */}
-        <div className="w-full max-w-md">
-          <div className="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-xl shadow-gray-200/50 p-6 sm:p-8 md:p-10">
-            <div className="text-center mb-6 sm:mb-8">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-500 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-purple-500/25 lg:hidden">
-                <Sparkles className="w-7 h-7 text-white" />
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-800">欢迎使用</h1>
-              <p className="text-gray-400 mt-1.5 text-xs sm:text-sm">登录或注册 AuroraVision 账号</p>
-            </div>
-
-            {/* Login mode tabs */}
-            <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
-              <button
-                onClick={() => setMode("sms")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
-                  mode === "sms" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
-                }`}
-              >
-                <MessageSquare className="w-4 h-4" />短信登录
-              </button>
-              <button
-                onClick={() => setMode("password")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
-                  mode === "password" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
-                }`}
-              >
-                <Lock className="w-4 h-4" />密码登录
-              </button>
-            </div>
-
-            <form onSubmit={handleLogin} className="space-y-4 sm:space-y-5">
-              <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">手机号</label>
-                <div className="relative">
-                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号"
-                    className="input-field pl-11" maxLength={11} />
-                </div>
-              </div>
-
-              {mode === "sms" ? (
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">验证码</label>
-                  <div className="flex gap-3">
-                    <div className="relative flex-1">
-                      <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
-                        className="input-field pl-11" maxLength={6} inputMode="numeric" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleSendCode}
-                      disabled={countdown > 0}
-                      className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
-                        countdown > 0
-                          ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                          : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.97]"
-                      }`}
-                    >
-                      {countdown > 0 ? `${countdown}s` : "获取验证码"}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">密码</label>
-                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="请输入密码"
-                        className="input-field pl-11" />
-                    </div>
-                  </div>
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
-                    <span className="text-xs sm:text-sm text-gray-500">记住密码</span>
-                  </label>
-                </>
-              )}
-
-              <button type="submit" disabled={loading}
-                className="btn-primary w-full disabled:opacity-50 group text-base py-3.5">
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    登录中...
-                  </span>
-                ) : (
-                  <>登录<ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" /></>
-                )}
-              </button>
-            </form>
-
-            {mode === "sms" && (
-              <p className="text-center text-[11px] text-gray-400 mt-4">
-                未注册手机号将自动创建账号
-              </p>
-            )}
-
-            {mode === "password" && (
-              <p className="text-center text-xs sm:text-sm text-gray-400 mt-6 sm:mt-8">
-                还没有账号？<Link href="/register" className="text-blue-600 hover:text-blue-700 font-medium ml-1">免费注册</Link>
-              </p>
-            )}
+        {/* ── Right: Login form ── */}
+        <div className="w-full lg:w-[420px] flex-shrink-0 px-6 sm:px-10 py-10 sm:py-12">
+          <div className="mb-8">
+            <h1 className="text-xl font-bold text-gray-900">登录</h1>
+            <p className="text-sm text-gray-400 mt-1">登录 AuroraVision 账号开始创作</p>
           </div>
+
+          {/* Mode tabs */}
+          <div className="flex bg-gray-50 rounded-xl p-1 mb-6">
+            <button
+              onClick={() => setMode("sms")}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                mode === "sms" ? "bg-white text-gray-900 shadow-sm" : "text-gray-400"
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />短信登录
+            </button>
+            <button
+              onClick={() => setMode("password")}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                mode === "password" ? "bg-white text-gray-900 shadow-sm" : "text-gray-400"
+              }`}
+            >
+              <Lock className="w-4 h-4" />密码登录
+            </button>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">手机号</label>
+              <div className="relative">
+                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-300" />
+                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号"
+                  className="input-field pl-11" maxLength={11} />
+              </div>
+            </div>
+
+            {mode === "sms" ? (
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">验证码</label>
+                <div className="flex gap-3">
+                  <div className="relative flex-1">
+                    <MessageSquare className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-300" />
+                    <input type="text" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6位验证码"
+                      className="input-field pl-11" maxLength={6} inputMode="numeric" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSendCode}
+                    disabled={countdown > 0}
+                    className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+                      countdown > 0
+                        ? "bg-gray-50 text-gray-300 cursor-not-allowed"
+                        : "bg-gray-900 text-white hover:bg-gray-800 active:scale-[0.97]"
+                    }`}
+                  >
+                    {countdown > 0 ? `${countdown}s` : "获取验证码"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1.5">密码</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-300" />
+                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="请输入密码"
+                      className="input-field pl-11" />
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)}
+                    className="w-4 h-4 rounded border-gray-300 text-gray-900 focus:ring-gray-500 cursor-pointer" />
+                  <span className="text-xs text-gray-400">记住密码</span>
+                </label>
+              </>
+            )}
+
+            <button type="submit" disabled={loading}
+              className="w-full h-12 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-semibold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 active:scale-[0.98]">
+              {loading ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  登录中...
+                </>
+              ) : (
+                <>登录<ArrowRight className="w-4 h-4" /></>
+              )}
+            </button>
+          </form>
+
+          {mode === "sms" && (
+            <p className="text-center text-[11px] text-gray-300 mt-4">
+              未注册手机号将自动创建账号
+            </p>
+          )}
+
+          <p className="text-center text-xs text-gray-400 mt-8">
+            还没有账号？<Link href="/register" className="text-gray-900 font-semibold ml-1 hover:underline">免费注册</Link>
+          </p>
         </div>
       </div>
     </div>

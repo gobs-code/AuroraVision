@@ -14,10 +14,10 @@
 @layer components {
   .btn-primary {
     @apply inline-flex items-center justify-center px-6 py-3 rounded-2xl font-semibold text-sm text-white
-           bg-gradient-to-r from-violet-600 to-indigo-600 cursor-pointer select-none
-           hover:from-violet-700 hover:to-indigo-700
-           transition-all duration-300 shadow-lg shadow-violet-500/20
-           hover:shadow-xl hover:shadow-violet-500/30
+           bg-gray-900 cursor-pointer select-none
+           hover:bg-gray-800
+           transition-all duration-300 shadow-lg shadow-gray-900/10
+           hover:shadow-xl hover:shadow-gray-900/15
            hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98];
   }
   .btn-secondary {
@@ -43,7 +43,7 @@
   }
   .input-field {
     @apply w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm
-           focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400
+           focus:outline-none focus:ring-2 focus:ring-gray-500/20 focus:border-gray-400
            placeholder:text-gray-400 transition-all duration-200;
   }
   .glass {
@@ -55,8 +55,8 @@
   .badge {
     @apply inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold;
   }
-  .badge-violet {
-    @apply badge bg-violet-50 text-violet-600;
+  .badge-gray {
+    @apply badge bg-gray-100 text-gray-700;
   }
   .badge-emerald {
     @apply badge bg-emerald-50 text-emerald-600;
@@ -101,8 +101,8 @@
 }
 
 @keyframes progress-glow {
-  0%, 100% { box-shadow: 0 0 8px rgba(139, 92, 246, 0.3); }
-  50% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.6); }
+  0%, 100% { box-shadow: 0 0 8px rgba(17, 24, 39, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(17, 24, 39, 0.6); }
 }
 
 @keyframes spin-slow {
@@ -175,7 +175,7 @@ html.in-miniprogram main {
 
 /* ── Premium gradient text ── */
 .gradient-text {
-  background: linear-gradient(135deg, #7c3aed, #4f46e5, #06b6d4);
+  background: linear-gradient(135deg, #111827, #374151, #111827);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

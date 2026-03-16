@@ -129,8 +129,8 @@ function SectionCard({ children, label, icon: Icon, extra, className }: {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           {Icon && (
-            <div className="w-7 h-7 rounded-lg bg-violet-50 flex items-center justify-center">
-              <Icon className="w-3.5 h-3.5 text-violet-500" />
+            <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center">
+              <Icon className="w-3.5 h-3.5 text-gray-600" />
             </div>
           )}
           <h3 className="font-semibold text-sm text-gray-800">{label}</h3>
@@ -477,25 +477,23 @@ function GenerateFormContent() {
 
   return (
     <div className="min-h-screen bg-[#f8f9fc]">
-      {/* ═══ Premium Header ═══ */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700" />
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSIxIiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIi8+PC9zdmc+')] opacity-60" />
-        <div className="relative max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8">
+      {/* ═══ Header ═══ */}
+      <div className="bg-white border-b border-gray-100">
+        <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8">
           <button
             onClick={() => router.push("/generate")}
-            className="flex items-center gap-1.5 text-white/60 hover:text-white transition-colors mb-4 text-sm"
+            className="flex items-center gap-1.5 text-gray-400 hover:text-gray-700 transition-colors mb-4 text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>返回</span>
           </button>
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-gray-900 flex items-center justify-center">
               <SceneIcon className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">{sceneMeta.title}</h1>
-              <p className="text-sm text-white/50 mt-0.5">{sceneMeta.desc}</p>
+              <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">{sceneMeta.title}</h1>
+              <p className="text-sm text-gray-400 mt-0.5">{sceneMeta.desc}</p>
             </div>
           </div>
         </div>
@@ -503,10 +501,10 @@ function GenerateFormContent() {
 
       {/* ═══ Main Content ═══ */}
       <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          {/* ═══ Left Column: Inputs (3 cols) ═══ */}
-          <div className="lg:col-span-3 space-y-5">
+          {/* ═══ Left Column ═══ */}
+          <div className="space-y-5">
 
             {/* ── Multi-modal Input: Link ── */}
             {(activeScene === "product_video" || activeScene === "talking_head") && (
@@ -537,7 +535,7 @@ function GenerateFormContent() {
             {/* ── Image Upload ── */}
             {needsImages && (
               <SectionCard label="商品图片" icon={Camera}
-                extra={<span className="text-[11px] font-medium text-violet-600 bg-violet-50 px-2 py-0.5 rounded-md">{images.length}/5</span>}
+                extra={<span className="text-[11px] font-medium text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">{images.length}/5</span>}
               >
                 {images.length === 0 ? (
                   <div
@@ -545,13 +543,13 @@ function GenerateFormContent() {
                     className={cn(
                       "border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all duration-300",
                       isDragActive
-                        ? "border-violet-400 bg-violet-50/50 scale-[1.01]"
-                        : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/20"
+                        ? "border-gray-400 bg-gray-50/50 scale-[1.01]"
+                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50/20"
                     )}
                   >
                     <input {...getInputProps()} />
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-50 to-indigo-50 flex items-center justify-center mx-auto mb-4">
-                      <Upload className="w-7 h-7 text-violet-400" />
+                    <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
+                      <Upload className="w-7 h-7 text-gray-400" />
                     </div>
                     <p className="font-semibold text-gray-700 text-sm">拖拽或点击上传商品图片</p>
                     <p className="text-xs text-gray-400 mt-1.5">支持 JPG / PNG / WEBP / HEIC，最多 5 张</p>
@@ -559,7 +557,7 @@ function GenerateFormContent() {
                 ) : (
                   <div className="grid grid-cols-5 gap-2.5">
                     {images.map((img, i) => (
-                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group ring-1 ring-gray-100 hover:ring-violet-200 transition-all">
+                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group ring-1 ring-gray-100 hover:ring-gray-300 transition-all">
                         <img src={img.preview} alt="" className="w-full h-full object-cover" />
                         {img.uploading && (
                           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center">
@@ -580,7 +578,7 @@ function GenerateFormContent() {
                       </div>
                     ))}
                     {images.length < 5 && (
-                      <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-violet-300 hover:bg-violet-50/30 transition-all duration-200">
+                      <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-gray-300 hover:bg-gray-50 transition-all duration-200">
                         <input {...getInputProps()} />
                         <Plus className="w-6 h-6 text-gray-300" />
                       </div>
@@ -615,15 +613,15 @@ function GenerateFormContent() {
                 ) : undefined}
               >
                 {analyzing && (
-                  <div className="bg-gradient-to-r from-violet-50 to-indigo-50 rounded-xl p-3.5">
+                  <div className="bg-gray-50 rounded-xl p-3.5">
                     <div className="flex items-center justify-between text-xs mb-2">
-                      <span className="text-violet-600 font-medium flex items-center gap-1.5">
+                      <span className="text-gray-700 font-medium flex items-center gap-1.5">
                         <Sparkles className="w-3 h-3 animate-pulse-soft" />AI 正在识别商品信息...
                       </span>
-                      <span className="text-violet-500 font-semibold">{Math.round(analyzeProgress)}%</span>
+                      <span className="text-gray-600 font-semibold">{Math.round(analyzeProgress)}%</span>
                     </div>
                     <div className="h-1.5 bg-white/80 rounded-full overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full transition-all duration-300" style={{ width: `${analyzeProgress}%` }} />
+                      <div className="h-full bg-gray-900 rounded-full transition-all duration-300" style={{ width: `${analyzeProgress}%` }} />
                     </div>
                   </div>
                 )}
@@ -638,7 +636,7 @@ function GenerateFormContent() {
                     <button
                       key={tag}
                       onClick={() => setSellingPoints(sp => sp + (sp ? "，" : "") + tag + "：")}
-                      className="text-[11px] px-2.5 py-1 rounded-lg bg-gray-50 text-gray-500 hover:bg-violet-50 hover:text-violet-600 transition-colors"
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
                     >
                       + {tag}
                     </button>
@@ -656,7 +654,7 @@ function GenerateFormContent() {
                   <button
                     onClick={generateScript}
                     disabled={scriptGenerating}
-                    className="text-[11px] px-3 py-1.5 rounded-lg bg-gradient-to-r from-violet-500 to-indigo-500 text-white hover:from-violet-600 hover:to-indigo-600 transition-all flex items-center gap-1.5 shadow-sm shadow-violet-500/20"
+                    className="text-[11px] px-3 py-1.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 transition-all flex items-center gap-1.5 shadow-sm"
                   >
                     {scriptGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
                     AI 生成脚本
@@ -676,7 +674,7 @@ function GenerateFormContent() {
                         </div>
                         <button
                           onClick={() => setScriptSegments(prev => prev.map((s, j) => j === i ? { ...s, enabled: !s.enabled, content: s.enabled ? "" : s.content } : s))}
-                          className={cn("w-9 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-violet-500" : "bg-gray-300")}
+                          className={cn("w-9 h-5 rounded-full transition-colors relative", seg.enabled ? "bg-gray-900" : "bg-gray-300")}
                         >
                           <div className={cn("w-4 h-4 rounded-full bg-white absolute top-0.5 transition-all shadow-sm", seg.enabled ? "left-[18px]" : "left-0.5")} />
                         </button>
@@ -730,7 +728,7 @@ function GenerateFormContent() {
                 {/* Clone shots preview */}
                 {cloneAnalyzed && cloneShots.length > 0 && (
                   <SectionCard label="分镜预览" icon={Film}
-                    extra={<span className="badge-violet text-[11px]">{cloneShots.length}个镜头</span>}
+                    extra={<span className="badge-gray text-[11px]">{cloneShots.length}个镜头</span>}
                   >
                     <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
                       {cloneShots.map((shot: any, i: number) => (
@@ -771,7 +769,7 @@ function GenerateFormContent() {
                           </div>
                         ))}
                         {images.length < 5 && (
-                          <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-violet-300 transition-colors">
+                          <div {...getRootProps()} className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-gray-300 transition-colors">
                             <input {...getInputProps()} />
                             <Plus className="w-6 h-6 text-gray-300" />
                           </div>
@@ -786,8 +784,8 @@ function GenerateFormContent() {
                             className={cn(
                               "rounded-xl p-3 text-center transition-all border",
                               cloneSceneStyle === s.name
-                                ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                                : "border-gray-100 hover:border-violet-200 hover:bg-violet-50/30"
+                                ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                                : "border-gray-100 hover:border-gray-300 hover:bg-gray-50"
                             )}>
                             <span className="text-lg">{s.icon}</span>
                             <p className="text-[11px] font-medium mt-1">{s.name}</p>
@@ -799,31 +797,128 @@ function GenerateFormContent() {
                 )}
               </>
             )}
-          </div>
 
-          {/* ═══ Right Column: Config (2 cols) ═══ */}
-          <div className="lg:col-span-2 space-y-5">
-
-            {/* ── Main Image Config ── */}
+            {/* ── Main Image: Style (balanced to left) ── */}
             {activeScene === "main_image" && (
-              <>
-                <SectionCard label="主图风格" icon={Palette}>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {STYLE_PRESETS.map(s => (
-                      <button key={s.name} onClick={() => setStyle(s.name)}
+              <SectionCard label="主图风格" icon={Palette}>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {STYLE_PRESETS.map(s => (
+                    <button key={s.name} onClick={() => setStyle(s.name)}
+                      className={cn(
+                        "rounded-xl p-3.5 transition-all border group",
+                        style === s.name
+                          ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                          : "border-gray-100 hover:border-gray-300 hover:shadow-sm"
+                      )}>
+                      <div className={cn("w-full h-10 rounded-lg bg-gradient-to-r mb-2.5 transition-transform group-hover:scale-[1.02]", s.gradient)} />
+                      <p className="text-xs font-semibold text-gray-700">{s.name}</p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">{s.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </SectionCard>
+            )}
+
+            {/* ── Detail Page: Modules (balanced to left) ── */}
+            {activeScene === "detail_page" && (
+              <SectionCard label="内容模块" icon={Layers}>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {DETAIL_MODULES.map(m => {
+                    const isActive = detailModules.includes(m.key);
+                    return (
+                      <button key={m.key}
+                        onClick={() => setDetailModules(prev =>
+                          isActive ? prev.filter(k => k !== m.key) : [...prev, m.key]
+                        )}
                         className={cn(
-                          "rounded-xl p-3.5 transition-all border group",
-                          style === s.name
-                            ? "border-violet-500 bg-violet-50/50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200 hover:shadow-sm"
+                          "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
+                          isActive
+                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
-                        <div className={cn("w-full h-10 rounded-lg bg-gradient-to-r mb-2.5 transition-transform group-hover:scale-[1.02]", s.gradient)} />
-                        <p className="text-xs font-semibold text-gray-700">{s.name}</p>
-                        <p className="text-[10px] text-gray-400 mt-0.5">{s.desc}</p>
+                        <m.icon className={cn("w-4 h-4", isActive ? "text-gray-700" : "text-gray-400")} />
+                        <span className={cn("text-xs font-medium", isActive ? "text-gray-800" : "text-gray-500")}>{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </SectionCard>
+            )}
+
+            {/* ── Product Video: Mode (balanced to left) ── */}
+            {activeScene === "product_video" && (
+              <SectionCard label="展示模式" icon={Play}>
+                <div className="space-y-2">
+                  {PRODUCT_VIDEO_MODES.map(m => {
+                    const Icon = MODE_ICONS[m.icon] || PlayCircle;
+                    const isActive = productVideoMode === m.key;
+                    return (
+                      <button key={m.key} onClick={() => setProductVideoMode(m.key)}
+                        className={cn(
+                          "w-full flex items-center gap-3 rounded-xl px-4 py-3.5 border transition-all text-left",
+                          isActive
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300 hover:bg-gray-50/50"
+                        )}>
+                        <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center", isActive ? "bg-gray-100" : "bg-gray-50")}>
+                          <Icon className={cn("w-4.5 h-4.5", isActive ? "text-gray-700" : "text-gray-400")} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-700">{m.label}</p>
+                          <p className="text-[11px] text-gray-400">{m.desc}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </SectionCard>
+            )}
+
+            {/* ── Talking Head: Avatar (balanced to left) ── */}
+            {activeScene === "talking_head" && (
+              <>
+                <SectionCard label="数字人形象" icon={Crown}>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {AVATAR_OPTIONS.map(a => (
+                      <button key={a.key} onClick={() => setAvatarType(a.key)}
+                        className={cn(
+                          "rounded-xl px-3.5 py-3 text-left border transition-all",
+                          avatarType === a.key
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
+                        )}>
+                        <p className="text-sm font-medium text-gray-700">{a.label}</p>
+                        <p className="text-[10px] text-gray-400 mt-0.5">{a.desc}</p>
                       </button>
                     ))}
                   </div>
                 </SectionCard>
+                <SectionCard label="展示方式" icon={Camera}>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {PRESENTER_STYLES.map(s => (
+                      <button key={s.value} onClick={() => setPresenterStyle(s.value)}
+                        className={cn(
+                          "rounded-xl px-3 py-3.5 text-center border transition-all",
+                          presenterStyle === s.value
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
+                        )}>
+                        <span className="text-2xl block mb-1">{s.icon}</span>
+                        <p className="text-xs font-medium text-gray-700">{s.label}</p>
+                      </button>
+                    ))}
+                  </div>
+                </SectionCard>
+              </>
+            )}
+          </div>
+
+          {/* ═══ Right Column ═══ */}
+          <div className="space-y-5">
+
+            {/* ── Main Image Config ── */}
+            {activeScene === "main_image" && (
+              <>
                 <SectionCard label="适用平台" icon={Globe}>
                   <div className="grid grid-cols-3 gap-2">
                     {PLATFORM_LIST.map(p => (
@@ -831,8 +926,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center transition-all border",
                           platform === p.name
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{p.name}</p>
                         <p className="text-[10px] text-gray-400 mt-0.5">{p.size}</p>
@@ -849,8 +944,8 @@ function GenerateFormContent() {
                         className={cn(
                           "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
                           qualityCategory === c.key
-                            ? "border-violet-500 bg-violet-50 text-violet-600 shadow-sm"
-                            : "border-gray-100 text-gray-500 hover:border-violet-200 hover:bg-violet-50/30"
+                            ? "border-gray-900 bg-gray-100 text-gray-700 shadow-sm"
+                            : "border-gray-100 text-gray-500 hover:border-gray-300 hover:bg-gray-50"
                         )}>
                         {c.label}
                       </button>
@@ -863,28 +958,6 @@ function GenerateFormContent() {
             {/* ── Detail Page Config ── */}
             {activeScene === "detail_page" && (
               <>
-                <SectionCard label="内容模块" icon={Layers}>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {DETAIL_MODULES.map(m => {
-                      const isActive = detailModules.includes(m.key);
-                      return (
-                        <button key={m.key}
-                          onClick={() => setDetailModules(prev =>
-                            isActive ? prev.filter(k => k !== m.key) : [...prev, m.key]
-                          )}
-                          className={cn(
-                            "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
-                            isActive
-                              ? "border-violet-500 bg-violet-50 shadow-sm"
-                              : "border-gray-100 hover:border-violet-200"
-                          )}>
-                          <m.icon className={cn("w-4 h-4", isActive ? "text-violet-600" : "text-gray-400")} />
-                          <span className={cn("text-xs font-medium", isActive ? "text-violet-700" : "text-gray-500")}>{m.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </SectionCard>
                 <SectionCard label="设计风格" icon={Palette}>
                   <div className="grid grid-cols-2 gap-2.5">
                     {DETAIL_STYLES.map(s => (
@@ -892,8 +965,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3.5 py-3 text-left border transition-all",
                           detailStyle === s.key
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{s.label}</p>
                         <p className="text-[10px] text-gray-400 mt-0.5">{s.desc}</p>
@@ -908,8 +981,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center transition-all border",
                           platform === p.name
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{p.name}</p>
                         <p className="text-[10px] text-gray-400 mt-0.5">{p.size}</p>
@@ -923,31 +996,6 @@ function GenerateFormContent() {
             {/* ── Product Video Config ── */}
             {activeScene === "product_video" && (
               <>
-                <SectionCard label="展示模式" icon={Play}>
-                  <div className="space-y-2">
-                    {PRODUCT_VIDEO_MODES.map(m => {
-                      const Icon = MODE_ICONS[m.icon] || PlayCircle;
-                      const isActive = productVideoMode === m.key;
-                      return (
-                        <button key={m.key} onClick={() => setProductVideoMode(m.key)}
-                          className={cn(
-                            "w-full flex items-center gap-3 rounded-xl px-4 py-3.5 border transition-all text-left",
-                            isActive
-                              ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                              : "border-gray-100 hover:border-violet-200 hover:bg-gray-50/50"
-                          )}>
-                          <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center", isActive ? "bg-violet-100" : "bg-gray-50")}>
-                            <Icon className={cn("w-4.5 h-4.5", isActive ? "text-violet-600" : "text-gray-400")} />
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium text-gray-700">{m.label}</p>
-                            <p className="text-[11px] text-gray-400">{m.desc}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </SectionCard>
                 <SectionCard label="品类优化" icon={Target}>
                   <div className="flex flex-wrap gap-1.5">
                     {CATEGORY_OPTIONS.map(c => (
@@ -955,8 +1003,8 @@ function GenerateFormContent() {
                         className={cn(
                           "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
                           qualityCategory === c.key
-                            ? "border-violet-500 bg-violet-50 text-violet-600 shadow-sm"
-                            : "border-gray-100 text-gray-500 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-100 text-gray-700 shadow-sm"
+                            : "border-gray-100 text-gray-500 hover:border-gray-300"
                         )}>
                         {c.label}
                       </button>
@@ -970,8 +1018,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3 py-3.5 text-center border transition-all",
                           videoDuration === d.v
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xl font-bold text-gray-700">{d.l}</p>
                         <p className="text-[10px] text-gray-400 mt-0.5">{d.d}</p>
@@ -986,8 +1034,8 @@ function GenerateFormContent() {
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
                           voiceOption === v.value
-                            ? "border-violet-500 bg-violet-50 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <span className="text-lg">{v.icon}</span>
                         <span className="text-xs font-medium text-gray-700">{v.label}</span>
@@ -1002,8 +1050,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center border transition-all",
                           videoPlatform === p.key
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-semibold">{p.label}</p>
                         <p className="text-[10px] text-gray-400 mt-0.5">{p.ratio}</p>
@@ -1017,38 +1065,6 @@ function GenerateFormContent() {
             {/* ── Talking Head Config ── */}
             {activeScene === "talking_head" && (
               <>
-                <SectionCard label="数字人形象" icon={Crown}>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {AVATAR_OPTIONS.map(a => (
-                      <button key={a.key} onClick={() => setAvatarType(a.key)}
-                        className={cn(
-                          "rounded-xl px-3.5 py-3 text-left border transition-all",
-                          avatarType === a.key
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
-                        )}>
-                        <p className="text-sm font-medium text-gray-700">{a.label}</p>
-                        <p className="text-[10px] text-gray-400 mt-0.5">{a.desc}</p>
-                      </button>
-                    ))}
-                  </div>
-                </SectionCard>
-                <SectionCard label="展示方式" icon={Camera}>
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {PRESENTER_STYLES.map(s => (
-                      <button key={s.value} onClick={() => setPresenterStyle(s.value)}
-                        className={cn(
-                          "rounded-xl px-3 py-3.5 text-center border transition-all",
-                          presenterStyle === s.value
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
-                        )}>
-                        <span className="text-2xl block mb-1">{s.icon}</span>
-                        <p className="text-xs font-medium text-gray-700">{s.label}</p>
-                      </button>
-                    ))}
-                  </div>
-                </SectionCard>
                 <SectionCard label="情感语调" icon={Mic}>
                   <div className="flex flex-wrap gap-1.5">
                     {EMOTION_OPTIONS.map(e => (
@@ -1056,8 +1072,8 @@ function GenerateFormContent() {
                         className={cn(
                           "text-[11px] px-3 py-1.5 rounded-lg border transition-all",
                           voiceEmotion === e.key
-                            ? "border-violet-500 bg-violet-50 text-violet-600 shadow-sm"
-                            : "border-gray-100 text-gray-500 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-100 text-gray-700 shadow-sm"
+                            : "border-gray-100 text-gray-500 hover:border-gray-300"
                         )}>
                         {e.label}
                         <span className="text-gray-400 ml-1">{e.desc}</span>
@@ -1072,8 +1088,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center border transition-all",
                           targetLanguage === l.key
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-medium">{l.label}</p>
                       </button>
@@ -1087,8 +1103,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3 py-3.5 text-center border transition-all",
                           videoDuration === d.v
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xl font-bold text-gray-700">{d.l}</p>
                         <p className="text-[10px] text-gray-400 mt-0.5">{d.d}</p>
@@ -1103,8 +1119,8 @@ function GenerateFormContent() {
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
                           voiceOption === v.value
-                            ? "border-violet-500 bg-violet-50 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <span className="text-lg">{v.icon}</span>
                         <span className="text-xs font-medium text-gray-700">{v.label}</span>
@@ -1125,8 +1141,8 @@ function GenerateFormContent() {
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3.5 py-3 border transition-all",
                           voiceOption === v.value
-                            ? "border-violet-500 bg-violet-50 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <span className="text-lg">{v.icon}</span>
                         <span className="text-xs font-medium text-gray-700">{v.label}</span>
@@ -1141,8 +1157,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-2.5 py-2.5 text-center border transition-all",
                           targetLanguage === l.key
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xs font-medium">{l.label}</p>
                       </button>
@@ -1156,8 +1172,8 @@ function GenerateFormContent() {
                         className={cn(
                           "rounded-xl px-3 py-3.5 text-center border transition-all",
                           videoDuration === d.v
-                            ? "border-violet-500 bg-violet-50 ring-1 ring-violet-500/30 shadow-sm"
-                            : "border-gray-100 hover:border-violet-200"
+                            ? "border-gray-900 bg-gray-50 ring-1 ring-gray-900/10 shadow-sm"
+                            : "border-gray-100 hover:border-gray-300"
                         )}>
                         <p className="text-xl font-bold text-gray-700">{d.l}</p>
                         <p className="text-[10px] text-gray-400 mt-0.5">{d.d}</p>
@@ -1179,10 +1195,10 @@ function GenerateFormContent() {
                   disabled={!cloneAnalyzed || generating}
                   className={cn(
                     "w-full py-3.5 rounded-2xl font-semibold text-base text-white",
-                    "bg-gradient-to-r from-violet-600 to-indigo-600 cursor-pointer",
-                    "hover:from-violet-700 hover:to-indigo-700",
-                    "transition-all duration-300 shadow-lg shadow-violet-500/25",
-                    "hover:shadow-xl hover:shadow-violet-500/35 hover:-translate-y-0.5",
+                    "bg-gray-900 cursor-pointer",
+                    "hover:bg-gray-800",
+                    "transition-all duration-300 shadow-lg shadow-gray-900/15",
+                    "hover:shadow-xl hover:shadow-gray-900/25 hover:-translate-y-0.5",
                     "active:translate-y-0 active:scale-[0.98]",
                     "flex items-center justify-center gap-2",
                     (!cloneAnalyzed || generating) && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-lg"
@@ -1200,10 +1216,10 @@ function GenerateFormContent() {
                   disabled={!canGenerate}
                   className={cn(
                     "w-full py-3.5 rounded-2xl font-semibold text-base text-white",
-                    "bg-gradient-to-r from-violet-600 to-indigo-600 cursor-pointer",
-                    "hover:from-violet-700 hover:to-indigo-700",
-                    "transition-all duration-300 shadow-lg shadow-violet-500/25",
-                    "hover:shadow-xl hover:shadow-violet-500/35 hover:-translate-y-0.5",
+                    "bg-gray-900 cursor-pointer",
+                    "hover:bg-gray-800",
+                    "transition-all duration-300 shadow-lg shadow-gray-900/15",
+                    "hover:shadow-xl hover:shadow-gray-900/25 hover:-translate-y-0.5",
                     "active:translate-y-0 active:scale-[0.98]",
                     "flex items-center justify-center gap-2",
                     !canGenerate && "opacity-50 cursor-not-allowed hover:translate-y-0 hover:shadow-lg"
@@ -1225,7 +1241,7 @@ function GenerateFormContent() {
                 </span>
                 {user && (
                   <span className="text-[11px] text-gray-400">
-                    余额 <span className="font-semibold text-violet-600">{user.credits}</span> 积分
+                    余额 <span className="font-semibold text-gray-700">{user.credits}</span> 积分
                   </span>
                 )}
               </div>
@@ -1267,7 +1283,7 @@ export default function GenerateFormPage() {
     <Suspense fallback={
       <div className="min-h-screen bg-[#f8f9fc] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-violet-500" />
+          <Loader2 className="w-8 h-8 animate-spin text-gray-600" />
           <p className="text-sm text-gray-400">加载中...</p>
         </div>
       </div>
