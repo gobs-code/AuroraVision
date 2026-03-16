@@ -110,7 +110,13 @@ export default function GeneratePage() {
               return (
                 <button
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => {
+                    if (tab.key === "main_image" || tab.key === "detail_page") {
+                      navigateToForm(tab.key);
+                    } else {
+                      setActiveTab(tab.key);
+                    }
+                  }}
                   className={cn(
                     "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200",
                     isActive
