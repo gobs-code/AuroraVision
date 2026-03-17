@@ -481,18 +481,18 @@ export default function ResultPage() {
                         {mainImages.length > 1 && (
                           <>
                             <button onClick={() => navigateImage(-1)}
-                              className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all hover:scale-105">
+                              className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:scale-105">
                               <ChevronLeft className="w-5 h-5 text-gray-700" />
                             </button>
                             <button onClick={() => navigateImage(1)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all hover:scale-105">
+                              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:scale-105">
                               <ChevronRight className="w-5 h-5 text-gray-700" />
                             </button>
                           </>
                         )}
                         {/* Zoom button */}
                         <button onClick={() => setLightboxOpen(true)}
-                          className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all hover:scale-105">
+                          className="absolute top-3 right-3 w-10 h-10 rounded-xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:scale-105">
                           <ZoomIn className="w-5 h-5 text-gray-700" />
                         </button>
                       </div>
@@ -526,7 +526,7 @@ export default function ResultPage() {
 
                   {/* Thumbnails grid */}
                   <div className="card-elevated p-3">
-                    <div className="grid grid-cols-6 lg:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2">
                       {mainImages.map((img: MainImageResult, i: number) => (
                         <button key={i} onClick={() => setSelectedImage(i)}
                           className={cn(

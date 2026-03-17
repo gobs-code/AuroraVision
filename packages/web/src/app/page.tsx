@@ -9,8 +9,8 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-aurora-gradient-soft" />
-        <div className="absolute top-20 left-10 w-72 h-72 bg-gray-300/20 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-cyan-300/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "3s" }} />
+        <div className="absolute top-20 left-10 w-48 sm:w-72 h-48 sm:h-72 bg-gray-300/20 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-10 right-10 w-64 sm:w-96 h-64 sm:h-96 bg-cyan-300/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "3s" }} />
         <div className="relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-16 sm:py-24 md:py-32 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-xs sm:text-sm text-gray-700 font-medium mb-6 sm:mb-8 shadow-sm">
             <Sparkles className="w-4 h-4" />
@@ -138,7 +138,7 @@ export default function HomePage() {
               </div>
               <p className="text-sm text-gray-500 max-w-xs">AI 驱动的电商视觉内容生成平台，让每一件商品都拥有专业级视觉表现</p>
             </div>
-            <div className="flex gap-10 text-sm">
+            <div className="flex gap-6 sm:gap-10 text-sm">
               <div>
                 <h4 className="text-white font-semibold mb-3">产品</h4>
                 <div className="space-y-2">

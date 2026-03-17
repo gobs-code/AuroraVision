@@ -105,7 +105,7 @@ export default function HistoryPage() {
       </div>
 
       {/* Type filter tabs */}
-      <div className="flex gap-1.5 mb-6 p-1 bg-gray-100 rounded-xl w-fit">
+      <div className="flex gap-1.5 mb-6 p-1 bg-gray-100 rounded-xl w-fit max-w-full overflow-x-auto no-scrollbar">
         {TYPE_TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
