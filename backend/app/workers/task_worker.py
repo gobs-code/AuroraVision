@@ -2,6 +2,10 @@
 Async task worker for background generation jobs.
 Supports incremental result delivery: each image is saved to DB as soon as it's generated,
 so the frontend can show results progressively via polling.
+
+支持两种模式:
+1. Agent Pipeline (USE_AGENT_PIPELINE=True): Director→Asset→Critic 闭环
+2. 原有线性模式 (USE_AGENT_PIPELINE=False): 直接调用 generate_*
 """
 import asyncio
 import logging
@@ -137,53 +141,93 @@ async def run_generation(
             await ws_manager.send_progress(task_id, {"progress": progress, "message": message})
 
     try:
-        # ── Step 1: 分析商品（所有任务的共享依赖） ──
-        await progress_callback(5, "正在分析商品...")
-        product_info = await provider.understand_product(image_urls, selling_points)
-        await progress_callback(15, "商品分析完成，开始并行生成...")
+        settings = get_settings()
 
-        # ── Step 2: 三路并行生成 ──
-        parallel_tasks = []
+        # ══════════════════════════════════════════════════════
+        #  模式选择: Agent Pipeline vs 原有线性模式
+        # ══════════════════════════════════════════════════════
 
-        if "main_image" in output_types:
-            async def _gen_main():
-                images, _ = await generate_main_images(
-                    provider, task_id, image_urls, selling_points,
-                    style, platform, progress_callback,
-                    save_partial_fn=save_partial,
-                    product_info=product_info,  # 复用已分析的商品信息
-                )
-                return ("main_images", images)
-            parallel_tasks.append(_gen_main())
+        if settings.USE_AGENT_PIPELINE:
+            # ── Agent Pipeline: Director→Asset→Critic 闭环 ──
+            from app.agents.pipeline import run_pipeline
 
-        if "detail_page" in output_types:
-            async def _gen_detail():
-                pages = await generate_detail_pages(
-                    provider, task_id, product_info, selling_points,
-                    progress_callback,
-                    detail_modules=detail_modules, detail_style=detail_style,
-                    image_urls=image_urls,
-                    save_partial_fn=save_partial,  # 新参数：增量存储回调
-                )
-                return ("detail_pages", pages)
-            parallel_tasks.append(_gen_detail())
+            logger.warning(f"[WORKER] Using Agent Pipeline for task={task_id}")
 
-        if "video" in output_types:
-            async def _gen_video():
-                video_result = await generate_video(
-                    provider, task_id, product_info,
-                    [],  # 不再依赖主图 clean_url，直接用上传原图
-                    progress_callback,
-                    uploaded_image_urls=image_urls,
-                    save_partial_fn=save_partial,
-                    video_style=video_style,
-                    video_duration=video_duration,
-                )
-                return ("video", video_result)
-            parallel_tasks.append(_gen_video())
+            # 获取 user_id
+            user_id = ""
+            async with async_session() as db:
+                result = await db.execute(select(Task).where(Task.id == task_id))
+                task_record = result.scalar_one_or_none()
+                if task_record:
+                    user_id = task_record.user_id or ""
 
-        # 并行执行，任何一个失败不影响其他
-        gather_results = await asyncio.gather(*parallel_tasks, return_exceptions=True)
+            images, product_info = await run_pipeline(
+                task_id=task_id,
+                image_urls=image_urls,
+                selling_points=selling_points,
+                style=style,
+                platform=platform,
+                output_types=output_types,
+                progress_callback=progress_callback,
+                save_partial_fn=save_partial,
+                user_id=user_id,
+                detail_modules=detail_modules,
+                detail_style=detail_style,
+                video_style=video_style,
+                video_duration=video_duration,
+            )
+
+            # Pipeline 已处理所有 output_types，无需额外 gather
+            gather_results = []
+
+        else:
+            # ── 原有线性模式（向后兼容） ──
+            logger.warning(f"[WORKER] Using legacy linear mode for task={task_id}")
+
+            await progress_callback(5, "正在分析商品...")
+            product_info = await provider.understand_product(image_urls, selling_points)
+            await progress_callback(15, "商品分析完成，开始并行生成...")
+
+            parallel_tasks = []
+
+            if "main_image" in output_types:
+                async def _gen_main():
+                    images, _ = await generate_main_images(
+                        provider, task_id, image_urls, selling_points,
+                        style, platform, progress_callback,
+                        save_partial_fn=save_partial,
+                        product_info=product_info,
+                    )
+                    return ("main_images", images)
+                parallel_tasks.append(_gen_main())
+
+            if "detail_page" in output_types:
+                async def _gen_detail():
+                    pages = await generate_detail_pages(
+                        provider, task_id, product_info, selling_points,
+                        progress_callback,
+                        detail_modules=detail_modules, detail_style=detail_style,
+                        image_urls=image_urls,
+                        save_partial_fn=save_partial,
+                    )
+                    return ("detail_pages", pages)
+                parallel_tasks.append(_gen_detail())
+
+            if "video" in output_types:
+                async def _gen_video():
+                    video_result = await generate_video(
+                        provider, task_id, product_info,
+                        [],
+                        progress_callback,
+                        uploaded_image_urls=image_urls,
+                        save_partial_fn=save_partial,
+                        video_style=video_style,
+                        video_duration=video_duration,
+                    )
+                    return ("video", video_result)
+                parallel_tasks.append(_gen_video())
+
+            gather_results = await asyncio.gather(*parallel_tasks, return_exceptions=True)
 
         # ── Step 3: 汇总最终结果 ──
         # 从 DB 读取最新的 results（因为增量写入已经更新过了）

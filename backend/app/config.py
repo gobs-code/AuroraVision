@@ -61,6 +61,11 @@ class Settings(BaseSettings):
     CRITIC_MAX_RETRY: int = 2                   # 每张图最大重试次数
     CRITIC_ENABLE_VL: bool = True               # 是否启用 Qwen-VL 语义评分（关闭可省钱）
 
+    # ── Agent Pipeline 多智能体配置 ──
+    USE_AGENT_PIPELINE: bool = True             # 启用 Agent 管线（Director→Asset→Critic 闭环）
+    PIPELINE_MAX_ROUNDS: int = 2                # 闭环最大轮数
+    MEMORY_MIN_SCORE: float = 0.8               # 记入记忆的最低分数
+
     class Config:
         env_file = ".env"
         extra = "allow"

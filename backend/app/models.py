@@ -58,3 +58,23 @@ class CreditLog(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="credit_logs")
+
+
+class GenerationRecord(Base):
+    """审美自进化记忆：记录每张生成图的 prompt + 评分，供 MemoryAgent 学习。"""
+    __tablename__ = "generation_records"
+
+    id = Column(String, primary_key=True, default=generate_uuid)
+    task_id = Column(String, nullable=False, index=True)
+    user_id = Column(String, nullable=True)
+    category = Column(String(50), default="", index=True)      # 品类
+    style = Column(String(50), default="", index=True)          # 风格
+    platform = Column(String(50), default="")                   # 平台
+    scheme_index = Column(Integer, default=0)                   # 方案序号
+    prompt_used = Column(Text, default="")                      # 使用的 prompt
+    score = Column(Float, default=0.0, index=True)              # 综合评分
+    pixel_score = Column(Float, default=0.0)                    # 像素评分
+    vl_score = Column(Float, default=0.0)                       # VL 语义评分
+    retry_count = Column(Integer, default=0)                    # 重试次数
+    generation_time_ms = Column(Integer, default=0)             # 生成耗时(ms)
+    created_at = Column(DateTime, default=datetime.utcnow)
