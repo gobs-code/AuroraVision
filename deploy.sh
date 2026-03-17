@@ -56,8 +56,8 @@ fail()  { echo -e "${RED}[FAIL]${NC}  $*"; exit 1; }
 step()  { echo -e "\n${BOLD}━━━ $* ━━━${NC}\n"; }
 
 echo ""
-echo -e "${BOLD}    ✦ AuroraVision 一键部署${NC}"
-echo -e "    电商视觉内容 AI 生成平台"
+echo -e "${BOLD}    ✦ AuroraVision v0.2 一键部署${NC}"
+echo -e "    电商视觉内容 AI 生成平台 · Aurora Engine 多智能体系统"
 echo ""
 
 # =================== 1. 拉取最新代码（最先执行） ===================
@@ -362,6 +362,37 @@ conn.close()
 " 2>/dev/null || warn "迁移命令执行失败: $COL_NAME"
   done
 
+  # ── 创建 generation_records 表（审美自进化记忆） ──
+  info "检查 generation_records 表..."
+  docker exec "$BACKEND_CONTAINER" python -c "
+import sqlite3
+conn = sqlite3.connect('./data/auroravision.db')
+cursor = conn.cursor()
+cursor.execute('''
+CREATE TABLE IF NOT EXISTS generation_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id VARCHAR(50),
+    user_id VARCHAR(50),
+    category VARCHAR(50),
+    style VARCHAR(50),
+    platform VARCHAR(50),
+    scheme_index INTEGER DEFAULT 0,
+    prompt_used TEXT,
+    score FLOAT DEFAULT 0.0,
+    pixel_score FLOAT DEFAULT 0.0,
+    vl_score FLOAT DEFAULT 0.0,
+    retry_count INTEGER DEFAULT 0,
+    generation_time_ms INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+''')
+cursor.execute('CREATE INDEX IF NOT EXISTS idx_gen_records_score ON generation_records(score)')
+cursor.execute('CREATE INDEX IF NOT EXISTS idx_gen_records_category ON generation_records(category, style)')
+conn.commit()
+print('  = generation_records 表已就绪')
+conn.close()
+" 2>/dev/null || warn "generation_records 表创建失败"
+
   ok "数据库迁移完成"
 else
   warn "未找到后端容器，跳过数据库迁移"
@@ -388,6 +419,11 @@ if [ -n "$BACKEND_CONTAINER" ]; then
     printf "    dashscope:  "; python -c "import dashscope; print(dashscope.__version__)" 2>/dev/null || echo "未安装!"
     printf "    google-genai:"; python -c "import google.genai; print(\" OK\")" 2>/dev/null || echo " 未安装!"
     printf "    yt-dlp(py): "; python -c "import yt_dlp; print(yt_dlp.version.__version__)" 2>/dev/null || echo "未安装!"
+    echo ""
+    echo "  Aurora Engine 智能体模块:"
+    printf "    agents:     "; python -c "from app.agents import run_pipeline; print(\"OK\")" 2>/dev/null || echo "未加载!"
+    printf "    prompt_eng: "; python -c "from app.services.prompt_engine import prompt_engine; print(\"OK\")" 2>/dev/null || echo "未加载!"
+    printf "    critic:     "; python -c "from app.services.quality_critic import quality_critic; print(\"OK\")" 2>/dev/null || echo "未加载!"
   ' 2>/dev/null || warn "依赖验证失败"
 
   ok "依赖验证完成"
@@ -422,7 +458,7 @@ fi
 echo ""
 echo -e "${GREEN}╔══════════════════════════════════════════════╗${NC}"
 echo -e "${GREEN}║                                              ║${NC}"
-echo -e "${GREEN}║     ✦ AuroraVision 部署完成！                ║${NC}"
+echo -e "${GREEN}║   ✦ AuroraVision v0.2 部署完成！             ║${NC}"
 echo -e "${GREEN}║                                              ║${NC}"
 echo -e "${GREEN}╚══════════════════════════════════════════════╝${NC}"
 echo ""
