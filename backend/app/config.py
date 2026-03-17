@@ -28,10 +28,12 @@ class Settings(BaseSettings):
     QWEN_TEXT_MODEL: str = "qwen-max"
     WANX_MODEL: str = "wanx-v1"
 
-    # ── 火山引擎即梦 (Volcengine Jimeng) ──
-    # 视频生成: jimeng_ti2v_v30_pro / 图生图: jimeng_t2i_v40
+    # ── 火山引擎 (Volcengine) ──
+    # 视频生成 (CV API, V4签名): jimeng_ti2v_v30_pro
     VOLCENGINE_ACCESS_KEY_ID: str = ""
     VOLCENGINE_SECRET_ACCESS_KEY: str = ""
+    # 图生图 (Ark API v3, Bearer Token): doubao-seedream-4-0-i2i
+    ARK_API_KEY: str = ""
 
     # WeChat Mini Program
     WX_APPID: str = ""
