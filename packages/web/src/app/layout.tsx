@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { MiniProgramBridge } from "@/components/MiniProgramBridge";
+import { ActiveTaskGuard } from "@/components/ActiveTaskGuard";
 import { Toaster } from "react-hot-toast";
 
 export const viewport: Viewport = {
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN">
       <body>
         <MiniProgramBridge />
+        <ActiveTaskGuard />
         <Header />
         <main className="min-h-[calc(100vh-64px)]">{children}</main>
         <Toaster position="top-center" toastOptions={{

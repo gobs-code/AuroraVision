@@ -319,13 +319,13 @@ export default function ResultPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pt-6 pb-12">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 sm:pb-12">
         {/* ═══════════════════════════════════════════════════
             Progress Section — Premium animated progress
             ═══════════════════════════════════════════════════ */}
         {isProcessing && (
           <div className="mb-8 animate-fade-in">
-            <div className="card-elevated p-6 sm:p-8">
+            <div className="card-elevated p-4 sm:p-6 md:p-8">
               {/* Step indicators — connected timeline */}
               <div className="flex items-center mb-6">
                 {[
@@ -341,7 +341,7 @@ export default function ResultPage() {
                     <div key={i} className="flex items-center flex-1 last:flex-none">
                       <div className="flex flex-col items-center">
                         <div className={cn(
-                          "w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold transition-all duration-500",
+                          "w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center text-[10px] sm:text-xs font-bold transition-all duration-500",
                           isActive ? "bg-violet-600 text-white scale-105" :
                           isCurrent ? "bg-gray-100 text-gray-600 animate-pulse-soft" :
                           "bg-gray-50 text-gray-300 border border-gray-100"
@@ -409,13 +409,13 @@ export default function ResultPage() {
         {/* ═══════════════════════════════════════════════════
             Tab Navigation — Pill-style tabs
             ═══════════════════════════════════════════════════ */}
-        <div className="flex gap-1.5 mb-6 p-1 bg-gray-100/80 rounded-2xl w-fit">
+        <div className="flex gap-1 sm:gap-1.5 mb-4 sm:mb-6 p-1 bg-gray-100/80 rounded-xl sm:rounded-2xl w-full sm:w-fit overflow-x-auto no-scrollbar">
           {TABS.map(({ key, label, icon: Icon, count }) => {
             const isActive = activeTab === key;
             return (
               <button key={key} onClick={() => setActiveTab(key)}
                 className={cn(
-                  "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all duration-300",
+                  "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 whitespace-nowrap flex-1 sm:flex-none justify-center sm:justify-start",
                   isActive
                     ? "bg-white text-gray-900 shadow-sm shadow-gray-200/50"
                     : "text-gray-400 hover:text-gray-600"
@@ -460,13 +460,13 @@ export default function ResultPage() {
                   <span className="text-xs text-gray-400 ml-2">AI 正在为您创作 6 套方案</span>
                 </div>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
                 {[0,1,2,3,4,5].map(i => <SkeletonCard key={i} index={i} />)}
               </div>
             </div>
           ) : (
             <div className="animate-fade-in">
-              <div className="flex flex-col lg:flex-row gap-6">
+              <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
                 {/* ── Large Preview ── */}
                 <div className="flex-1 min-w-0">
                   <div className="card-elevated overflow-hidden">
@@ -505,9 +505,9 @@ export default function ResultPage() {
                 </div>
 
                 {/* ── Right Panel: Info + Thumbnails ── */}
-                <div className="lg:w-80 flex flex-col gap-4">
+                <div className="lg:w-80 flex flex-col gap-3 sm:gap-4">
                   {/* Scheme info card */}
-                  <div className="card-elevated p-5">
+                  <div className="card-elevated p-4 sm:p-5">
                     <div className="flex items-center gap-2 mb-3">
                       <span className="badge-gray text-[11px]">方案 {selectedImage + 1}</span>
                       <span className="text-xs text-gray-300">{mainImages[selectedImage]?.style}</span>
@@ -788,8 +788,19 @@ export default function ResultPage() {
       {/* ═══════════════════════════════════════════════════
           Bottom Bar — Mobile-optimized actions
           ═══════════════════════════════════════════════════ */}
-      {isSuccess && totalCount > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 sm:hidden glass-card border-t border-gray-100/60 px-4 py-3 safe-area-pb">
+      {/* Mobile bottom bar — shown during processing (with progress) and on success (with actions) */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 sm:hidden glass-card border-t border-gray-100/60 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        {isProcessing && (
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-full bg-violet-600 rounded-full transition-all duration-700" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+            <span className="text-xs font-medium text-gray-500 whitespace-nowrap">{progress}% 生成中</span>
+          </div>
+        )}
+        {isSuccess && totalCount > 0 && (
           <div className="flex gap-2">
             <Link href="/generate" className="btn-secondary flex-1 text-sm py-2.5 justify-center rounded-xl">
               <RotateCw className="w-4 h-4 mr-1.5" />继续生成
@@ -800,8 +811,13 @@ export default function ResultPage() {
               保存到相册
             </button>
           </div>
-        </div>
-      )}
+        )}
+        {isFailed && (
+          <Link href="/generate" className="btn-primary w-full text-sm py-2.5 justify-center rounded-xl">
+            <RotateCw className="w-4 h-4 mr-1.5" />重新生成
+          </Link>
+        )}
+      </div>
 
       {/* ═══════════════════════════════════════════════════
           Lightbox
