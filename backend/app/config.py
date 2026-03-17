@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     DEFAULT_CREDITS: int = 50000
     GENERATE_COST: int = 15
 
+    # ── Quality Critic 质检配置 ──
+    CRITIC_QUALITY_THRESHOLD: float = 0.65      # 默认质量阈值
+    CRITIC_HIGH_BAR_THRESHOLD: float = 0.75     # 高端品类质量阈值 (美妆/珠宝/轻奢)
+    CRITIC_MAX_RETRY: int = 2                   # 每张图最大重试次数
+    CRITIC_ENABLE_VL: bool = True               # 是否启用 Qwen-VL 语义评分（关闭可省钱）
+
     class Config:
         env_file = ".env"
         extra = "allow"

@@ -4,6 +4,7 @@ import asyncio
 import logging
 from typing import Optional, Callable
 from app.services.ai_provider import AIProvider
+from app.services.prompt_engine import prompt_engine
 from app.config import get_settings
 
 logger = logging.getLogger("video_gen")
@@ -348,6 +349,57 @@ def _build_oral_broadcast_prompt(product_info: dict, video_duration: int = 30) -
     return prompt
 
 
+async def _generate_dynamic_video_prompt(
+    product_info: dict,
+    video_style: str,
+    video_duration: int,
+) -> Optional[str]:
+    """
+    用 Qwen-Max + PromptEngine 动态生成视频 prompt。
+    如果失败，返回 None，由调用方回退到硬编码模板。
+    """
+    try:
+        from dashscope import Generation
+
+        system_prompt = prompt_engine.build_video_system_prompt(
+            product_info=product_info,
+            video_style=video_style,
+            video_duration=video_duration,
+        )
+
+        response = await asyncio.to_thread(
+            Generation.call,
+            model="qwen-max",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": (
+                    f"Generate a detailed video prompt for this {product_info.get('category', 'product')}. "
+                    f"Style: {video_style}, Duration: {video_duration}s. "
+                    "Output ONLY the prompt text."
+                )},
+            ],
+        )
+
+        if response and response.output:
+            text = response.output.get("text", "")
+            if not text:
+                choices = response.output.get("choices", [])
+                if choices:
+                    text = choices[0].get("message", {}).get("content", "")
+            if text and len(text) > 50:
+                logger.info(
+                    f"[VIDEO_GEN] Dynamic prompt generated ({len(text)} chars): "
+                    f"{text[:100]}..."
+                )
+                return text
+
+        logger.warning("[VIDEO_GEN] Dynamic prompt empty, falling back to template")
+        return None
+    except Exception as e:
+        logger.warning(f"[VIDEO_GEN] Dynamic prompt generation failed: {e}")
+        return None
+
+
 async def generate_video(
     provider: AIProvider,
     task_id: str,
@@ -402,16 +454,24 @@ async def generate_video(
             "video_url": "",
         }
 
-    # Build video prompt based on style
-    if video_style == "presenter":
-        video_prompt = _build_presenter_prompt(product_info, video_duration=video_duration)
-        logger.info(f"[VIDEO_GEN] Using PRESENTER style prompt, duration={video_duration}s, length={len(video_prompt)}")
-    elif video_style == "oral_broadcast":
-        video_prompt = _build_oral_broadcast_prompt(product_info, video_duration=video_duration)
-        logger.info(f"[VIDEO_GEN] Using ORAL_BROADCAST style prompt, duration={video_duration}s, length={len(video_prompt)}")
+    # Build video prompt: 先尝试 Qwen-Max 动态生成，失败则回退硬编码模板
+    video_prompt = await _generate_dynamic_video_prompt(
+        product_info, video_style, video_duration
+    )
+
+    if not video_prompt:
+        # 回退到硬编码模板
+        if video_style == "presenter":
+            video_prompt = _build_presenter_prompt(product_info, video_duration=video_duration)
+            logger.info(f"[VIDEO_GEN] Using PRESENTER template, duration={video_duration}s")
+        elif video_style == "oral_broadcast":
+            video_prompt = _build_oral_broadcast_prompt(product_info, video_duration=video_duration)
+            logger.info(f"[VIDEO_GEN] Using ORAL_BROADCAST template, duration={video_duration}s")
+        else:
+            video_prompt = _build_cinematic_prompt(product_info, video_duration=video_duration)
+            logger.info(f"[VIDEO_GEN] Using PRODUCT template, duration={video_duration}s")
     else:
-        video_prompt = _build_cinematic_prompt(product_info, video_duration=video_duration)
-        logger.info(f"[VIDEO_GEN] Using PRODUCT style prompt, duration={video_duration}s, length={len(video_prompt)}")
+        logger.info(f"[VIDEO_GEN] Using DYNAMIC prompt from Qwen-Max, duration={video_duration}s, length={len(video_prompt)}")
 
     if progress_callback:
         await progress_callback(88, "正在用 AI 生成电影级视频...")
