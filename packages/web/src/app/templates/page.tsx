@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkles, ArrowRight, Palette, TrendingUp, Crown, Heart, Zap, Leaf, Video, Play, Film, Mic, ShoppingBag, Unbox } from "lucide-react";
+import { Sparkles, ArrowRight, Palette, TrendingUp, Crown, Heart, Zap, Leaf, Video, Play, Film, Mic, ShoppingBag, PackageOpen } from "lucide-react";
 
 /* ═══ Video Templates ═══ */
 const VIDEO_TEMPLATES = [
