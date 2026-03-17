@@ -24,7 +24,7 @@ logger = logging.getLogger("volcengine_image")
 
 # ── Ark API 配置 ──
 ARK_API_URL = "https://ark.cn-beijing.volces.com/api/v3/images/generations"
-ARK_MODEL = "doubao-seedream-4-0-i2i-250708"
+ARK_MODEL = "doubao-seedream-4-0-250828"
 
 # 尺寸映射 (宽x高 → Ark size 字符串)
 SIZE_MAP = {
