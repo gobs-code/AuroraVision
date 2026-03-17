@@ -14,8 +14,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "AuroraVision",
-  description: "上传商品图片，AI 一键生成电商主图、详情页、短视频",
+  title: "AuroraVision - AI 商品视频生成平台",
+  description: "上传商品图片，AI 一键生成商品短视频、电商主图、详情页",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

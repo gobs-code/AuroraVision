@@ -18,7 +18,7 @@ export default function ResultPage() {
   const router = useRouter();
   const [task, setTask] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<Tab>("main_image");
+  const [activeTab, setActiveTab] = useState<Tab>("video");
   const [selectedImage, setSelectedImage] = useState(0);
   const wsRef = useRef<WebSocket | null>(null);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
@@ -102,9 +102,9 @@ export default function ResultPage() {
   const videoResult = task.results?.video;
 
   const TABS = [
+    { key: "video" as Tab, label: "视频", icon: Video, count: videoResult ? 1 : 0 },
     { key: "main_image" as Tab, label: "主图", icon: Image, count: mainImages.length },
     { key: "detail_page" as Tab, label: "详情页", icon: FileText, count: detailPages.length },
-    { key: "video" as Tab, label: "视频", icon: Video, count: videoResult ? 1 : 0 },
   ];
 
   return (

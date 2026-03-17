@@ -88,6 +88,48 @@
         </view>
       </view>
 
+      <!-- ═══ 视频区域 ═══ -->
+      <view wx:if="{{videoUrl || outputType === 'video'}}" class="section fade-in-up">
+        <view class="section-header">
+          <view class="section-icon-wrap section-icon-video">
+            <text class="section-icon">🎬</text>
+          </view>
+          <view class="section-info">
+            <text class="section-title">产品视频</text>
+            <text class="section-count">{{videoUrl ? 'AI 自动生成 · 点击播放' : videoStepText}}</text>
+          </view>
+        </view>
+        <view wx:if="{{videoUrl}}" class="video-wrap">
+          <video src="{{videoUrl}}" class="result-video" controls show-center-play-btn
+            poster="{{mainImages[0].url || ''}}" object-fit="cover" />
+        </view>
+        <!-- 帧动画：立即显示，逐步点亮 -->
+        <view wx:else class="video-gen-box">
+          <view class="vg-frames">
+            <view class="vg-frame vg-frame-active">
+              <view class="vg-frame-inner {{videoStep <= 1 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 2 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 2 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 3 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 3 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 4 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 4 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+            <view class="vg-frame {{videoStep >= 5 ? 'vg-frame-active' : ''}}">
+              <view class="vg-frame-inner {{videoStep === 5 ? 'vg-frame-pulse' : ''}}"></view>
+            </view>
+          </view>
+          <view class="vg-scanline"></view>
+          <view class="vg-status">
+            <view class="vg-dot"></view>
+            <text class="vg-status-text">{{videoStepText}}</text>
+          </view>
+        </view>
+      </view>
+
       <!-- ═══ 主图区域 ═══ -->
       <view wx:if="{{mainImages.length > 0 || mainPlaceholders.length > 0}}" class="section">
         <view class="section-header">
@@ -172,48 +214,6 @@
           <view class="detail-skel-bottom">
             <view class="skel-line skel-line-long"></view>
             <view class="skel-line skel-line-medium"></view>
-          </view>
-        </view>
-      </view>
-
-      <!-- ═══ 视频区域 ═══ -->
-      <view wx:if="{{videoUrl || outputType === 'video'}}" class="section fade-in-up">
-        <view class="section-header">
-          <view class="section-icon-wrap section-icon-video">
-            <text class="section-icon">🎬</text>
-          </view>
-          <view class="section-info">
-            <text class="section-title">产品视频</text>
-            <text class="section-count">{{videoUrl ? 'AI 自动生成 · 点击播放' : videoStepText}}</text>
-          </view>
-        </view>
-        <view wx:if="{{videoUrl}}" class="video-wrap">
-          <video src="{{videoUrl}}" class="result-video" controls show-center-play-btn
-            poster="{{mainImages[0].url || ''}}" object-fit="cover" />
-        </view>
-        <!-- 帧动画：立即显示，逐步点亮 -->
-        <view wx:else class="video-gen-box">
-          <view class="vg-frames">
-            <view class="vg-frame vg-frame-active">
-              <view class="vg-frame-inner {{videoStep <= 1 ? 'vg-frame-pulse' : ''}}"></view>
-            </view>
-            <view class="vg-frame {{videoStep >= 2 ? 'vg-frame-active' : ''}}">
-              <view class="vg-frame-inner {{videoStep === 2 ? 'vg-frame-pulse' : ''}}"></view>
-            </view>
-            <view class="vg-frame {{videoStep >= 3 ? 'vg-frame-active' : ''}}">
-              <view class="vg-frame-inner {{videoStep === 3 ? 'vg-frame-pulse' : ''}}"></view>
-            </view>
-            <view class="vg-frame {{videoStep >= 4 ? 'vg-frame-active' : ''}}">
-              <view class="vg-frame-inner {{videoStep === 4 ? 'vg-frame-pulse' : ''}}"></view>
-            </view>
-            <view class="vg-frame {{videoStep >= 5 ? 'vg-frame-active' : ''}}">
-              <view class="vg-frame-inner {{videoStep === 5 ? 'vg-frame-pulse' : ''}}"></view>
-            </view>
-          </view>
-          <view class="vg-scanline"></view>
-          <view class="vg-status">
-            <view class="vg-dot"></view>
-            <text class="vg-status-text">{{videoStepText}}</text>
           </view>
         </view>
       </view>

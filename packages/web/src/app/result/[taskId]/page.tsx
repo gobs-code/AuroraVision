@@ -6,8 +6,8 @@ import Link from "next/link";
 import {
   ArrowLeft, Download, RefreshCw, Image, FileText, Video,
   Loader2, CheckCircle, XCircle, Edit3, Sparkles,
-  ChevronLeft, ChevronRight, ZoomIn, DownloadCloud,
-  RotateCw, Share2, Copy, ExternalLink, Wand2, Check
+  ChevronLeft, ChevronRight, ChevronDown, ZoomIn, DownloadCloud,
+  RotateCw, Share2, Copy, ExternalLink, Wand2, Check, Play
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { cn, getStatusText } from "@auroravision/shared/utils";
@@ -72,6 +72,8 @@ export default function ResultPage() {
   const [downloading, setDownloading] = useState(false);
   const [batchDownloading, setBatchDownloading] = useState(false);
   const [detailDownloading, setDetailDownloading] = useState(false);
+  const [detailExpanded, setDetailExpanded] = useState(false);
+  const [videoDownloading, setVideoDownloading] = useState(false);
   const [tip, setTip] = useState(TIPS[0]);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
   const tipRef = useRef<NodeJS.Timeout | null>(null);
@@ -232,6 +234,7 @@ export default function ResultPage() {
   const mainPlaceholderCount = isProcessing ? Math.max(0, 5 - mainImages.length) : 0;
   const detailPlaceholderCount = isProcessing ? Math.max(0, 4 - detailPages.length) : 0;
   const totalCount = mainImages.length + detailPages.length + (videoResult?.video_url ? 1 : 0);
+  const hasVideo = !!videoResult?.video_url;
 
   const ALL_TABS = [
     { key: "main_image" as Tab, label: "商品主图", icon: Image, count: mainImages.length, type: "main_image" },
@@ -407,8 +410,203 @@ export default function ResultPage() {
         )}
 
         {/* ═══════════════════════════════════════════════════
-            Tab Navigation — Pill-style tabs
+            Video-first Stacked Layout (when video result exists)
             ═══════════════════════════════════════════════════ */}
+        {hasVideo && (
+          <div className="space-y-6 animate-fade-in">
+            {/* ── VIDEO SECTION ── */}
+            <section>
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center shadow-sm shadow-orange-500/20">
+                  <Play className="w-4 h-4 text-white" />
+                </div>
+                <h2 className="font-bold text-base text-gray-800">短视频</h2>
+                <span className="badge-amber text-[10px]">VIDEO</span>
+              </div>
+              <div className="max-w-3xl mx-auto">
+                <div className="card-elevated overflow-hidden">
+                  <video
+                    controls
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="w-full rounded-2xl"
+                  >
+                    <source src={videoResult!.video_url} />
+                  </video>
+                </div>
+                <div className="text-center mt-4">
+                  <button
+                    type="button"
+                    disabled={videoDownloading}
+                    onClick={async () => {
+                      setVideoDownloading(true);
+                      try {
+                        const resp = await fetch(videoResult!.video_url!);
+                        if (!resp.ok) throw new Error("Download failed");
+                        const blob = await resp.blob();
+                        const blobUrl = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = blobUrl;
+                        a.download = `video_${taskId.slice(0, 8)}.mp4`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(blobUrl);
+                        toast.success("视频下载成功");
+                      } catch { toast.error("视频下载失败"); }
+                      finally { setVideoDownloading(false); }
+                    }}
+                    className="btn-primary text-sm py-2.5 px-6 rounded-xl inline-flex items-center"
+                  >
+                    {videoDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                    {videoDownloading ? "下载中..." : "下载视频"}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* ── MAIN IMAGES SECTION — compact horizontal strip ── */}
+            {mainImages.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
+                    <Image className="w-4 h-4 text-gray-600" />
+                  </div>
+                  <h2 className="font-bold text-base text-gray-800">商品主图</h2>
+                  <span className="badge-gray text-[10px]">{mainImages.length}</span>
+                </div>
+                <div className="card-elevated p-3">
+                  <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1" style={{ maxHeight: "10rem" }}>
+                    {mainImages.map((img: MainImageResult, i: number) => (
+                      <button
+                        key={i}
+                        onClick={() => { setSelectedImage(i); setLightboxOpen(true); }}
+                        className="flex-none w-28 h-28 rounded-xl overflow-hidden ring-1 ring-gray-100 hover:ring-gray-300 hover:shadow-md transition-all duration-200 relative group img-hover-zoom"
+                      >
+                        <img src={img.url || img.original_url} alt={img.scheme_name} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                          <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
+                        </div>
+                        <div className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-black/40 backdrop-blur-sm flex items-center justify-center">
+                          <span className="text-[10px] font-bold text-white">{i + 1}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* ── DETAIL PAGE SECTION — collapsible accordion ── */}
+            {detailPages.length > 0 && (
+              <section>
+                <button
+                  type="button"
+                  onClick={() => setDetailExpanded(prev => !prev)}
+                  className="w-full flex items-center justify-between gap-2.5 mb-3 group cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center">
+                      <FileText className="w-4 h-4 text-gray-600" />
+                    </div>
+                    <h2 className="font-bold text-base text-gray-800">详情页</h2>
+                    <span className="badge-gray text-[10px]">{detailPages.length} 个模块</span>
+                  </div>
+                  <ChevronDown className={cn("w-5 h-5 text-gray-400 transition-transform duration-300", detailExpanded && "rotate-180")} />
+                </button>
+                {detailExpanded && (
+                  <div className="animate-fade-in">
+                    {/* Action bar */}
+                    <div className="flex items-center justify-center gap-3 mb-4">
+                      <button type="button" disabled={detailDownloading}
+                        onClick={async () => {
+                          const imageUrls = detailPages.filter((m: DetailPageModule) => m.image_url).map((m: DetailPageModule) => m.image_url!);
+                          if (imageUrls.length === 0) { toast.error("没有可下载的图片"); return; }
+                          setDetailDownloading(true);
+                          try {
+                            for (let i = 0; i < imageUrls.length; i++) {
+                              try {
+                                const resp = await fetch(imageUrls[i]);
+                                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                                const blob = await resp.blob();
+                                const blobUrl = URL.createObjectURL(blob);
+                                const a = document.createElement("a");
+                                a.href = blobUrl;
+                                a.download = `detail_${i + 1}.png`;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(blobUrl);
+                                await new Promise(r => setTimeout(r, 600));
+                              } catch { toast.error(`第${i + 1}张下载失败`); }
+                            }
+                            toast.success(`已下载 ${imageUrls.length} 张详情页图片`);
+                          } catch { toast.error("下载出错"); }
+                          finally { setDetailDownloading(false); }
+                        }}
+                        className="btn-primary text-sm py-2 px-4 rounded-xl">
+                        {detailDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                        {detailDownloading ? "下载中..." : `下载全部 (${detailPages.filter((m: DetailPageModule) => m.image_url).length})`}
+                      </button>
+                    </div>
+                    {/* Phone mockup */}
+                    <div className="max-w-lg mx-auto">
+                      <div className="bg-gradient-to-b from-gray-800 to-gray-900 rounded-[2.8rem] p-3 shadow-2xl shadow-gray-900/30">
+                        <div className="bg-white rounded-[2.2rem] overflow-hidden">
+                          <div className="h-9 bg-gray-900 flex items-center justify-center relative">
+                            <div className="w-28 h-6 bg-black rounded-b-2xl" />
+                          </div>
+                          <div className="max-h-[75vh] overflow-y-auto no-scrollbar">
+                            {detailPages.map((mod: DetailPageModule, i: number) => (
+                              <div key={i} className="border-b border-gray-50/80 last:border-b-0">
+                                {mod.image_url && <img src={mod.image_url} alt={mod.title} className="w-full" />}
+                                {(mod.title || mod.text_content || mod.params) && (
+                                  <div className="p-5">
+                                    <span className={cn(
+                                      "text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider",
+                                      mod.type === "hero" ? "bg-gray-100 text-gray-700" :
+                                      mod.type === "selling_point" ? "bg-blue-50 text-blue-600" :
+                                      mod.type === "params" ? "bg-gray-100 text-gray-500" :
+                                      "bg-amber-50 text-amber-600"
+                                    )}>
+                                      {mod.type === "hero" ? "首屏" : mod.type === "selling_point" ? "卖点" : mod.type === "params" ? "参数" : "场景"}
+                                    </span>
+                                    {mod.title && <h3 className="font-bold text-base mt-2.5 text-gray-800">{mod.title}</h3>}
+                                    {mod.text_content && <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">{mod.text_content}</p>}
+                                    {mod.params && (
+                                      <div className="mt-3 bg-gray-50 rounded-xl overflow-hidden">
+                                        {mod.params.map((p, j) => (
+                                          <div key={j} className="flex justify-between py-2.5 px-4 border-b border-gray-100/80 last:border-0 text-sm">
+                                            <span className="text-gray-400">{p.name}</span>
+                                            <span className="font-medium text-gray-700">{p.value}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                          <div className="h-8 flex items-center justify-center">
+                            <div className="w-32 h-1 bg-gray-200 rounded-full" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════
+            Tab Navigation — Pill-style tabs (only when no video)
+            ═══════════════════════════════════════════════════ */}
+        {!hasVideo && (
         <div className="flex gap-1 sm:gap-1.5 mb-4 sm:mb-6 p-1 bg-gray-100/80 rounded-xl sm:rounded-2xl w-full sm:w-fit overflow-x-auto no-scrollbar">
           {TABS.map(({ key, label, icon: Icon, count }) => {
             const isActive = activeTab === key;
@@ -435,13 +633,14 @@ export default function ResultPage() {
             );
           })}
         </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════
-            Content Area
+            Content Area (tab-based, only when no video)
             ═══════════════════════════════════════════════════ */}
 
         {/* ── Main Image Tab ── */}
-        {activeTab === "main_image" && (
+        {!hasVideo && activeTab === "main_image" && (
           mainImages.length === 0 && !isProcessing ? (
             <div className="card-elevated text-center py-20 animate-fade-in">
               <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-4">
@@ -587,7 +786,7 @@ export default function ResultPage() {
         )}
 
         {/* ── Detail Page Tab ── */}
-        {activeTab === "detail_page" && (
+        {!hasVideo && activeTab === "detail_page" && (
           detailPages.length === 0 && !isProcessing ? (
             <div className="card-elevated text-center py-20 animate-fade-in">
               <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-4">
@@ -700,7 +899,7 @@ export default function ResultPage() {
         )}
 
         {/* ── Video Tab ── */}
-        {activeTab === "video" && (
+        {!hasVideo && activeTab === "video" && (
           <div className="animate-fade-in">
             {videoResult?.video_url ? (
               <div className="max-w-lg mx-auto">

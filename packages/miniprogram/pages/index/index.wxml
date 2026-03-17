@@ -9,7 +9,7 @@
       <text class="logo-star">✦</text>
     </view>
     <text class="app-name">AuroraVision</text>
-    <text class="app-slogan">AI 一键生成电商主图 · 详情页 · 短视频</text>
+    <text class="app-slogan">AI 一键生成商品短视频</text>
   </view>
 
   <!-- 已登录：自动跳转 -->
@@ -22,18 +22,21 @@
   <view wx:if="{{showLogin}}" class="login-area">
 
     <!-- ── 能力卡片 ── -->
-    <view class="features-row">
-      <view class="feature-card">
-        <text class="feature-icon">🖼</text>
-        <text class="feature-label">商品主图</text>
+    <view class="features-section">
+      <view class="feature-card-hero">
+        <text class="feature-icon-hero">🎬</text>
+        <text class="feature-label-hero">短视频</text>
+        <text class="feature-desc-hero">AI 智能生成商品展示视频</text>
       </view>
-      <view class="feature-card">
-        <text class="feature-icon">📄</text>
-        <text class="feature-label">详情页</text>
-      </view>
-      <view class="feature-card">
-        <text class="feature-icon">🎬</text>
-        <text class="feature-label">短视频</text>
+      <view class="features-row-mini">
+        <view class="feature-card-mini">
+          <text class="feature-icon">🖼</text>
+          <text class="feature-label">商品主图</text>
+        </view>
+        <view class="feature-card-mini">
+          <text class="feature-icon">📄</text>
+          <text class="feature-label">详情页</text>
+        </view>
       </view>
     </view>
 

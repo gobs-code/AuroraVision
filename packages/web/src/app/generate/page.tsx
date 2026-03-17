@@ -581,9 +581,9 @@ export default function GeneratePage() {
           {/* Title row */}
           <div className="pt-6 md:pt-8 pb-5">
             <h1 className="text-xl md:text-2xl font-bold tracking-tight text-gray-900">
-              AI 电商内容工厂
+              AI 商品视频生成
             </h1>
-            <p className="text-xs text-gray-400 mt-1">上传商品图，AI 一键生成主图、详情页、短视频</p>
+            <p className="text-xs text-gray-400 mt-1">上传商品图，AI 一键生成短视频、主图、详情页</p>
           </div>
 
           {/* ── Top Tabs: underline style ── */}

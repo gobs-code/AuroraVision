@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
-import { Upload, X, Sparkles, Image, FileText, Video, Loader2 } from "lucide-react";
+import { Upload, X, Sparkles, Image, FileText, Video, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { uploadAPI, generateAPI } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import toast from "react-hot-toast";
@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 const STYLES = ["简约白底", "场景化", "促销风", "轻奢感"];
 const PLATFORMS = ["淘宝800×800", "拼多多750×1000", "自定义"];
 const OUTPUT_TYPES = [
+  { key: "video", label: "短视频", icon: Video },
   { key: "main_image", label: "电商主图(5张)", icon: Image },
   { key: "detail_page", label: "详情页", icon: FileText },
-  { key: "video", label: "短视频", icon: Video },
 ];
 
 interface UploadedImage {
@@ -31,7 +31,8 @@ export default function GeneratePage() {
   const [sellingPoints, setSellingPoints] = useState("");
   const [style, setStyle] = useState("简约白底");
   const [platform, setPlatform] = useState("淘宝800×800");
-  const [outputTypes, setOutputTypes] = useState(["main_image", "detail_page", "video"]);
+  const [outputTypes, setOutputTypes] = useState(["video"]);
+  const [showMore, setShowMore] = useState(false);
   const [generating, setGenerating] = useState(false);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -240,23 +241,48 @@ export default function GeneratePage() {
         {/* Step 4: Output types */}
         <div className="mb-8">
           <h2 className="text-lg font-semibold mb-3">④ 生成内容</h2>
-          <div className="flex flex-wrap gap-3">
-            {OUTPUT_TYPES.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                onClick={() => toggleOutput(key)}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all border",
-                  outputTypes.includes(key)
-                    ? "bg-blue-50 text-blue-700 border-blue-200"
-                    : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
-                )}
-              >
-                <Icon className="w-5 h-5" />
-                {label}
-              </button>
-            ))}
+          {/* Video option - always visible and prominent */}
+          <div className="mb-3">
+            <button
+              onClick={() => toggleOutput("video")}
+              className={cn(
+                "flex items-center gap-2 px-5 py-4 rounded-xl text-base font-semibold transition-all border-2 w-full justify-center",
+                outputTypes.includes("video")
+                  ? "bg-purple-50 text-purple-700 border-purple-400 ring-2 ring-purple-200"
+                  : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
+              )}
+            >
+              <Video className="w-6 h-6" />
+              短视频
+            </button>
           </div>
+          {/* Collapsible additional options */}
+          <button
+            onClick={() => setShowMore(!showMore)}
+            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors mb-2"
+          >
+            {showMore ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            附加选项
+          </button>
+          {showMore && (
+            <div className="flex flex-wrap gap-3">
+              {OUTPUT_TYPES.filter(({ key }) => key !== "video").map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  onClick={() => toggleOutput(key)}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all border",
+                    outputTypes.includes(key)
+                      ? "bg-blue-50 text-blue-700 border-blue-200"
+                      : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
+                  )}
+                >
+                  <Icon className="w-5 h-5" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Generate button */}

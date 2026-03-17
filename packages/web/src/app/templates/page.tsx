@@ -1,9 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkles, ArrowRight, Palette, TrendingUp, Crown, Heart, Zap, Leaf } from "lucide-react";
+import { Sparkles, ArrowRight, Palette, TrendingUp, Crown, Heart, Zap, Leaf, Video, Play, Film, Mic, ShoppingBag, Unbox } from "lucide-react";
 
-const TEMPLATES = [
+/* ═══ Video Templates ═══ */
+const VIDEO_TEMPLATES = [
+  {
+    id: "v1", name: "产品展示", description: "360° 全方位展示产品外观与细节，突出质感与工艺",
+    scene: "product_video", gradient: "from-violet-500 to-indigo-600",
+    tags: ["通用", "3C", "家居"],
+  },
+  {
+    id: "v2", name: "场景化叙事", description: "将产品融入真实使用场景，讲述品牌故事",
+    scene: "scene_video", gradient: "from-amber-500 to-orange-600",
+    tags: ["食品", "家居", "服饰"],
+  },
+  {
+    id: "v3", name: "促销快节奏", description: "高节奏剪辑 + 大字幕，适合大促直播引流",
+    scene: "promo_video", gradient: "from-red-500 to-pink-600",
+    tags: ["活动", "双十一", "直播"],
+  },
+  {
+    id: "v4", name: "口播种草", description: "AI 数字人口播 + 产品特写，种草转化一条龙",
+    scene: "talking_head", gradient: "from-cyan-500 to-teal-600",
+    tags: ["美妆", "食品", "个护"],
+  },
+  {
+    id: "v5", name: "开箱测评", description: "模拟开箱体验，从包装到产品逐步揭示",
+    scene: "unbox_video", gradient: "from-emerald-500 to-green-600",
+    tags: ["3C", "礼品", "潮玩"],
+  },
+];
+
+/* ═══ Image Style Templates ═══ */
+const IMAGE_TEMPLATES = [
   {
     id: 1, name: "简约白底", description: "干净利落的白色背景，突出商品本身质感",
     style: "简约白底", gradient: "from-gray-50 to-white", textColor: "text-gray-700",
@@ -59,61 +89,98 @@ export default function TemplatesPage() {
           风格模板
         </div>
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mt-2 mb-3">
-          选择你的<span className="bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">创作风格</span>
+          选择你的<span className="bg-gradient-to-r from-violet-600 to-cyan-600 bg-clip-text text-transparent">创作风格</span>
         </h1>
         <p className="text-sm sm:text-base text-gray-500 max-w-md mx-auto">
-          一键应用专业设计模板，让 AI 为你生成高转化率的电商视觉
+          一键应用专业模板，让 AI 为你生成高转化率的视频和电商视觉
         </p>
       </div>
 
-      {/* Template grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-        {TEMPLATES.map((tpl) => {
-          const Icon = tpl.icon;
-          const isDark = tpl.id === 4 || tpl.id === 6;
-          return (
-            <Link key={tpl.id} href={`/generate?style=${encodeURIComponent(tpl.style)}`}
-              className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
-              {/* Preview area */}
-              <div className={`h-44 sm:h-52 bg-gradient-to-br ${tpl.gradient} flex flex-col items-center justify-center relative overflow-hidden`}>
-                {/* Background pattern */}
-                <div className="absolute inset-0 opacity-5">
-                  <div className="absolute top-4 left-4 w-32 h-32 border-2 border-current rounded-full" />
-                  <div className="absolute bottom-4 right-4 w-24 h-24 border-2 border-current rounded-full" />
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 border border-current rounded-full" />
+      {/* ═══ Video Templates Section ═══ */}
+      <div className="mb-12 sm:mb-16">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-cyan-600 flex items-center justify-center">
+            <Video className="w-4 h-4 text-white" />
+          </div>
+          <h2 className="text-lg sm:text-xl font-bold">视频风格模板</h2>
+          <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-xs font-semibold">热门</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          {VIDEO_TEMPLATES.map((tpl) => (
+            <Link key={tpl.id} href={`/generate?scene=${tpl.scene}`}
+              className="group relative rounded-2xl overflow-hidden border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+              {/* Gradient header */}
+              <div className={`h-28 sm:h-32 bg-gradient-to-br ${tpl.gradient} flex items-center justify-center relative`}>
+                <div className="absolute inset-0 bg-black/5 group-hover:bg-black/0 transition-colors" />
+                <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                  <Play className="w-7 h-7 text-white ml-0.5" />
                 </div>
-                {/* Icon */}
-                <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${tpl.iconBg} flex items-center justify-center shadow-lg mb-3 group-hover:scale-110 transition-transform duration-300`}>
-                  <Icon className="w-8 h-8 text-white" />
-                </div>
-                <span className={`text-sm font-medium ${tpl.textColor} opacity-70`}>{tpl.preview}</span>
               </div>
-
               {/* Info */}
-              <div className="p-5">
-                <h3 className="text-lg font-bold mb-1.5 group-hover:text-gray-900 transition-colors">{tpl.name}</h3>
-                <p className="text-xs sm:text-sm text-gray-500 mb-4 leading-relaxed">{tpl.description}</p>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex gap-1.5 flex-wrap">
+              <div className="p-5 bg-white">
+                <h3 className="text-base font-bold mb-1.5">{tpl.name}</h3>
+                <p className="text-xs text-gray-500 mb-3 leading-relaxed">{tpl.description}</p>
+                <div className="flex items-center justify-between">
+                  <div className="flex gap-1.5">
                     {tpl.tags.map((t) => (
-                      <span key={t} className="text-xs px-2.5 py-1 bg-gray-50 text-gray-400 rounded-lg border border-gray-100">{t}</span>
+                      <span key={t} className="text-xs px-2 py-0.5 bg-gray-50 text-gray-400 rounded-md border border-gray-100">{t}</span>
                     ))}
                   </div>
-                  <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center group-hover:bg-gray-100 transition-colors flex-shrink-0">
-                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-gray-700 group-hover:translate-x-0.5 transition-all" />
-                  </div>
+                  <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-gray-700 group-hover:translate-x-0.5 transition-all" />
                 </div>
               </div>
             </Link>
-          );
-        })}
+          ))}
+        </div>
+      </div>
+
+      {/* ═══ Image Templates Section ═══ */}
+      <div>
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-white" />
+          </div>
+          <h2 className="text-lg sm:text-xl font-bold text-gray-600">主图风格模板</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          {IMAGE_TEMPLATES.map((tpl) => {
+            const Icon = tpl.icon;
+            return (
+              <Link key={tpl.id} href={`/generate?style=${encodeURIComponent(tpl.style)}`}
+                className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
+                <div className={`h-40 sm:h-44 bg-gradient-to-br ${tpl.gradient} flex flex-col items-center justify-center relative overflow-hidden`}>
+                  <div className="absolute inset-0 opacity-5">
+                    <div className="absolute top-4 left-4 w-32 h-32 border-2 border-current rounded-full" />
+                    <div className="absolute bottom-4 right-4 w-24 h-24 border-2 border-current rounded-full" />
+                  </div>
+                  <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${tpl.iconBg} flex items-center justify-center shadow-lg mb-3 group-hover:scale-110 transition-transform duration-300`}>
+                    <Icon className="w-7 h-7 text-white" />
+                  </div>
+                  <span className={`text-xs font-medium ${tpl.textColor} opacity-70`}>{tpl.preview}</span>
+                </div>
+                <div className="p-5">
+                  <h3 className="text-base font-bold mb-1.5">{tpl.name}</h3>
+                  <p className="text-xs text-gray-500 mb-3 leading-relaxed">{tpl.description}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex gap-1.5 flex-wrap">
+                      {tpl.tags.map((t) => (
+                        <span key={t} className="text-xs px-2 py-0.5 bg-gray-50 text-gray-400 rounded-md border border-gray-100">{t}</span>
+                      ))}
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-gray-700 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
       {/* CTA */}
       <div className="text-center mt-12 sm:mt-16">
         <p className="text-sm text-gray-400 mb-4">不确定哪种风格？</p>
         <Link href="/generate" className="btn-primary text-sm px-8 py-3">
-          <Sparkles className="w-4 h-4 mr-2" />
+          <Video className="w-4 h-4 mr-2" />
           直接开始，AI 智能推荐
         </Link>
       </div>

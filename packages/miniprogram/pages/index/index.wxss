@@ -80,19 +80,53 @@
 }
 
 /* ── 能力卡片 ── */
-.features-row {
-  display: flex;
-  gap: 16rpx;
+.features-section {
   margin-bottom: 48rpx;
 }
 
-.feature-card {
+.feature-card-hero {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  padding: 40rpx 24rpx;
+  background: linear-gradient(135deg, #5b21b6, #2563eb, #06b6d4);
+  border-radius: 20rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 12rpx 40rpx rgba(91, 33, 182, 0.2);
+  box-sizing: border-box;
+}
+
+.feature-icon-hero {
+  font-size: 56rpx;
+}
+
+.feature-label-hero {
+  font-size: 32rpx;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+.feature-desc-hero {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 4rpx;
+}
+
+.features-row-mini {
+  display: flex;
+  gap: 16rpx;
+}
+
+.feature-card-mini {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
-  padding: 24rpx 0;
+  padding: 20rpx 0;
   background: #f8f9fc;
   border-radius: 16rpx;
 }

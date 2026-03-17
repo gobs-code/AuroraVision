@@ -35,7 +35,7 @@ export function Header() {
                 href="/generate"
                 className="text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
               >
-                开始生成
+                视频生成
               </Link>
               <Link
                 href="/templates"

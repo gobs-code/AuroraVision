@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useAuthStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
-import { Sparkles, User, LogOut, History, Coins, Wand2, Menu, X } from "lucide-react";
+import { Sparkles, User, LogOut, History, Coins, Video, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { isMiniProgram, mpLogout, mpOpenSidebar } from "@/lib/miniprogram";
 
@@ -61,8 +61,8 @@ export function Header() {
           {user ? (
             <>
               <Link href="/generate" className="flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors px-3.5 py-2 rounded-xl hover:bg-gray-50">
-                <Wand2 className="w-4 h-4" />
-                生成
+                <Video className="w-4 h-4" />
+                视频生成
               </Link>
               <Link href="/templates" className="flex text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors px-3.5 py-2 rounded-xl hover:bg-gray-50">
                 模板
