@@ -126,7 +126,13 @@ export default function ResultPage() {
       setTask(data);
       setLoading(false);
       setLoadError("");
-      if (data.status === "processing" || data.status === "pending") startPolling();
+      if (data.status === "processing" || data.status === "pending") {
+        startPolling();
+      } else {
+        // 任务已结束，清除现场保护标记
+        const activeId = localStorage.getItem("active_task_id");
+        if (activeId === taskId) localStorage.removeItem("active_task_id");
+      }
     } catch (err: any) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail || "";
@@ -151,9 +157,14 @@ export default function ResultPage() {
           maxProgressRef.current = Math.max(maxProgressRef.current, data.progress);
         }
         setTask(data);
-        if (data.status !== "processing" && data.status !== "pending" && pollRef.current) {
-          clearInterval(pollRef.current);
-          pollRef.current = null;
+        if (data.status !== "processing" && data.status !== "pending") {
+          if (pollRef.current) {
+            clearInterval(pollRef.current);
+            pollRef.current = null;
+          }
+          // 任务完成，清除现场保护标记
+          const activeId = localStorage.getItem("active_task_id");
+          if (activeId === taskId) localStorage.removeItem("active_task_id");
         }
       } catch {}
     }, 2500);

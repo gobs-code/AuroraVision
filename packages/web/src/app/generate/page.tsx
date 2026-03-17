@@ -457,12 +457,33 @@ export default function GeneratePage() {
     return images.length > 0 && !images.some(i => i.uploading);
   })();
 
+  /* ─── 进入页面时检查有无正在进行的任务 ─── */
+  useEffect(() => {
+    const pending = localStorage.getItem("active_task_id");
+    if (pending) {
+      // 检查任务是否仍在进行
+      api.getTask(pending).then((t: any) => {
+        if (t.status === "processing" || t.status === "pending") {
+          toast("检测到正在进行的任务，正在跳转...", { icon: "⏳" });
+          router.push(`/result/${pending}`);
+        } else {
+          // 任务已完成/失败，清理
+          localStorage.removeItem("active_task_id");
+        }
+      }).catch(() => {
+        localStorage.removeItem("active_task_id");
+      });
+    }
+  }, []);
+
   /* ─── Generate ─── */
   const handleGenerate = async () => {
     if (!user) { toast.error("请先登录"); router.push("/login"); return; }
     if (!canGenerate || !activeScene) return;
     setGenerating(true);
     const taskId = crypto.randomUUID();
+    // 保存正在进行的任务ID，用于退出后恢复
+    localStorage.setItem("active_task_id", taskId);
     router.push(`/result/${taskId}?scene=${activeScene}`);
     try {
       const body: any = {
