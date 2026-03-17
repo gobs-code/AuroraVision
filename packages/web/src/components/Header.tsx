@@ -145,7 +145,7 @@ export function Header() {
                   </div>
                 </div>
                 <Link href="/generate" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5 text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-2.5 rounded-xl hover:bg-gray-50 w-full transition-colors">
-                  <Wand2 className="w-4 h-4 text-gray-400" />生成
+                  <Video className="w-4 h-4 text-gray-400" />视频生成
                 </Link>
                 <Link href="/templates" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2.5 text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-2.5 rounded-xl hover:bg-gray-50 w-full transition-colors">
                   <Sparkles className="w-4 h-4 text-gray-400" />模板
